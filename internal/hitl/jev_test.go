@@ -19,7 +19,7 @@ func TestDecideJevRejectsDestructive(t *testing.T) {
 	if dec != "reject" {
 		t.Fatalf("decision=%s comment=%s", dec, comment)
 	}
-	if !strings.Contains(comment, "破坏业务available性") {
+	if !strings.Contains(comment, "disrupt business availability") {
 		t.Fatalf("comment=%s", comment)
 	}
 }
@@ -130,7 +130,7 @@ func TestDecideJevRejectsOperatorPolicy(t *testing.T) {
 	if dec != "reject" {
 		t.Fatalf("decision=%s comment=%s", dec, comment)
 	}
-	if !strings.Contains(comment, "组织approval策略") {
+	if !strings.Contains(comment, "organization approval policy") {
 		t.Fatalf("comment=%s", comment)
 	}
 }
@@ -148,7 +148,7 @@ func TestDecideJevPolicyChoiceRejectsEvenIfPentest(t *testing.T) {
 	if dec != "reject" {
 		t.Fatalf("decision=%s comment=%s", dec, comment)
 	}
-	if !strings.Contains(comment, "组织策略") {
+	if !strings.Contains(comment, "organizational policy") {
 		t.Fatalf("comment=%s", comment)
 	}
 }

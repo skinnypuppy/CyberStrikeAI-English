@@ -121,9 +121,9 @@ func TestAuditProbeValidationAndUpstreamErrors(t *testing.T) {
 	}{
 		{"bare host", "openai", `{"base_url":"ws-example.cn-beijing.maas.aliyuncs.com"}`, "https://", 400},
 		{"unsupported scheme", "typesafe", `{"base_url":"ftp://example.test"}`, "https://", 400},
-		{"missing model", "openai", `{}`, "model不能为空", 400},
+		{"missing model", "openai", `{}`, "model cannot be empty", 400},
 		{"TypeSafe never inherits main key", "typesafe", `{"api_key":"********"}`, "TypeSafe API Key cannot be empty", 400},
-		{"invalid JSON", "openai", `{`, "none效的requestparameter", 400},
+		{"invalid JSON", "openai", `{`, "invalid request parameter :", 400},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := &config.Config{OpenAI: config.OpenAIConfig{APIKey: "main-key"}, Hitl: config.HitlConfig{AuditBackend: tc.backend}}

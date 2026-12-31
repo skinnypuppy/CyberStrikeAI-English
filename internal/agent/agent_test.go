@@ -79,19 +79,19 @@ func TestBuildToolFailureMessageAuthorizationDenied(t *testing.T) {
 		errors.New("tool authorization denied: no access to project"),
 	)
 	for _, want := range []string{
-		"tool name: list_project_facts",
-		"错误详情: tool authorization denied: no access to project",
+		"Tool name: list_project_facts",
+		"error details: tool authorization denied: no access to project",
 	} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("message missing %q:\n%s", want, msg)
 		}
 	}
 	for _, notWant := range []string{
-		"可能的reason",
-		"建议",
-		"错误type",
-		"tool \"list_project_facts\" 不exists或未启用",
-		"单次执行timeout",
+		"possible reason",
+		"suggestion",
+		"error type",
+		"tool \"list_project_facts\" does not exist or is not enabled",
+		"single execution timeout",
 	} {
 		if strings.Contains(msg, notWant) {
 			t.Fatalf("message should not include generic hint %q:\n%s", notWant, msg)
@@ -102,13 +102,13 @@ func TestBuildToolFailureMessageAuthorizationDenied(t *testing.T) {
 func TestBuildToolFailureMessageCanceled(t *testing.T) {
 	msg := buildToolFailureMessage(
 		"long_running_tool",
-		"工具调用已被手动终止（MCP monitoring页）。智能体将携带此结果continue后续步骤，整条task不会因此被stop。",
+		"The tool call was manually terminated (MCP monitoring page). The agent will carry this result into subsequent steps; the whole task will not be stopped because of it.",
 		context.Canceled,
 	)
 
 	for _, want := range []string{
-		"tool name: long_running_tool",
-		"错误详情: 工具调用已被手动终止",
+		"Tool name: long_running_tool",
+		"error details: The tool call was manually terminated",
 	} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("message missing %q:\n%s", want, msg)
@@ -119,13 +119,13 @@ func TestBuildToolFailureMessageCanceled(t *testing.T) {
 func TestBuildToolFailureMessageDeadlineExceeded(t *testing.T) {
 	msg := buildToolFailureMessage(
 		"nmap",
-		"工具执行超过 15 分钟被自动终止（可在 config.yaml 的 agent.tool_timeout_minutes medium调整）",
+		"The tool execution exceeded 15 minutes and was terminated automatically (adjust via agent.tool_timeout_minutes in config.yaml)",
 		context.DeadlineExceeded,
 	)
 
 	for _, want := range []string{
-		"tool name: nmap",
-		"错误详情: 工具执行超过 15 分钟被自动终止",
+		"Tool name: nmap",
+		"error details: The tool execution exceeded 15 minutes and was terminated",
 	} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("message missing %q:\n%s", want, msg)
@@ -137,8 +137,8 @@ func TestBuildToolFailureMessageUnknownKeepsGenericFallback(t *testing.T) {
 	msg := buildToolFailureMessage("custom_tool", "dial tcp: connection reset by peer", errors.New("dial tcp: connection reset by peer"))
 
 	for _, want := range []string{
-		"tool name: custom_tool",
-		"错误详情: dial tcp: connection reset by peer",
+		"Tool name: custom_tool",
+		"error details: dial tcp: connection reset by peer",
 	} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("message missing %q:\n%s", want, msg)

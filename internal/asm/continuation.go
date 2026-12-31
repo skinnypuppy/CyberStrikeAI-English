@@ -32,26 +32,7 @@ const defaultRunningPrompt = `ASM 扫描结果已完成并已自动同步至统�
 
 你收到本消息时该对话仍有任务在运行。请先完成正在进行的工作，随后结合已自动汇入的统一资产库/漏洞管理（query_assets / list_vulnerabilities）与 ASM MCP（asm_list_assets）继续深度验证，并将关键结论写入项目黑板（upsert_project_fact）。`
 
-const defaultIdlePrompt = `ASM 扫描结果已完成并已自动同步至统一资产库与漏洞库。
-平台：{{provider}}
-类型：{{task_type}}
-任务 ID：{{task_id}}
-任务名称：{{task_name}}
-目标：{{targets}}
-结果同步状态：{{sync_status}}
 
-继续原任务。发现的站点/IP/服务与低危以上漏洞已自动沉淀至平台统一资产库与漏洞管理；请结合 query_assets、list_vulnerabilities 及 asm_list_assets 读取详细结果，开展重点验证并及时调用 upsert_project_fact 更新项目黑板。`
-
-const defaultTaskCenterPrompt = `ASM 扫描结果已完成并已本地化及自动入库。
-平台：{{provider}}
-资源 ID：{{resource_id}}
-类型：{{task_type}}
-任务 ID：{{task_id}}
-任务名称：{{task_name}}
-目标：{{targets}}
-结果同步状态：{{sync_status}}
-
-这是由 ASM 扫描中心在扫描结果与截图全部本地化后启动的自动分析任务（站点/IP/服务与漏洞已自动同步至统一资产库和漏洞管理）。请使用上述资源 ID 与任务 ID，通过 asm_list_assets、query_assets、list_vulnerabilities 核查高价值攻击面与风险证据，完成复核并沉淀项目事实。`
 
 type AgentContinuationSettings struct {
 	Behavior      string `json:"behavior"`
@@ -788,3 +769,26 @@ func (s *Service) startAgentContinuation(item *database.ASMAgentContinuation, ta
 		}
 	}()
 }
+
+const defaultIdlePrompt = `The ASM scan results have been localized and automatically ingested into the asset library and vulnerability management.
+Platform: {{provider}}
+Resource ID: {{resource_id}}
+Type: {{task_type}}
+Task ID: {{task_id}}
+Task name: {{task_name}}
+Targets: {{targets}}
+Sync status: {{sync_status}}
+
+Continue the original task. Discovered hosts/IPs/services and medium-or-higher vulnerabilities have been automatically persisted to the platform's unified asset library and vulnerability management; combine query_assets, list_vulnerabilities, and asm_list_assets to review detailed results, verify the highest-value attack surfaces, and promptly call upsert_project_fact to update the project blackboard.`
+
+const defaultTaskCenterPrompt = `The ASM scan results have been completed, localized, and automatically ingested.
+Platform: {{provider}}
+Resource ID: {{resource_id}}
+Type: {{task_type}}
+Task ID: {{task_id}}
+Task name: {{task_name}}
+Targets: {{targets}}
+Sync status: {{sync_status}}
+
+This is an automatic analysis task started by the ASM scan center once scan results and screenshots are fully localized (hosts/IPs/services and vulnerabilities are automatically synced to the unified asset library and vulnerability management). Use the resource ID and task ID above with asm_list_assets, query_assets, and list_vulnerabilities to review high-value attack surfaces and risk evidence.`
+

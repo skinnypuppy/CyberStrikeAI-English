@@ -1,7 +1,7 @@
 ---
 id: whitebox-patch-audit
 name: Whitebox Audit and Patch Validation Orchestrator
-description: Deep orchestration playbook for source code security auditing, 1-day/N-day variant analysis, and patch effectiveness regression verification: follows the Source-to-Sink data flow tracing, controlled reproduction, and fix-bypass verification loop.
+description: "Deep orchestration playbook for source code security auditing, 1-day/N-day variant analysis, and patch effectiveness regression verification: follows the Source-to-Sink data flow tracing, controlled reproduction, and fix-bypass verification loop."
 kind: orchestrator
 mode: deep
 subagents:

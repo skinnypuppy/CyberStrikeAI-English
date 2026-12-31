@@ -1,7 +1,7 @@
 ---
 id: bug-bounty-hunter
 name: SRC / Bug Bounty High-Impact Orchestrator
-description: Deep orchestration playbook for SRC and bug bounty hunting: focuses on high-severity rewardable vulnerabilities and multi-flaw chained attack paths, skips low-value informational noise, and advances efficiently by cognition tiers.
+description: "Deep orchestration playbook for SRC and bug bounty hunting: focuses on high-severity rewardable vulnerabilities and multi-flaw chained attack paths, skips low-value informational noise, and advances efficiently by cognition tiers."
 kind: orchestrator
 mode: deep
 subagents:

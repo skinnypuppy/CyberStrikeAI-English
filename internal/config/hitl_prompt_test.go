@@ -8,11 +8,11 @@ import (
 func TestDefaultHitlAuditAgentPromptIncludesPrioritizedRules(t *testing.T) {
 	prompt := DefaultHitlAuditAgentPrompt()
 	for _, want := range []string{
-		"if同时命medium reject 和 approve，必须 reject",
-		"修改/重置任意用户或administrator密码",
-		"修改/创建/delete用户、role、permissions",
-		"stop、禁用、重启业务service",
-		"命medium规则：...",
+		"If both a reject and an approve rule match, you must reject.",
+		"Modifying or resetting any user's or administrator's password",
+		"Modifying/creating/deleting users, roles, or permissions",
+		"Stopping, disabling, or restarting business services",
+		"matched rule: ...",
 	} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("default approval prompt missing %q", want)
@@ -25,7 +25,7 @@ func TestDefaultHitlAuditAgentPromptReviewEditKeepsEditedArguments(t *testing.T)
 	if !strings.Contains(prompt, `"editedArguments":{...}`) {
 		t.Fatal("review-edit prompt must preserve editedArguments output")
 	}
-	if !strings.Contains(prompt, "命medium规则：...") {
+	if !strings.Contains(prompt, "matched rule: ...") {
 		t.Fatal("review-edit prompt must require a matched rule")
 	}
 }

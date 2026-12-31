@@ -337,15 +337,15 @@ func TestARLCreateBuiltInPolicyIsUpstreamAndIdempotent(t *testing.T) {
 				t.Errorf("unexpected policy query: header=%q query=%s", r.Header.Get("Token"), r.URL.RawQuery)
 			}
 			if r.URL.Query().Get("_id") == policyID {
-				_ = json.NewEncoder(w).Encode(map[string]interface{}{"code": 200, "items": []interface{}{map[string]interface{}{"_id": policyID, "name": "CyberStrikeAI · 快速probe", "policy": storedPolicy}}, "total": 1})
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"code": 200, "items": []interface{}{map[string]interface{}{"_id": policyID, "name": "CyberStrikeAI · quick probe", "policy": storedPolicy}}, "total": 1})
 				return
 			}
-			if r.URL.Query().Get("name") != "CyberStrikeAI · 快速probe" {
+			if r.URL.Query().Get("name") != "CyberStrikeAI · quick probe" {
 				t.Errorf("unexpected policy name query: %s", r.URL.RawQuery)
 			}
 			items := []interface{}{}
 			if created {
-				items = append(items, map[string]interface{}{"_id": policyID, "name": "CyberStrikeAI · 快速probe"})
+				items = append(items, map[string]interface{}{"_id": policyID, "name": "CyberStrikeAI · quick probe"})
 			}
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{"code": 200, "items": items, "total": len(items)})
 		case "/api/policy/add/":

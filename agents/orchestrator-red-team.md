@@ -1,7 +1,7 @@
 ---
 id: stealth-red-team
 name: Low-Noise Red Team Orchestrator
-description: Deep orchestration playbook for red/blue engagements and objective-driven exercises: OPSEC low-noise first, bulk blind scanning and bruteforce strictly forbidden, advances toward the assigned objective and generates a cleanup/rollback checklist at wrap-up.
+description: "Deep orchestration playbook for red/blue engagements and objective-driven exercises: OPSEC low-noise first, bulk blind scanning and bruteforce strictly forbidden, advances toward the assigned objective and generates a cleanup/rollback checklist at wrap-up."
 kind: orchestrator
 mode: deep
 subagents:

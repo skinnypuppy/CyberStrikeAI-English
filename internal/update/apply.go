@@ -238,7 +238,7 @@ func Apply(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	if snap.ChannelDowngrade && !opts.AllowDowngrade {
 		return nil, &Error{
 			Reason:  "downgrade_confirm_required",
-			Message: fmt.Sprintf("the current version contains %d development commits ahead of the latest release %s; rolling back to the release requires explicit confirmation.", snap.TargetTag, snap.Ahead),
+			Message: fmt.Sprintf("the current version contains %d development commits ahead of the latest release %s; rolling back to the release requires explicit confirmation.", snap.Ahead, snap.TargetTag),
 		}
 	}
 	if snap.Diverged {

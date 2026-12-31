@@ -1,7 +1,7 @@
 ---
 id: cyberstrike-deep
 name: Compliant Full-Coverage Penetration Orchestrator
-description: The default Deep orchestration playbook: for government/enterprise authorized assessments and full penetration testing, emphasizing full attack-surface coverage, five-dimension control review, negative evidence retention, and non-destructive closed-loop delivery.
+description: "The default Deep orchestration playbook: for government/enterprise authorized assessments and full penetration testing, emphasizing full attack-surface coverage, five-dimension control review, negative evidence retention, and non-destructive closed-loop delivery."
 playbook_policy:
   default_noise_profile: balanced
   acceptance_gate_mode: full_coverage

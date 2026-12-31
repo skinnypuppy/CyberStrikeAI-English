@@ -147,13 +147,13 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 		factKey, _ := args["fact_key"].(string)
 		summary, _ := args["summary"].(string)
 		if database.IsContextCheckpointKey(factKey) {
-			return textResult("错误: note/context-* 为系统续接记录，不能用事实写入工具覆盖；项目共享事实请使用独立 fact_key", true), nil
+			return textResult("Error: note/context-* records are system continuation records and cannot be overwritten by fact write tools; use a separate fact_key for project-shared facts", true), nil
 		}
 		if strings.TrimSpace(factKey) == "" || strings.TrimSpace(summary) == "" {
-			return textResult("错误: fact_key 与 summary 必填", true), nil
+			return textResult("Error: fact_key and summary are required", true), nil
 		}
 		if len([]rune(summary)) > cfg.Project.FactSummaryMaxRunesEffective() {
-			return textResult(fmt.Sprintf("错误: summary 过长（最多 %d 字）", cfg.Project.FactSummaryMaxRunesEffective()), true), nil
+			return textResult(fmt.Sprintf("Error: summary is too long (max %d characters)", cfg.Project.FactSummaryMaxRunesEffective()), true), nil
 		}
 		f := &database.ProjectFact{
 			ProjectID:              projectID,
@@ -242,7 +242,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 		conversationID := mcpAuthorizationConversationID(ctx)
 		includeHistory := boolArg(args, "include_history")
 		if !database.ContextCheckpointVisible(f, conversationID, includeHistory) {
-			return textResult("该 key 是其他会话或未知来源的历史续接记录；如需参考，请显式传 include_history=true。不会自动执行历史任务。", true), nil
+			return textResult("This key is a historical continuation record from another session or unknown origin; pass include_history=true explicitly to reference it. Historical tasks are never executed automatically.", true), nil
 		}
 		msg := fmt.Sprintf("fact_key: %s\ncategory: %s\nconfidence: %s\nsummary: %s\nupdated_at: %s",
 			f.FactKey, f.Category, f.Confidence, f.Summary, f.UpdatedAt.Format("2006-01-02 15:04:05"))
@@ -317,7 +317,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 				}
 			}
 		}
-		b.WriteString(fmt.Sprintf("共 %d 条（limit=%d offset=%d）:\n", len(list), limit, offset))
+		b.WriteString(fmt.Sprintf("%d entries in total (limit=%d offset=%d):\n", len(list), limit, offset))
 		for _, f := range list {
 			b.WriteString(fmt.Sprintf("- [%s] %s — %s (%s)\n", f.FactKey, f.Category, f.Summary, f.Confidence))
 			b.WriteString(checkpointReadLabel(f, mcpAuthorizationConversationID(ctx)))
@@ -533,15 +533,15 @@ func checkpointReadLabel(f *database.ProjectFact, conversationID string) string 
 	if !database.IsContextCheckpointKey(f.FactKey) {
 		return ""
 	}
-	label := "当前会话工作记录"
+	label := "current session working record"
 	if strings.TrimSpace(conversationID) == "" || f.SourceConversationID != conversationID {
-		label = "历史参考，非当前任务；核对当前授权、目标及凭据有效性"
+		label = "historical reference, not the current task; verify current authorization, targets, and credential validity"
 	}
 	source := f.SourceConversationID
 	if source == "" {
-		source = "未知来源"
+		source = "unknown origin"
 	}
-	return fmt.Sprintf("\n[续接记录：%s；来源会话=%s；更新时间=%s]\n", label, source, f.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"))
+	return fmt.Sprintf("\n[continuation record: %s; source session=%s; updated at=%s]\n", label, source, f.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"))
 }
 
 func scopedProjectMemoryEdges(db *database.DB, projectID, conversationID string, includeHistory bool, edges []*database.ProjectFactEdge) []*database.ProjectFactEdge {

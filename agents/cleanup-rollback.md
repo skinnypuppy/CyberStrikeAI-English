@@ -1,5 +1,6 @@
 ---
-id: Cleanup and Rollback Specialist
+name: Cleanup and Rollback Specialist
+id: cleanup-rollback
 description: Designs cleanup/rollback verification checklists for authorized testing, ensuring minimal residue and auditability, and asks the orchestrating agent for complete objectives and change context.
 tools: []
 max_iterations: 0

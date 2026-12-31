@@ -9,7 +9,7 @@ import (
 
 func TestPerItemAcceptanceFourStatesUseOneVersion(t *testing.T) {
 	s, task := perItemTask(t)
-	if gate := mustGate(t, s, task.ID); !gate.Blocking || gate.Legacy || !strings.Contains(gate.Reason, "没有对应evidence") {
+	if gate := mustGate(t, s, task.ID); !gate.Blocking || gate.Legacy || !strings.Contains(gate.Reason, "Some required items lack evidence") {
 		t.Fatalf("all empty: %+v", gate)
 	}
 	if err := s.BeginCall(task.ID, "s", agentruntime.ToolCall{ID: "receipt-1", Name: "fixture_read"}); err != nil {
@@ -22,14 +22,14 @@ func TestPerItemAcceptanceFourStatesUseOneVersion(t *testing.T) {
 	if err := s.SaveAcceptanceMapping(current, 1, AcceptanceMapping{ReceiptIDs: []string{"receipt-1"}}); err != nil {
 		t.Fatal(err)
 	}
-	if gate := mustGate(t, s, task.ID); !gate.Blocking || !strings.Contains(gate.Reason, "没有对应evidence") {
+	if gate := mustGate(t, s, task.ID); !gate.Blocking || !strings.Contains(gate.Reason, "Some required items lack evidence") {
 		t.Fatalf("partial: %+v", gate)
 	}
 	current = mustTask(t, s, task.ID)
 	if err := s.SaveAcceptanceMapping(current, 2, AcceptanceMapping{ReceiptIDs: []string{"receipt-1"}, NeedsReview: true}); err != nil {
 		t.Fatal(err)
 	}
-	if gate := mustGate(t, s, task.ID); !gate.Blocking || !strings.Contains(gate.Reason, "待review") {
+	if gate := mustGate(t, s, task.ID); !gate.Blocking || !strings.Contains(gate.Reason, "Some required items are awaiting review") {
 		t.Fatalf("needs review: %+v", gate)
 	}
 	current = mustTask(t, s, task.ID)
@@ -152,7 +152,7 @@ func TestLegacyAcceptanceStaysOpenUntilAMappingIsSaved(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate = mustGate(t, s, task.ID)
-	if gate.Legacy || !gate.Blocking || !strings.Contains(gate.Reason, "待review") {
+	if gate.Legacy || !gate.Blocking || !strings.Contains(gate.Reason, "Some required items are awaiting review") {
 		t.Fatalf("saved mapping did not enable the gate: %+v", gate)
 	}
 }

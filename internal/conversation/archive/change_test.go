@@ -48,7 +48,7 @@ func TestArchiveBatchChecksAccessFirst(t *testing.T) {
 	if !slices.Equal(checked, []string{"busy", "one", "broken", "two"}) || !slices.Equal(written, []string{"one", "broken", "two"}) {
 		t.Fatalf("checked %v, wrote %v", checked, written)
 	}
-	want := []Failure{{"denied", "none权修改该对话"}, {"busy", ErrRunning.Error()}, {"broken", "write failed"}}
+	want := []Failure{{"denied", "no permission to modify conversation"}, {"busy", ErrRunning.Error()}, {"broken", "write failed"}}
 	if !slices.Equal(got.Failed, want) || !slices.Equal(got.Succeeded, []string{"one", "two"}) {
 		t.Fatalf("result: %+v", got)
 	}

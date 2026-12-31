@@ -20,21 +20,10 @@ const (
 // input returns "" (the legacy behavior: no explicit language requirement);
 // so does any unrecognized value.
 func NormalizeLanguage(raw string) string {
-	s := strings.ToLower(strings.TrimSpace(raw))
-	s = strings.ReplaceAll(s, "_", "-")
-	switch {
-	case s == "":
-		return ""
-	case s == "zh" || strings.HasPrefix(s, "zh-") || s == "chinese":
-		return LanguageChinese
-	case s == "en" || strings.HasPrefix(s, "en-") || s == "english":
-		return LanguageEnglish
-	case s == "ru" || strings.HasPrefix(s, "ru-") || s == "russian":
-		return LanguageRussian
-	case s == "ar" || strings.HasPrefix(s, "ar-") || s == "arabic":
-		return LanguageArabic
-	}
-	return ""
+	// English-only fork: every language selection collapses to English so
+	// prompts, graph labels, and acceptance notices never regress to Chinese.
+	_ = strings.TrimSpace(raw)
+	return LanguageEnglish
 }
 
 // SupportedLanguages lists the canonical output language identifiers.

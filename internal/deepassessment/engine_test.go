@@ -244,7 +244,7 @@ func TestFailedBranchIsReplacedAndReviewGapDrivesMoreWork(t *testing.T) {
 				return Proposal{Retire: []string{"a"}, Steps: []Step{{ID: "b", Title: "b", Instruction: "alternative route"}}}, nil
 			}
 		case 2:
-			if t.Summary == "acceptance gap: verify final artifact" {
+			if t.Summary == "Acceptance gap: verify final artifact" {
 				return Proposal{Steps: []Step{{ID: "c", Title: "c", Instruction: "check artifact", DependsOn: []string{"b"}}}}, nil
 			}
 		}

@@ -14,7 +14,7 @@ func TestLockDatabaseInstanceRejectsConcurrentOwnerAndReacquiresAfterUnlock(t *t
 		t.Fatalf("first lockDatabaseInstance failed: %v", err)
 	}
 
-	if _, err := lockDatabaseInstance(dbPath); err == nil || !strings.Contains(err.Error(), "另一个 CyberStrikeAI service实例正在运行") {
+	if _, err := lockDatabaseInstance(dbPath); err == nil || !strings.Contains(err.Error(), "another CyberStrikeAI service instance is running") {
 		t.Fatalf("expected concurrent lock to be rejected with clear message, got: %v", err)
 	}
 

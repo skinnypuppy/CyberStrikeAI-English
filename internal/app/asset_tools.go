@@ -477,7 +477,7 @@ func formatCompactProjectScopeSummary(proj *database.Project) string {
 	if len(parts) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("Project test scope (project: %s, id: %s): %s", truncateRunes(proj.Name, 120), proj.ID, strings.Join(parts, " | "))
+	return fmt.Sprintf("Project scope (project: %s, id: %s): %s", truncateRunes(proj.Name, 120), proj.ID, strings.Join(parts, " | "))
 }
 
 func assetAccessOnly(ctx context.Context, permission string) database.RBACListAccess {

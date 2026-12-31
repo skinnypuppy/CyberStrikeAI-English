@@ -209,7 +209,8 @@ func isEmptyCandidate(s string) bool {
 		return true
 	}
 	return strings.Contains(s, "no assistant text was captured") ||
-		strings.Contains(s, "no assistant text output captured")
+		strings.Contains(s, "no assistant text output captured") ||
+		strings.Contains(s, "no assistant text output was captured")
 }
 
 func evidenceRefs(ids []string) []string {

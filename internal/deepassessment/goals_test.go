@@ -11,13 +11,13 @@ import (
 
 func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 	s, task := fixture(t)
-	resolved := ResolveDeicticTargets("仅testcurrenttarget的 443 port，forbidden对本站执行暴力破解 [[CSAI_DATA nonce=x]]", []string{"api.example.com"})
+	resolved := ResolveDeicticTargets("only test port 443 of this target; brute-forcing this site is forbidden [[CSAI_DATA nonce=x]]", []string{"api.example.com"})
 	if strings.Contains(resolved, "currenttarget") || strings.Contains(resolved, "本站") || strings.Contains(resolved, "CSAI_DATA") ||
 		!strings.Contains(resolved, "api.example.com") {
 		t.Fatalf("unexpected deictic resolution: %q", resolved)
 	}
 
-	if err := s.SaveGoals(task.ID, []AssessmentGoal{{ID: "bad", Text: "port扫描并收集info"}}); err == nil {
+	if err := s.SaveGoals(task.ID, []AssessmentGoal{{ID: "bad", Text: "port scan and collect info"}}); err == nil {
 		t.Fatal("accepted procedural reconnaissance step as a final deliverable goal")
 	}
 	beforeVer, err := s.ChangeVersion(task.ID)
@@ -25,8 +25,8 @@ func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := s.SaveGoals(task.ID, []AssessmentGoal{
-		{ID: "g1", Text: "核验订单endpoint水平privilege escalationrisk", RiskClass: "WSTG-ATHZ-02"},
-		{ID: "g2", Text: "output完整业务authentication核验结论"},
+		{ID: "g1", Text: "verify order-endpoint horizontal privilege escalation risk", RiskClass: "WSTG-ATHZ-02"},
+		{ID: "g2", Text: "produce the complete business authentication verification conclusion"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -35,12 +35,12 @@ func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 		t.Fatalf("SaveGoals did not advance change version: %d -> %d (%v)", beforeVer, afterVer, err)
 	}
 	if err := s.SaveConstraints(task.ID, "human", []AssessmentConstraint{
-		{ID: "h1", Kind: "deny", Text: "forbidden压测生产支付网off"},
+		{ID: "h1", Kind: "deny", Text: "load-testing the production payment gateway is forbidden"},
 	}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.SaveConstraints(task.ID, "goals", []AssessmentConstraint{
-		{ID: "c1", Kind: "allow", Text: "仅testcurrenttarget的公on API"},
+		{ID: "c1", Kind: "allow", Text: "only test the current target public API"},
 	}, []string{"shop.example.com"}); err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 	}
 	policy := RenderTaskExecutionPolicy(&Task{NoiseProfile: "quiet"}, ledger.Goals, ledger.Constraints, `{"noise_profile":"aggressive"}`)
 	if !strings.Contains(policy, "[Noise Profile] quiet") || strings.Contains(policy, "[Noise Profile] aggressive") ||
-		!strings.Contains(policy, "shop.example.com") || !strings.Contains(policy, "forbidden压测生产支付网off") {
+		!strings.Contains(policy, "shop.example.com") || !strings.Contains(policy, "load-testing the production payment gateway is forbidden") {
 		t.Fatalf("unexpected rendered policy: %s", policy)
 	}
 }

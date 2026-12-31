@@ -73,8 +73,11 @@ func TestWordReportEscapesEvidenceAndHonorsSections(t *testing.T) {
 			r, _ := f.Open()
 			b, _ := io.ReadAll(r)
 			r.Close()
-			if bytes.Contains(b, []byte("script")) {
-				t.Fatal("evidence not excluded")
+			if bytes.Contains(b, []byte("&lt;script&gt;")) {
+				t.Fatalf("evidence payload not excluded: %s", string(b))
+			}
+			if bytes.Contains(b, []byte("GET /?x=1")) {
+				t.Fatal("evidence payload leaked despite IncludeEvidence=false")
 			}
 		}
 	}

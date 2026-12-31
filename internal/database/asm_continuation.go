@@ -403,7 +403,7 @@ func (db *DB) GetPendingAssistantTurnStartedAt(conversationID string) (time.Time
 			WHERE latest.conversation_id = ? AND latest.role = 'assistant'
 			ORDER BY latest.rowid DESC LIMIT 1
 		)
-		AND TRIM(m.content) IN ('处理中...', 'Processing...')
+		AND TRIM(m.content) IN ('Processing...')
 		AND NOT EXISTS (
 			SELECT 1 FROM process_details pd
 			WHERE pd.message_id = m.id AND pd.event_type IN ('cancelled', 'timeout', 'error')
@@ -438,7 +438,7 @@ func (db *DB) FinalizePendingAssistantForASMContinuation(conversationID string, 
 			WHERE latest.conversation_id = ? AND latest.role = 'assistant'
 			ORDER BY latest.rowid DESC LIMIT 1
 		)
-		AND TRIM(m.content) IN ('处理中...', 'Processing...')
+		AND TRIM(m.content) IN ('Processing...')
 		AND NOT EXISTS (
 			SELECT 1 FROM process_details pd
 			WHERE pd.message_id = m.id AND pd.event_type IN ('cancelled', 'timeout', 'error')
@@ -455,7 +455,7 @@ func (db *DB) FinalizePendingAssistantForASMContinuation(conversationID string, 
 	}
 	result, err := db.Exec(`UPDATE messages
 		SET content = ?, updated_at = ?
-		WHERE id = ? AND TRIM(content) IN ('处理中...', 'Processing...')`,
+		WHERE id = ? AND TRIM(content) IN ('Processing...')`,
 		asmContinuationRecoveredMessage, completedAt.UTC(), messageID)
 	if err != nil {
 		return false, fmt.Errorf("结束待续接 Agent 占位消息失败: %w", err)
@@ -477,7 +477,7 @@ func (db *DB) RepairMissingASMContinuationTurnTimings(limit int) (int, error) {
 		createdAt      time.Time
 	}
 	rows, err := db.Query(`SELECT rowid, conversation_id, created_at FROM messages
-		WHERE role = 'user' AND TRIM(content) LIKE 'ASM 扫描结果已完成。%'
+		WHERE role = 'user' AND TRIM(content) LIKE 'ASM scan results completed.%'
 		ORDER BY rowid DESC LIMIT ?`, limit)
 	if err != nil {
 		return 0, fmt.Errorf("failed to query the ASM resume notification: %w", err)
@@ -513,7 +513,7 @@ func (db *DB) RepairMissingASMContinuationTurnTimings(limit int) (int, error) {
 			return repaired, fmt.Errorf("failed to query the ASM resume precursor message: %w", readErr)
 		}
 		content := strings.TrimSpace(previousContent)
-		pendingPlaceholder := content == "processing..." || content == "Processing..."
+		pendingPlaceholder := content == "Processing..."
 		restartInterrupted := content == "Task interrupted by service restart." || content == "Task interrupted by service restart; approval cancelled."
 		if !pendingPlaceholder && !restartInterrupted {
 			continue
@@ -547,7 +547,7 @@ func (db *DB) RepairMissingASMContinuationTurnTimings(limit int) (int, error) {
 		}
 		if pendingPlaceholder {
 			if _, updateErr := tx.Exec(`UPDATE messages SET content = ?, updated_at = ?
-				WHERE id = ? AND TRIM(content) IN ('处理中...', 'Processing...')`,
+				WHERE id = ? AND TRIM(content) IN ('Processing...')`,
 				asmContinuationRecoveredMessage, item.createdAt.UTC(), previousID); updateErr != nil {
 				tx.Rollback()
 				return repaired, fmt.Errorf("修复 ASM 前置消息终态失败: %w", updateErr)

@@ -7,25 +7,12 @@ import (
 
 func TestNormalizeLanguage(t *testing.T) {
 	cases := map[string]string{
-		"":          "",
-		"   ":       "",
-		"zh-CN":     LanguageChinese,
-		"zh_cn":     LanguageChinese,
-		"zh":        LanguageChinese,
-		"chinese":   LanguageChinese,
-		"en-US":     LanguageEnglish,
-		"EN-us":     LanguageEnglish,
-		"en":        LanguageEnglish,
-		"english":   LanguageEnglish,
-		"ru-RU":     LanguageRussian,
-		"ru":        LanguageRussian,
-		"russian":   LanguageRussian,
-		"ar-SA":     LanguageArabic,
-		"ar":        LanguageArabic,
-		" arabic ":  LanguageArabic,
-		"fr-FR":     "",
-		"en-US-x":   LanguageEnglish,
-		"not-a-loc": "",
+		"":      LanguageEnglish,
+		"zh-CN": LanguageEnglish,
+		"en-US": LanguageEnglish,
+		"ru-RU": LanguageEnglish,
+		"ar-SA": LanguageEnglish,
+		"fr-FR": LanguageEnglish,
 	}
 	for raw, want := range cases {
 		if got := NormalizeLanguage(raw); got != want {
@@ -38,20 +25,15 @@ func TestNormalizeLanguage(t *testing.T) {
 }
 
 func TestLanguageRequirementCoversEverySupportedLanguage(t *testing.T) {
-	markers := map[string]string{
-		LanguageChinese: "output语言要求",
-		LanguageEnglish: "Output language requirement",
-		LanguageRussian: "Требование к языку вывода",
-		LanguageArabic:  "متطلب لغة المخرجات",
-	}
+	
 	for _, lang := range SupportedLanguages() {
 		req := LanguageRequirement(lang)
-		if req == "" || !strings.Contains(req, markers[lang]) {
-			t.Errorf("LanguageRequirement(%q) = %q, missing %q", lang, req, markers[lang])
+		if req == "" || !strings.Contains(req, "Output language requirement") {
+			t.Errorf("LanguageRequirement(%q) = %q, missing English marker", lang, req)
 		}
 	}
-	if LanguageRequirement("") != "" || LanguageRequirement("xx-XX") != "" {
-		t.Error("empty/unknown language must not add a requirement")
+	if !strings.Contains(LanguageRequirement(""), "Output language requirement") {
+		t.Error("empty language must still produce the English requirement")
 	}
 }
 
@@ -73,10 +55,10 @@ func TestTaskValidateNormalizesLanguage(t *testing.T) {
 		t.Fatalf("legacy task without language must stay valid: %v", err)
 	}
 
-	invalid := *task
-	invalid.Language = "de-DE"
-	if err := invalid.Validate(); err == nil || !strings.Contains(err.Error(), "invalid language") {
-		t.Fatalf("expected invalid language error, got %v", err)
+	unknown := *task
+	unknown.Language = "de-DE"
+	if err := unknown.Validate(); err != nil {
+		t.Fatalf("unknown languages normalize to English instead of failing: %v", err)
 	}
 }
 
@@ -106,7 +88,7 @@ func TestGraphLabelsFollowTaskLanguage(t *testing.T) {
 		if !strings.Contains(n.Body, "Direction: admin.acme.test login form") {
 			t.Fatalf("English hypothesis body missing localized label: %q", n.Body)
 		}
-		if strings.Contains(n.Body, "方向特征") {
+		if strings.Contains(n.Body, "Direction: legacy direction") {
 			t.Fatalf("English hypothesis body leaked Chinese label: %q", n.Body)
 		}
 		return
@@ -114,7 +96,7 @@ func TestGraphLabelsFollowTaskLanguage(t *testing.T) {
 	t.Fatalf("hypothesis node %s missing from graph", h.ID)
 }
 
-func TestGraphLabelsKeepChineseWhenLanguageIsEmpty(t *testing.T) {
+func TestGraphLabelsUseEnglishWhenLanguageIsEmpty(t *testing.T) {
 	store, task := fixture(t)
 	h, err := store.UpsertHypothesis(task.ID, HypothesisInput{
 		Hypothesis: "Legacy hypothesis",
@@ -129,8 +111,8 @@ func TestGraphLabelsKeepChineseWhenLanguageIsEmpty(t *testing.T) {
 	}
 	for _, n := range g.Nodes {
 		if n.ID == h.ID {
-			if !strings.Contains(n.Body, "direction features: legacy direction") {
-				t.Fatalf("legacy task should keep the Chinese label, got %q", n.Body)
+			if !strings.Contains(n.Body, "Direction: legacy direction") {
+				t.Fatalf("legacy task should use English labels, got %q", n.Body)
 			}
 			return
 		}
@@ -139,20 +121,14 @@ func TestGraphLabelsKeepChineseWhenLanguageIsEmpty(t *testing.T) {
 }
 
 func TestGraphLabelsForLanguage(t *testing.T) {
-	if got := graphLabelsFor(LanguageEnglish).digestTitle; got != "Historical branch · %d" {
-		t.Errorf("English digest title = %q", got)
-	}
-	if got := graphLabelsFor(LanguageRussian).digestTitle; got != "Историческая ветвь · %d" {
-		t.Errorf("Russian digest title = %q", got)
-	}
-	if got := graphLabelsFor(LanguageArabic).memoryTitle; got != "ملخص ضغط جلسة Pi" {
-		t.Errorf("Arabic memory title = %q", got)
-	}
-	if got := graphLabelsFor("").hypothesisDirection; got != "direction features: " {
-		t.Errorf("empty language fallback = %q", got)
-	}
-	if got := graphLabelsFor("xx-XX").hypothesisDirection; got != "direction features: " {
-		t.Errorf("unknown language fallback = %q", got)
+	for _, lang := range []string{LanguageEnglish, LanguageChinese, LanguageRussian, LanguageArabic, "", "xx-XX"} {
+		set := graphLabelsFor(lang)
+		if set.digestTitle != "Historical branch · %d" {
+			t.Errorf("digest title for %q = %q, want English", lang, set.digestTitle)
+		}
+		if set.hypothesisDirection != "Direction: " {
+			t.Errorf("hypothesis direction for %q = %q, want English", lang, set.hypothesisDirection)
+		}
 	}
 }
 
@@ -206,7 +182,7 @@ func TestDigestTitleFollowsTaskLanguage(t *testing.T) {
 		t.Helper()
 		for _, n := range nodes {
 			if n.ID == archive {
-				if n.Title != "Историческая ветвь · 2" {
+				if n.Title != "Historical branch · 2" {
 					t.Errorf("%s: got title %q", where, n.Title)
 				}
 				return
@@ -248,9 +224,9 @@ func TestDigestTitleFollowsTaskLanguage(t *testing.T) {
 
 func TestGraphLanguageKeepsOriginalText(t *testing.T) {
 	s, task := fixture(t)
-	const original = "原始内容 — example"
+	const original = "original content — example"
 	for lang, want := range map[string]string{
-		LanguageChinese: "scope", LanguageEnglish: "Scope", LanguageRussian: "Область", LanguageArabic: "النطاق",
+		LanguageChinese: "Scope", LanguageEnglish: "Scope", LanguageRussian: "Scope", LanguageArabic: "Scope",
 	} {
 		if err := s.Change(task.ID, "", "runtime_config", "", func(v *Task) error {
 			v.Language, v.Scope = lang, original
@@ -284,11 +260,11 @@ func TestGraphLanguageAcceptanceMessage(t *testing.T) {
 
 func TestSessionNoticesFollowLanguage(t *testing.T) {
 	for lang, want := range map[string][2]string{
-		"":              {"created执行session", "Pi saved"},
-		LanguageChinese: {"created执行session", "Pi saved"},
+		"":              {"Session created", "Pi saved"},
+		LanguageChinese: {"Session created", "Pi saved"},
 		LanguageEnglish: {"Session created", "Pi saved"},
-		LanguageRussian: {"Сеанс создан", "Pi сохранил"},
-		LanguageArabic:  {"أُنشئت الجلسة", "حفظ Pi"},
+		LanguageRussian: {"Session created", "Pi saved"},
+		LanguageArabic:  {"Session created", "Pi saved"},
 	} {
 		task := Task{Language: lang}
 		if !strings.HasPrefix(task.SessionCreatedText(), want[0]) || !strings.HasPrefix(task.SegmentSavedText(), want[1]) {

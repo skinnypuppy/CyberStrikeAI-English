@@ -28,7 +28,7 @@ const (
 	factIndexFooterEmpty     = "需要写入请使用 upsert_project_fact；需要详情请调用 get_project_fact(fact_key)。"
 )
 
-// BuildFactIndexBlock 为 Agent 系统提示生成项目黑板索引（key + summary + 关系边 + 攻击路径，不含 body）。
+// BuildFactIndexBlock generates the project blackboard index for the Agent system prompt (key + summary + relation edges + attack paths, without body).
 func BuildFactIndexBlock(db *database.DB, projectID string, cfg config.ProjectConfig, conversationIDs ...string) (string, error) {
 	if db == nil || !cfg.Enabled {
 		return "", nil
@@ -60,9 +60,9 @@ func BuildFactIndexBlock(db *database.DB, projectID string, cfg config.ProjectCo
 	resume := buildResumeSection(db, projectID, facts)
 
 	maxRunes := cfg.FactIndexMaxRunesEffective()
-	header := fmt.Sprintf("## 项目黑板索引（project: %s, id: %s）\n", indexField(proj.Name), proj.ID)
+	header := fmt.Sprintf("## Project blackboard index (project: %s, id: %s)\n", indexField(proj.Name), proj.ID)
 	if len(facts) == 0 {
-		content := header + "（暂无事实。对话或任务开始时黑板通常是空的，目标、资产和范围以用户在本对话中的说明为准；若项目设置已配置 operator scope_json 的 targets，同样属于本项目授权目标。）\n" + factIndexFooterEmpty
+		content := header + "(no facts yet. The blackboard is usually empty at the start of a conversation or task; objectives, assets, and scope follow what the user states in this conversation. If the project settings define operator scope_json targets, those are likewise authorized targets of this project.)\n" + factIndexFooterEmpty
 		if len([]rune(wrapFactIndexBlock(content+"\n\n"+resume))) <= maxRunes {
 			return wrapFactIndexBlock(content + "\n\n" + resume), nil
 		}
@@ -174,7 +174,7 @@ func factIndexOmissionNotice(count int) string {
 }
 
 func minimalFactIndexBlock(maxRunes int) string {
-	block := wrapFactIndexBlock("## 项目黑板索引\n索引预算不足；使用 list_project_facts 或 search_project_facts 按需查询。")
+	block := wrapFactIndexBlock("## Project blackboard index\nIndex budget exceeded; use list_project_facts or search_project_facts to query on demand.")
 	if len([]rune(block)) > maxRunes {
 		return ""
 	}
