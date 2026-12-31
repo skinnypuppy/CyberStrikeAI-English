@@ -110,7 +110,7 @@ var weekdayAliases = map[string]time.Weekday{
 func parseExplicitOffsetTime(raw string) (time.Time, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return time.Time{}, fmt.Errorf("时间字段不能为空")
+		return time.Time{}, fmt.Errorf("is empty")
 	}
 	// Reject timezone-naive strings even if someone passes custom formats; RFC3339 requires Z or ±HH:MM.
 	t, err := time.Parse(time.RFC3339Nano, s)
@@ -129,13 +129,13 @@ func parseClockMinutes(raw string) (int, error) {
 	var h, m int
 	for _, ch := range parts[0] {
 		if ch < '0' || ch > '9' {
-			return 0, fmt.Errorf("时钟 %q 小时无效", raw)
+			return 0, fmt.Errorf("invalid", raw)
 		}
 		h = h*10 + int(ch-'0')
 	}
 	for _, ch := range parts[1] {
 		if ch < '0' || ch > '9' {
-			return 0, fmt.Errorf("时钟 %q 分钟无效", raw)
+			return 0, fmt.Errorf("invalid", raw)
 		}
 		m = m*10 + int(ch-'0')
 	}
@@ -267,7 +267,7 @@ func decodeWindowRaw(raw *json.RawMessage, field string) ([]TimeWindowRule, bool
 	dec := json.NewDecoder(bytes.NewReader(trimmed))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&rules); err != nil {
-		return nil, true, fmt.Errorf("%s 格式无效: %w", field, err)
+		return nil, true, fmt.Errorf("%s  format invalid : %w", field, err)
 	}
 	return rules, true, nil
 }
@@ -465,7 +465,7 @@ func EvaluateTimeWindows(now time.Time, authorized, blackout []TimeWindowRule) *
 	if err != nil {
 		return &TimeWindowViolation{
 			Kind:           "invalid_config",
-			Detail:         "authorized_windows 配置非法: " + err.Error(),
+			Detail:         "authorized_windows  configuration illegal :" + err.Error(),
 			NoFutureWindow: true,
 		}
 	}
@@ -473,7 +473,7 @@ func EvaluateTimeWindows(now time.Time, authorized, blackout []TimeWindowRule) *
 	if err != nil {
 		return &TimeWindowViolation{
 			Kind:           "invalid_config",
-			Detail:         "blackout_windows 配置非法: " + err.Error(),
+			Detail:         "blackout_windows  configuration illegal :" + err.Error(),
 			NoFutureWindow: true,
 		}
 	}

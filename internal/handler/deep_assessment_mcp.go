@@ -104,7 +104,7 @@ func RegisterDeepAssessmentMCPTools(mcpServer *mcp.Server, h *AgentHandler, logg
 		}
 		t, err := h.deepAssessments.Store.Get(id)
 		if err != nil {
-			return batchMCPTextResult("读取深度测评失败: "+err.Error(), true), nil
+			return batchMCPTextResult("failed to read deep assessment: "+err.Error(), true), nil
 		}
 		stepOffset := max(0, int(mcpArgFloat(args, "step_offset")))
 		intents := intentPage(t, "", stepOffset)
@@ -265,7 +265,7 @@ func RegisterDeepAssessmentMCPTools(mcpServer *mcp.Server, h *AgentHandler, logg
 			UpdatedAt:           now,
 		}
 		if err := h.deepAssessments.Store.Create(t); err != nil {
-			return batchMCPTextResult("创建深度测评失败: "+err.Error(), true), nil
+			return batchMCPTextResult("failed to create deep assessment: "+err.Error(), true), nil
 		}
 		_ = h.syncAssessmentAssets(assessmentActorFromPrincipal(principal), t)
 		if autoStart {
@@ -318,7 +318,7 @@ func RegisterDeepAssessmentMCPTools(mcpServer *mcp.Server, h *AgentHandler, logg
 		}
 		t, err := h.deepAssessments.Store.Get(id)
 		if err != nil {
-			return batchMCPTextResult("读取测评失败: "+err.Error(), true), nil
+			return batchMCPTextResult("failed to read assessment: "+err.Error(), true), nil
 		}
 		action := strings.ToLower(strings.TrimSpace(mcpArgString(args, "action")))
 		switch action {
@@ -423,7 +423,7 @@ func RegisterDeepAssessmentMCPTools(mcpServer *mcp.Server, h *AgentHandler, logg
 			return batchMCPTextResult("unknown operation: "+action, true), nil
 		}
 		if err != nil {
-			return batchMCPTextResult("操作失败: "+err.Error(), true), nil
+			return batchMCPTextResult("operation failed: "+err.Error(), true), nil
 		}
 		updated, _ := h.deepAssessments.Store.Get(id)
 		return batchMCPJSONResult(map[string]interface{}{

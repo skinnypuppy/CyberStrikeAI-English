@@ -187,7 +187,7 @@ func assessmentCandidateFailureCause(err error, resultErr, response string, subm
 		return errors.New(strings.TrimSpace(resultErr))
 	}
 	if IsModelRefusalText(response) {
-		return fmt.Errorf("模型返回安全拒答未提交结构化结果: %s", deepassessment.Clip(strings.TrimSpace(response), 200))
+		return fmt.Errorf("the model refused on safety grounds and returned no structured result: %s", deepassessment.Clip(strings.TrimSpace(response), 200))
 	}
 	return nil
 }
@@ -253,12 +253,12 @@ func (r *deepAssessmentRuntime) candidateConfigurationsForTier(t *deepassessment
 		return nil, err
 	}
 	if base == nil {
-		return nil, fmt.Errorf("配置不可用")
+		return nil, fmt.Errorf("configuration unavailable")
 	}
 	if t != nil && t.Role != "" {
 		role, ok := base.Roles[t.Role]
 		if !ok || !role.Enabled {
-			return nil, fmt.Errorf("角色不可用")
+			return nil, fmt.Errorf("role unavailable")
 		}
 	}
 

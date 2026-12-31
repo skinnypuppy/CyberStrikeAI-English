@@ -61,7 +61,7 @@ func (m *Manager) changeDocument(id string, next *KnowledgeItem) error {
 		var created time.Time
 		err = tx.QueryRow("SELECT file_path, content, created_at FROM knowledge_base_items WHERE id = ?", id).Scan(&oldPath, &previous, &created)
 		if err != nil {
-			return fmt.Errorf("查询知识项失败: %w", err)
+			return fmt.Errorf("failed to query knowledge items: %w", err)
 		}
 		if next != nil {
 			next.CreatedAt = created
@@ -82,14 +82,14 @@ func (m *Manager) changeDocument(id string, next *KnowledgeItem) error {
 			next.Category, next.Title, next.FilePath, next.Content, next.UpdatedAt, id)
 	}
 	if err != nil {
-		return fmt.Errorf("保存知识项失败: %w", err)
+		return fmt.Errorf("failed to save the knowledge item: %w", err)
 	}
 	if n, err := result.RowsAffected(); err != nil || n != 1 {
 		return errors.New("knowledge item not saved; original file kept")
 	}
 	if id != "" && next != nil {
 		if _, err := tx.Exec("DELETE FROM knowledge_embeddings WHERE item_id = ?", id); err != nil {
-			return fmt.Errorf("清理过期记录失败: %w", err)
+			return fmt.Errorf("failed to clean up expired records: %w", err)
 		}
 	}
 	var old, newName string
@@ -266,7 +266,7 @@ func (d *documentChange) apply(next *KnowledgeItem, previous sql.NullString) err
 	}
 	f, err := d.root.OpenFile(d.name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	if err != nil {
-		return fmt.Errorf("无法创建知识项文件: %w", err)
+		return fmt.Errorf("cannot create the knowledge item file: %w", err)
 	}
 	d.created, err = f.Stat()
 	if err == nil {

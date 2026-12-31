@@ -98,7 +98,7 @@ func replaceProjectFactEvidence(tx *sql.Tx, factID, projectID string, assetIDs, 
 			var assetProject string
 			err := tx.QueryRow(`SELECT COALESCE(project_id,'') FROM assets WHERE id=?`, id).Scan(&assetProject)
 			if err == sql.ErrNoRows {
-				return fmt.Errorf("资产 %s 不存在", id)
+				return fmt.Errorf("does not exist", id)
 			}
 			if err != nil {
 				return err
@@ -126,7 +126,7 @@ func replaceProjectFactEvidence(tx *sql.Tx, factID, projectID string, assetIDs, 
 			err := tx.QueryRow(`SELECT te.status, COALESCE(te.conversation_id,''), COALESCE(c.project_id,'')
 				FROM tool_executions te LEFT JOIN conversations c ON c.id=te.conversation_id WHERE te.id=?`, id).Scan(&status, &conversationID, &executionProject)
 			if err == sql.ErrNoRows {
-				return fmt.Errorf("工具回执 %s 不存在", id)
+				return fmt.Errorf("does not exist", id)
 			}
 			if err != nil {
 				return err
@@ -362,12 +362,12 @@ func PublishConfirmedProjectFact(tx *sql.Tx, fact ProjectFact, assetIDs, executi
 		return "", err
 	}
 	if fact.ProjectID == "" {
-		return "", fmt.Errorf("项目事实必须属于项目")
+		return "", fmt.Errorf("project fact must belong to project")
 	}
 	fact.Summary = clipEvidenceText(fact.Summary, 500)
 	fact.Body = clipEvidenceText(fact.Body, 8000)
 	if fact.Summary == "" {
-		return "", fmt.Errorf("项目事实摘要不能为空")
+		return "", fmt.Errorf("is empty")
 	}
 	if strings.TrimSpace(fact.Category) == "" {
 		fact.Category = "note"
@@ -376,10 +376,10 @@ func PublishConfirmedProjectFact(tx *sql.Tx, fact ProjectFact, assetIDs, executi
 		fact.Confidence = "tentative"
 	}
 	if fact.Confidence != "confirmed" && fact.Confidence != "tentative" && fact.Confidence != "deprecated" {
-		return "", fmt.Errorf("项目事实可信度无效")
+		return "", fmt.Errorf("invalid")
 	}
 	if fact.Confidence == "confirmed" && strings.TrimSpace(fact.ConfirmationNote) == "" {
-		return "", fmt.Errorf("升级为已确认需要审核说明")
+		return "", fmt.Errorf("promoting to confirmed requires review notes")
 	}
 	now := time.Now().UTC()
 	var id string

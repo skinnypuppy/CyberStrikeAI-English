@@ -122,7 +122,7 @@ func (h *ConfigHandler) validateRobotServiceAccounts(robots config.RobotsConfig)
 	for platform, userID := range robots.ServiceAccountUserIDs() {
 		user, err := h.db.GetRBACUserByID(userID)
 		if err != nil {
-			return fmt.Errorf("robots.%s.auth.service_user_id 对应用户不存在", platform)
+			return fmt.Errorf("does not exist", platform)
 		}
 		if !user.Enabled {
 			return fmt.Errorf("robots.%s.auth.service_user_id 对应用户已禁用", platform)
@@ -873,7 +873,7 @@ type ToolEnableStatus struct {
 func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 	var req UpdateConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 
@@ -1399,7 +1399,7 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 	// 保存配置到文件
 	if err := h.saveConfigWithStorage(req.Storage); err != nil {
 		h.logger.Error("保存配置失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save configuration" + err.Error()})
 		return
 	}
 
@@ -1537,7 +1537,7 @@ func dedupeContextWarnings(warnings []string) []string {
 func (h *ConfigHandler) DetectContext(c *gin.Context) {
 	var req DetectContextRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	resolvedKey, resolveErr := h.resolveProbeSecret(req.APIKey, req.ChannelID, req.BaseURL, req.CredentialScope)
@@ -1594,7 +1594,7 @@ func (h *ConfigHandler) DetectContext(c *gin.Context) {
 func (h *ConfigHandler) TestOpenAI(c *gin.Context) {
 	var req TestOpenAIRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	h.testOpenAI(c, req)
@@ -1705,7 +1705,7 @@ func (h *ConfigHandler) testOpenAI(c *gin.Context, req TestOpenAIRequest) {
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"error":   "连接失败: " + err.Error(),
+			"error":   "connection failed: " + err.Error(),
 		})
 		return
 	}
@@ -1813,7 +1813,7 @@ type TestTypeSafeRequest struct {
 func (h *ConfigHandler) TestTypeSafe(c *gin.Context) {
 	var req TestTypeSafeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	h.testTypeSafe(c, req)
@@ -1849,7 +1849,7 @@ func (h *ConfigHandler) testTypeSafe(c *gin.Context, req TestTypeSafeRequest) {
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"error":   "连接失败: " + err.Error(),
+			"error":   "connection failed: " + err.Error(),
 		})
 		return
 	}
@@ -1874,7 +1874,7 @@ type ListModelsRequest = TestOpenAIRequest
 func (h *ConfigHandler) ListModels(c *gin.Context) {
 	var req ListModelsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 
@@ -1976,7 +1976,7 @@ type TestVisionRequest struct {
 func (h *ConfigHandler) TestVision(c *gin.Context) {
 	var req TestVisionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	selectedChannelID := strings.TrimSpace(req.Vision.ChannelID)
@@ -2084,7 +2084,7 @@ type TestEmbeddingRequest struct {
 func (h *ConfigHandler) TestEmbedding(c *gin.Context) {
 	var req TestEmbeddingRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	mainKey, mainErr := h.resolveProbeSecret(req.OpenAI.APIKey, req.ChannelID, req.OpenAI.BaseURL, "openai")
@@ -2125,7 +2125,7 @@ func (h *ConfigHandler) TestEmbedding(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"error":   "连接失败: " + err.Error(),
+			"error":   "connection failed: " + err.Error(),
 		})
 		return
 	}
@@ -2159,7 +2159,7 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 			if h.audit != nil {
 				h.audit.RecordFail(c, "config", "apply", "应用配置失败：初始化知识库", map[string]interface{}{"error": err.Error()})
 			}
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "初始化知识库失败: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to initialize knowledge base" + err.Error()})
 			return
 		}
 		h.logger.Debug("知识库动态初始化完成，工具已注册")
@@ -2210,7 +2210,7 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 		if err := c2Rt.ReconcileC2AfterConfigApply(); err != nil {
 			h.logger.Error("C2 配置应用失败", zap.Error(err))
 			if h.audit != nil {
-				h.audit.RecordFail(c, "config", "apply", "应用配置失败：C2", map[string]interface{}{"error": err.Error()})
+				h.audit.RecordFail(c, "config", "apply", "failed to apply configuration: C2", map[string]interface{}{"error": err.Error()})
 			}
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "C2 启动失败: " + err.Error()})
 			return
@@ -2481,7 +2481,7 @@ func (h *ConfigHandler) saveConfigWithStorage(patch *config.StorageConfig) error
 
 	file, err := openSettingsFile(h.configPath)
 	if err != nil {
-		return fmt.Errorf("读取配置文件失败: %w", err)
+		return fmt.Errorf("failed to read configuration file:  %w", err)
 	}
 	root := file.doc
 	updateProxyConfig(root, h.config.Proxy)
@@ -2507,7 +2507,7 @@ func (h *ConfigHandler) saveConfigWithStorage(patch *config.StorageConfig) error
 	updateExternalMCPConfig(root, h.config.ExternalMCP)
 
 	if err := h.persistSettings(file, patch, config.StorageConfig{}); err != nil {
-		return fmt.Errorf("保存配置文件失败: %w", err)
+		return fmt.Errorf("failed to save configuration file:  %w", err)
 	}
 
 	// 仅回写本次发生变化的文件项。不能按名称反推路径或合并同名文件。

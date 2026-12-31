@@ -325,7 +325,7 @@ func (s *Service) AttachManualAgentContinuation(resourceID string, result interf
 	conversationID := strings.TrimSpace(input.ConversationID)
 	ownerUserID := strings.TrimSpace(input.OwnerUserID)
 	if conversationID == "" || ownerUserID == "" {
-		return result, fmt.Errorf("Agent 对话和所属用户不能为空")
+		return result, fmt.Errorf("is empty")
 	}
 	if _, err := s.db.GetASMResource(resourceID); err != nil {
 		return result, err
@@ -407,7 +407,7 @@ func (s *Service) MarkAgentTaskResultConsumed(conversationID, resourceID, taskID
 // results.
 func (s *Service) PrepareAgentContinuationPrompt(item *database.ASMAgentContinuation) (string, bool, error) {
 	if item == nil {
-		return "", false, fmt.Errorf("ASM Agent 联动记录不能为空")
+		return "", false, fmt.Errorf("is empty")
 	}
 	consumed := continuationTaskSet(item.ConsumedTaskIDsJSON)
 	tasks := make([]*database.ASMTask, 0)

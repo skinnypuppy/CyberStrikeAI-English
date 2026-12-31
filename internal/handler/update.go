@@ -377,8 +377,8 @@ func (h *UpdateHandler) SaveSource(c *gin.Context) {
 		err = h.saveSource(body.Repo)
 	}
 	if err != nil {
-		h.record(c, "update.source", "failure", "保存更新源失败: "+err.Error(), map[string]interface{}{"error": err.Error()})
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存失败：" + err.Error()})
+		h.record(c, "update.source", "failure", "failed to save update source"+err.Error(), map[string]interface{}{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save: " + err.Error()})
 		return
 	}
 	redactedProxy := update.RedactProxyURL(proxy)
@@ -609,7 +609,7 @@ func (h *UpdateHandler) StartRollback(c *gin.Context) {
 func (h *UpdateHandler) rollback(ctx context.Context, c *gin.Context, opts update.Options, target string) (*update.Result, error) {
 	res, err := update.RollbackTo(ctx, opts, target)
 	if err != nil {
-		h.record(c, "update.rollback", "failure", "回滚失败: "+err.Error(), map[string]interface{}{"error": errMessage(err)})
+		h.record(c, "update.rollback", "failure", "rollback failed: "+err.Error(), map[string]interface{}{"error": errMessage(err)})
 		return nil, err
 	}
 	h.record(c, "update.rollback", "success", fmt.Sprintf("rolled back to %s", res.ToCommit), map[string]interface{}{

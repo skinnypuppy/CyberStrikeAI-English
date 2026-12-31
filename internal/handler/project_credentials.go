@@ -19,7 +19,7 @@ func (h *ProjectHandler) ListCredentials(c *gin.Context) {
 	}
 	items, err := h.db.ListProjectCredentials(projectID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取项目凭据失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read project credential" + err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"credentials": items})

@@ -219,7 +219,7 @@ func canonicalizeSpaceSearchBaseURL(provider, raw string) string {
 func (h *FofaHandler) ParseNaturalLanguage(c *gin.Context) {
 	var req fofaParseRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	req.Text = strings.TrimSpace(req.Text)
@@ -546,7 +546,7 @@ func trimSnippet(s string, maxRunes int) string {
 func (h *FofaHandler) Search(c *gin.Context) {
 	var req fofaSearchRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	provider := normalizeSpaceSearchProvider(req.Provider)
@@ -596,7 +596,7 @@ func (h *FofaHandler) Search(c *gin.Context) {
 
 	u, err := url.Parse(baseURL)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "FOFA base_url 无效: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "FOFA base_url  invalid :" + err.Error()})
 		return
 	}
 
@@ -616,7 +616,7 @@ func (h *FofaHandler) Search(c *gin.Context) {
 
 	httpReq, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, u.String(), nil)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建请求失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create request: " + err.Error()})
 		return
 	}
 	httpReq.Header.Set("User-Agent", "CyberStrikeAI/1.7.4")
@@ -642,7 +642,7 @@ func (h *FofaHandler) Search(c *gin.Context) {
 
 	var apiResp fofaAPIResponse
 	if err := json.NewDecoder(resp.Body).Decode(&apiResp); err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "解析 FOFA 响应失败: " + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to parse  FOFA  response" + err.Error()})
 		return
 	}
 	if apiResp.Error {
@@ -710,7 +710,7 @@ func (h *FofaHandler) searchZoomEye(c *gin.Context, req fofaSearchRequest, apiKe
 	baseURL := h.resolveBaseURL("zoomeye")
 	u, err := url.Parse(baseURL)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "ZoomEye base_url 无效: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "ZoomEye base_url  invalid :" + err.Error()})
 		return
 	}
 	body := map[string]interface{}{
@@ -727,7 +727,7 @@ func (h *FofaHandler) searchZoomEye(c *gin.Context, req fofaSearchRequest, apiKe
 	}
 	rows, err := decodeSpaceSearchRows(apiResp.Data)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "解析 ZoomEye 响应失败: " + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to parse  ZoomEye  response" + err.Error()})
 		return
 	}
 	if zoomEyeRequestFailed(apiResp.Code, apiResp.Message) {
@@ -752,7 +752,7 @@ func (h *FofaHandler) searchQuake(c *gin.Context, req fofaSearchRequest, apiKey 
 	baseURL := h.resolveBaseURL("quake")
 	u, err := url.Parse(baseURL)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Quake base_url 无效: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Quake base_url  invalid :" + err.Error()})
 		return
 	}
 	fields := splitAndCleanCSV(req.Fields)
@@ -771,7 +771,7 @@ func (h *FofaHandler) searchQuake(c *gin.Context, req fofaSearchRequest, apiKey 
 	}
 	rows, err := decodeSpaceSearchRows(apiResp.Data)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "解析 Quake 响应失败: " + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to parse  Quake  response" + err.Error()})
 		return
 	}
 	if !isZeroSpaceSearchCode(apiResp.Code) {
@@ -938,7 +938,7 @@ func (h *FofaHandler) searchShodan(c *gin.Context, req fofaSearchRequest, apiKey
 	baseURL := strings.TrimRight(h.resolveBaseURL("shodan"), "/") + "/shodan/host/search"
 	u, err := url.Parse(baseURL)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Shodan base_url 无效: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Shodan base_url  invalid :" + err.Error()})
 		return
 	}
 
@@ -974,7 +974,7 @@ func (h *FofaHandler) searchShodan(c *gin.Context, req fofaSearchRequest, apiKey
 		}
 		pageMatches, err := decodeSpaceSearchRows(apiResp.Matches)
 		if err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": "解析 Shodan 响应失败: " + err.Error()})
+			c.JSON(http.StatusBadGateway, gin.H{"error": "failed to parse  Shodan  response" + err.Error()})
 			return
 		}
 		if len(pageMatches) == 0 {
@@ -1031,7 +1031,7 @@ func (h *FofaHandler) doJSONRequest(c *gin.Context, method, endpoint, apiKey, he
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "创建请求失败: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create request: " + err.Error()})
 			return false
 		}
 		reqBody = strings.NewReader(string(b))
@@ -1040,7 +1040,7 @@ func (h *FofaHandler) doJSONRequest(c *gin.Context, method, endpoint, apiKey, he
 	}
 	httpReq, err := http.NewRequestWithContext(c.Request.Context(), method, endpoint, reqBody)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建请求失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create request: " + err.Error()})
 		return false
 	}
 	httpReq.Header.Set("User-Agent", "CyberStrikeAI/1.7.4")
@@ -1065,7 +1065,7 @@ func (h *FofaHandler) doJSONRequest(c *gin.Context, method, endpoint, apiKey, he
 	defer resp.Body.Close()
 	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "读取 " + label + " 响应失败: " + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "read" + label + "failed to response" + err.Error()})
 		return false
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -1078,7 +1078,7 @@ func (h *FofaHandler) doJSONRequest(c *gin.Context, method, endpoint, apiKey, he
 			c.JSON(http.StatusBadGateway, gin.H{"error": msg})
 			return false
 		}
-		c.JSON(http.StatusBadGateway, gin.H{"error": "解析 " + label + " 响应失败: " + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "parse" + label + "failed to response" + err.Error()})
 		return false
 	}
 	return true

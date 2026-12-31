@@ -266,7 +266,7 @@ func (m *Manager) Open(ctx context.Context, req OpenRequest) (StepResult, error)
 	}
 	if activeForConv >= MaxSessionsPerConversation {
 		m.mu.Unlock()
-		return StepResult{}, fmt.Errorf("当前会话活跃持久终端已达上限（%d 个），请复用已有 session_id 或先调用 close 释放闲置终端", MaxSessionsPerConversation)
+		return StepResult{}, fmt.Errorf("This session has reached the active persistent-terminal limit (%d); reuse an existing session_id or call close to release idle terminals first", MaxSessionsPerConversation)
 	}
 	m.mu.Unlock()
 
@@ -331,7 +331,7 @@ func (m *Manager) Open(ctx context.Context, req OpenRequest) (StepResult, error)
 	ptmx, err := startPlatformPTY(cmd, 120, 36)
 	if err != nil {
 		cancel()
-		return StepResult{}, fmt.Errorf("启动交互式 PTY 终端失败: %w", err)
+		return StepResult{}, fmt.Errorf("failed to start the interactive PTY terminal: %w", err)
 	}
 
 	now := time.Now().UTC()
@@ -689,7 +689,7 @@ func (m *Manager) getSession(id string) (*Session, error) {
 	sess, ok := m.sessions[strings.TrimSpace(id)]
 	m.mu.RUnlock()
 	if !ok || sess == nil {
-		return nil, fmt.Errorf("未找到持久终端会话 %q（可能已关闭或超时回收）", id)
+		return nil, fmt.Errorf("persistent terminal session %q not found (it may have been closed or reclaimed after timeout)", id)
 	}
 	return sess, nil
 }
@@ -704,7 +704,7 @@ func (m *Manager) Send(ctx context.Context, sessionID, callerUserID, input strin
 	if sess.state == StateExited {
 		res := sess.consumeStepResultLocked(false, nil)
 		sess.mu.Unlock()
-		return res, fmt.Errorf("持久终端会话 %s 已退出（exit_code=%d）", sessionID, res.Session.LastExitCode)
+		return res, fmt.Errorf("persistent terminal session %s exited (exit_code=%d)", sessionID, res.Session.LastExitCode)
 	}
 	if sess.takeoverBy != "" {
 		res := sess.consumeStepResultLocked(false, nil)
@@ -724,7 +724,7 @@ func (m *Manager) Send(ctx context.Context, sessionID, callerUserID, input strin
 	sess.mu.Unlock()
 
 	if _, err := ptmx.Write([]byte(payload)); err != nil {
-		return StepResult{}, fmt.Errorf("写入终端输入失败: %w", err)
+		return StepResult{}, fmt.Errorf("failed to write terminal input: %w", err)
 	}
 	timedOut := sess.waitForSettle(ctx, waitDur)
 	return sess.consumeStepResult(timedOut), nil
@@ -779,7 +779,7 @@ func (m *Manager) Signal(ctx context.Context, sessionID, sigName string, waitDur
 	case "SIGKILL", "KILL":
 		killProcessTree(cmd, syscall.SIGKILL)
 	default:
-		return StepResult{}, fmt.Errorf("不支持的信号 %q（可选：SIGINT、EOF、SIGTERM、SIGKILL）", sigName)
+		return StepResult{}, fmt.Errorf("unsupported signal %q (options: SIGINT, EOF, SIGTERM, SIGKILL)", sigName)
 	}
 	timedOut := sess.waitForSettle(ctx, waitDur)
 	return sess.consumeStepResult(timedOut), nil
@@ -915,7 +915,7 @@ func (m *Manager) SetTakeover(sessionID, operatorUserID string, enable bool) (Se
 		if sess.takeoverBy != "" && sess.takeoverBy != operatorUserID {
 			sum := sess.summaryLocked()
 			sess.mu.Unlock()
-			return sum, "", "", fmt.Errorf("此终端正由其他操作员（%s）接管中", sess.takeoverBy)
+			return sum, "", "", fmt.Errorf("this terminal is being taken over by another operator (%s)", sess.takeoverBy)
 		}
 		now := time.Now().UTC()
 		sess.takeoverBy = operatorUserID

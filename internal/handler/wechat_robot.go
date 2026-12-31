@@ -104,7 +104,7 @@ func (h *WechatRobotHandler) HandleWechatQRCode(c *gin.Context) {
 	qr, err := client.GetBotQRCode(ctx, botType, localTokens)
 	if err != nil {
 		h.logger.Warn("获取微信二维码失败", zap.Error(err))
-		c.JSON(http.StatusBadGateway, gin.H{"error": "获取二维码失败: " + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to get QR code: " + err.Error()})
 		return
 	}
 	if qr.QRCode == "" || qr.QRCodeImgContent == "" {
@@ -235,7 +235,7 @@ func (h *WechatRobotHandler) HandleWechatQRCodeStatus(c *gin.Context) {
 		if h.configSaver != nil {
 			if err := h.configSaver.ApplyWechatRobotBinding(wc); err != nil {
 				h.logger.Warn("保存微信机器人配置失败", zap.Error(err))
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "保存配置失败: " + err.Error()})
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save configuration" + err.Error()})
 				return
 			}
 		} else {

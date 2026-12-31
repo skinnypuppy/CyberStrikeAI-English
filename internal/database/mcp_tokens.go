@@ -336,7 +336,7 @@ func (db *DB) AuthenticateExternalMCPToken(rawToken, clientIP string) (*Authenti
 		return &AuthenticatedExternalMCPToken{Token: *tok}, "token_expired", errors.New("external MCP access token expired")
 	}
 	if !clientIPMatchesCIDRs(clientIP, tok.AllowedCIDRs) {
-		return &AuthenticatedExternalMCPToken{Token: *tok}, "ip_not_allowed", fmt.Errorf("来源 IP %s 不在令牌白名单网段内", clientIP)
+		return &AuthenticatedExternalMCPToken{Token: *tok}, "ip_not_allowed", fmt.Errorf("the source IP %s is not within the token allowlist CIDR range", clientIP)
 	}
 
 	access, err := db.ResolveRBACAccess(tok.OwnerUserID)

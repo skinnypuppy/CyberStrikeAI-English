@@ -108,10 +108,10 @@ func GenerateConversationLedgerPreview(
 	generate LedgerGeneratorFunc,
 ) (*ConversationLedgerPreview, error) {
 	if db == nil {
-		return nil, fmt.Errorf("database 未初始化")
+		return nil, fmt.Errorf("is not initialized")
 	}
 	if generate == nil {
-		return nil, fmt.Errorf("账本摘要生成器未配置")
+		return nil, fmt.Errorf("ledger summarizer is not configured")
 	}
 	projectID = strings.TrimSpace(projectID)
 	conversationID = strings.TrimSpace(conversationID)
@@ -426,7 +426,7 @@ func buildBudgetedTranscript(messages []database.Message, maxRunes int) []map[st
 func ParseLedgerDraftJSON(raw string) (*ConversationLedgerDraft, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return nil, fmt.Errorf("模型未返回有效的账本摘要内容")
+		return nil, fmt.Errorf("the model returned no valid ledger summary content")
 	}
 	if strings.HasPrefix(trimmed, "```") {
 		if nl := strings.IndexByte(trimmed, '\n'); nl >= 0 {
@@ -447,7 +447,7 @@ func ParseLedgerDraftJSON(raw string) (*ConversationLedgerDraft, error) {
 				return &draft, nil
 			}
 		}
-		return nil, fmt.Errorf("解析模型账本摘要 JSON 失败: %w", err)
+		return nil, fmt.Errorf("failed to parse model ledger summary  JSON : %w", err)
 	}
 	return &draft, nil
 }
@@ -580,7 +580,7 @@ func SanitizeLedgerProposalItems(
 // syncs asset targets & edges, and optionally binds/archives the source conversation.
 func CommitConversationLedger(db *database.DB, opts ConversationLedgerCommitOptions) (*ConversationLedgerCommitResult, error) {
 	if db == nil {
-		return nil, fmt.Errorf("database 未初始化")
+		return nil, fmt.Errorf("is not initialized")
 	}
 	projectID := strings.TrimSpace(opts.ProjectID)
 	conversationID := strings.TrimSpace(opts.ConversationID)
@@ -776,7 +776,7 @@ type AssessmentLedgerSyncResult struct {
 // project test/* facts, and optionally archives finished step conversations.
 func SyncAssessmentLedgerAndArchiveChats(db *database.DB, in AssessmentCoverageSyncInput) (*AssessmentLedgerSyncResult, error) {
 	if db == nil {
-		return nil, fmt.Errorf("database 未初始化")
+		return nil, fmt.Errorf("is not initialized")
 	}
 	res := &AssessmentLedgerSyncResult{
 		ProjectID: strings.TrimSpace(in.ProjectID),

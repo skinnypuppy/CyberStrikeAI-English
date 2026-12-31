@@ -81,18 +81,18 @@ type piContentBlock struct {
 // ExportDataset writes sanitized SFT or DPO JSONL lines to out and returns (records, redactedTokens, error).
 func (s *Service) ExportDataset(filter DatasetExportFilter, out io.Writer) (int, int, error) {
 	if s == nil || s.db == nil {
-		return 0, 0, fmt.Errorf("飞轮服务未初始化")
+		return 0, 0, fmt.Errorf("flywheel service not initialized")
 	}
 	kind := strings.ToLower(strings.TrimSpace(filter.Kind))
 	if kind != "sft" && kind != "dpo" {
-		return 0, 0, fmt.Errorf("kind 仅支持 sft 或 dpo")
+		return 0, 0, fmt.Errorf("kind supports only sft or dpo")
 	}
 	format := strings.ToLower(strings.TrimSpace(filter.Format))
 	if format == "" {
 		format = "openai_jsonl"
 	}
 	if format != "openai_jsonl" && format != "sharegpt_jsonl" {
-		return 0, 0, fmt.Errorf("format 仅支持 openai_jsonl 或 sharegpt_jsonl")
+		return 0, 0, fmt.Errorf("format supports only openai_jsonl or sharegpt_jsonl")
 	}
 	maxRecords := filter.MaxRecords
 	if maxRecords <= 0 || maxRecords > 2000 {

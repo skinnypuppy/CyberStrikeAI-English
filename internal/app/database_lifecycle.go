@@ -37,7 +37,7 @@ func openApplicationDatabase(cfg *config.Config, configPath string, log *zap.Log
 	}
 	db, err := database.NewDB(path, log)
 	if err != nil {
-		return nil, nil, fmt.Errorf("初始化数据库失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to initialize database:  %w", err)
 	}
 	transferred = true
 	return db, unlock, nil

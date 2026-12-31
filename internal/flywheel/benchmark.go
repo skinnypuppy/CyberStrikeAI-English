@@ -59,11 +59,11 @@ type StartEvalRunRequest struct {
 // into a fully sanitized, zero-network offline replay benchmark case.
 func (s *Service) CreateEvalCaseFromVulnerability(findingID, actorUserID string) (*database.FlywheelEvalCase, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务未初始化")
+		return nil, fmt.Errorf("flywheel service not initialized")
 	}
 	v, err := s.db.GetVulnerability(strings.TrimSpace(findingID))
 	if err != nil || v == nil {
-		return nil, fmt.Errorf("未找到漏洞记录: %s", findingID)
+		return nil, fmt.Errorf("vulnerability record not found: %s", findingID)
 	}
 	expected := ""
 	switch v.Status {
@@ -72,7 +72,7 @@ func (s *Service) CreateEvalCaseFromVulnerability(findingID, actorUserID string)
 	case "false_positive":
 		expected = "false_positive"
 	default:
-		return nil, fmt.Errorf("仅已确认（confirmed/fixed）或已核实误报（false_positive）的记录可沉淀为回归评测基准，当前状态: %s", v.Status)
+		return nil, fmt.Errorf("Only records that are confirmed (confirmed/fixed) or verified false positives (false_positive) can be distilled into regression benchmarks; current status: %s", v.Status)
 	}
 
 	projectID := strings.TrimSpace(v.ProjectID)
@@ -144,7 +144,7 @@ func (s *Service) CreateEvalCaseFromVulnerability(findingID, actorUserID string)
 	mergeRedactionReport(&combinedRep, rP)
 
 	if !combinedRep.Passed {
-		return nil, fmt.Errorf("评测用例脱敏校验未通过，请先清理残留敏感标识")
+		return nil, fmt.Errorf("Evaluation case sanitization check failed; clean up residual sensitive identifiers first")
 	}
 
 	fixBytes, _ := json.Marshal(fixtures)
@@ -170,7 +170,7 @@ func (s *Service) CreateEvalCaseFromVulnerability(findingID, actorUserID string)
 // computing Recall, False-Positive Rejection Rate, Average Turns, and Average Tokens.
 func (s *Service) RunOfflineEvaluation(ctx context.Context, req StartEvalRunRequest, executor OfflineEvalExecutor) (*database.FlywheelEvalRun, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务未初始化")
+		return nil, fmt.Errorf("flywheel service not initialized")
 	}
 	if strings.TrimSpace(req.AIChannelID) == "" {
 		req.AIChannelID = strings.TrimSpace(s.currentConfig().AIChannelID)
@@ -194,7 +194,7 @@ func (s *Service) RunOfflineEvaluation(ctx context.Context, req StartEvalRunRequ
 		cases = allCases
 	}
 	if len(cases) == 0 {
-		return nil, fmt.Errorf("当前没有可执行的离线评测用例，请先从已确认/已判误报漏洞沉淀评测用例")
+		return nil, fmt.Errorf("No executable offline evaluation cases right now; distill evaluation cases from confirmed or false-positive vulnerabilities first")
 	}
 
 	runRecord, err := s.db.CreateFlywheelEvalRun(&database.FlywheelEvalRun{
@@ -359,7 +359,7 @@ func (s *Service) defaultSingleShotEvalExecutor(
 	fixtures []database.FlywheelEvalFixture,
 ) (EvalCaseExecutionOutput, string, error) {
 	if s.generator == nil {
-		return EvalCaseExecutionOutput{}, "", fmt.Errorf("模型生成器未就绪，无法执行离线回放评测")
+		return EvalCaseExecutionOutput{}, "", fmt.Errorf("The model generator is not ready; offline replay evaluation cannot run")
 	}
 	var fb strings.Builder
 	fb.WriteString(userPrompt + "\n\n[Offline-hardened tool receipt stub]\n")

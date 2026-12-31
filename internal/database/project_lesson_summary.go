@@ -10,21 +10,21 @@ import (
 
 var lessonClassificationLabels = map[string]string{
 	"access_control": "Access control", "broken_access_control": "Access control",
-	"访问控制": "Access control", "越权": "Access control",
-	"idor": "Object-level authorization", "bola": "Object-level authorization", "对象级越权": "Object-level authorization",
-	"authentication": "Authentication", "身份认证": "Authentication",
-	"authentication_bypass": "Authentication bypass", "认证绕过": "Authentication bypass",
-	"sql_injection": "SQL injection", "sqli": "SQL injection", "sql注入": "SQL injection", "sql_注入": "SQL injection",
+	"access control": "Access control", "privilege escalation": "Access control",
+	"idor": "Object-level authorization", "bola": "Object-level authorization", "object-level privilege escalation": "Object-level authorization",
+	"authentication": "Authentication", "identity authentication": "Authentication",
+	"authentication_bypass": "Authentication bypass", "auth bypass": "Authentication bypass",
+	"sql_injection": "SQL injection", "sqli": "SQL injection", "SQL injection": "SQL injection", "sql_注入": "SQL injection",
 	"cross_site_scripting": "Cross-site scripting", "xss": "Cross-site scripting",
 	"cross_site_request_forgery": "Cross-site request forgery", "csrf": "Cross-site request forgery",
 	"server_side_request_forgery": "Server-side request forgery", "ssrf": "Server-side request forgery",
-	"path_traversal": "Path traversal", "路径遍历": "Path traversal",
-	"command_injection": "Command injection", "命令注入": "Command injection",
+	"path_traversal": "Path traversal", "path traversal": "Path traversal",
+	"command_injection": "Command injection", "command injection": "Command injection",
 	"remote_code_execution": "Remote code execution", "rce": "Remote code execution",
-	"deserialization": "Unsafe deserialization", "反序列化": "Unsafe deserialization",
-	"information_disclosure": "Information disclosure", "信息泄露": "Information disclosure",
-	"security_misconfiguration": "Security misconfiguration", "安全配置错误": "Security misconfiguration",
-	"weak_password": "Weak credentials", "弱口令": "Weak credentials",
+	"deserialization": "Unsafe deserialization", "deserialization": "Unsafe deserialization",
+	"information_disclosure": "Information disclosure", "information disclosure": "Information disclosure",
+	"security_misconfiguration": "Security misconfiguration", "security misconfiguration": "Security misconfiguration",
+	"weak_password": "Weak credentials", "weak credentials": "Weak credentials",
 }
 
 // Only known classification and severity values contribute display text.

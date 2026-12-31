@@ -28,7 +28,7 @@ type PublishResult struct {
 // UpdateCandidateDraft allows a human reviewer to edit a draft candidate while re-enforcing deterministic redaction.
 func (s *Service) UpdateCandidateDraft(candidateID, category, slug, title, summary, content string) (*database.FlywheelCandidate, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务未初始化")
+		return nil, fmt.Errorf("flywheel service not initialized")
 	}
 	cur, err := s.db.GetFlywheelCandidate(candidateID)
 	if err != nil {
@@ -65,7 +65,7 @@ func (s *Service) UpdateCandidateDraft(candidateID, category, slug, title, summa
 // or into the Agent Skills directory (validated for Pi native progressive skill loading), saving a rollback snapshot first.
 func (s *Service) PublishCandidate(ctx context.Context, candidateID, reviewerUserID, reviewNote string) (*PublishResult, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务未初始化")
+		return nil, fmt.Errorf("flywheel service not initialized")
 	}
 	cand, err := s.db.GetFlywheelCandidate(candidateID)
 	if err != nil {
@@ -80,7 +80,7 @@ func (s *Service) PublishCandidate(ctx context.Context, candidateID, reviewerUse
 	scope := LoadProjectRedactionScope(s.db, cand.SourceProjectID)
 	verifiedContent, rep := SanitizeArtifact(cand.SanitizedContent, scope)
 	if !rep.Passed || !cand.RedactionPassed {
-		return nil, fmt.Errorf("脱敏安全门禁未通过（存在疑似源项目目标或凭据残留），请先在草稿中清除敏感字段后再发布")
+		return nil, fmt.Errorf("The sanitization gate failed (suspected source-project targets or credentials remain); clear sensitive fields in the draft before publishing")
 	}
 
 	switch cand.TargetKind {
@@ -89,19 +89,19 @@ func (s *Service) PublishCandidate(ctx context.Context, candidateID, reviewerUse
 	case database.FlywheelTargetSkill:
 		return s.publishSkillCandidate(cand, verifiedContent, reviewerUserID, reviewNote)
 	default:
-		return nil, fmt.Errorf("不支持直接全局发布的候选类型: %s", cand.TargetKind)
+		return nil, fmt.Errorf("Candidate type does not support direct global publishing: %s", cand.TargetKind)
 	}
 }
 
 func (s *Service) publishKnowledgeCandidate(ctx context.Context, cand *database.FlywheelCandidate, content, reviewerUserID, reviewNote string) (*PublishResult, error) {
 	kbMgr, kbIdx := s.knowledgeBackend()
 	if kbMgr == nil {
-		return nil, fmt.Errorf("知识库管理器未启用，请先在配置中开启 knowledge.enabled")
+		return nil, fmt.Errorf("The knowledge base manager is not enabled; enable knowledge.enabled in the configuration first")
 	}
 	category := firstNonEmpty(cand.Category, "Flywheel Playbooks")
 	title := strings.TrimSpace(cand.Title)
 	if title == "" {
-		return nil, fmt.Errorf("知识项标题不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 
 	var existing *knowledge.KnowledgeItem
@@ -141,7 +141,7 @@ func (s *Service) publishKnowledgeCandidate(ctx context.Context, cand *database.
 		item, err = kbMgr.CreateItem(category, title, content)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("写入知识库失败: %w", err)
+		return nil, fmt.Errorf("failed to write to the knowledge base: %w", err)
 	}
 	revDraft.TargetID = item.ID
 	if revDraft.TargetPath == "" {
@@ -161,7 +161,7 @@ func (s *Service) publishKnowledgeCandidate(ctx context.Context, cand *database.
 	indexNotice := ""
 	if kbIdx != nil {
 		if idxErr := kbIdx.IndexItem(ctx, item.ID); idxErr != nil {
-			indexNotice = "知识文件已入库，但单篇向量增量索引暂未完成（可稍后在知识库重建索引）: " + idxErr.Error()
+			indexNotice = "The knowledge file was ingested, but per-document incremental vector indexing has not finished yet (you can rebuild the knowledge base index later): " + idxErr.Error()
 			s.logger.Warn("飞轮知识项单篇向量索引失败", zap.String("itemId", item.ID), zap.Error(idxErr))
 		} else {
 			indexed = true
@@ -181,13 +181,13 @@ func (s *Service) publishKnowledgeCandidate(ctx context.Context, cand *database.
 
 func (s *Service) publishSkillCandidate(cand *database.FlywheelCandidate, content, reviewerUserID, reviewNote string) (*PublishResult, error) {
 	if s.skillsRoot == nil || strings.TrimSpace(s.skillsRoot()) == "" {
-		return nil, fmt.Errorf("Skills 目录未配置")
+		return nil, fmt.Errorf("is not configured")
 	}
 	root := s.skillsRoot()
 	slug := normalizeSkillSlug(cand.Slug, cand.Title, "playbook")
 	content = ensureValidSkillMarkdown(slug, cand.Summary, content, nil, nil)
 	if err := skillpackage.ValidateSkillMDPackage([]byte(content), slug); err != nil {
-		return nil, fmt.Errorf("SKILL.md 规范校验失败: %w", err)
+		return nil, fmt.Errorf("SKILL.md schema validation failed: %w", err)
 	}
 
 	skillDir := skillpackage.SkillDir(root, slug)
@@ -208,10 +208,10 @@ func (s *Service) publishSkillCandidate(cand *database.FlywheelCandidate, conten
 	}
 
 	if err := os.MkdirAll(skillDir, 0o755); err != nil {
-		return nil, fmt.Errorf("创建 Skill 目录失败: %w", err)
+		return nil, fmt.Errorf("failed to create the skill directory: %w", err)
 	}
 	if err := writeFileAtomic(mdPath, []byte(content), 0o644); err != nil {
-		return nil, fmt.Errorf("写入 SKILL.md 失败: %w", err)
+		return nil, fmt.Errorf("failed to write SKILL.md: %w", err)
 	}
 
 	rev, err := s.db.CreateFlywheelRevision(revDraft)
@@ -234,7 +234,7 @@ func (s *Service) publishSkillCandidate(cand *database.FlywheelCandidate, conten
 // RollbackRevision restores the pre-publish Knowledge item or SKILL.md (or deletes newly created files if none existed prior).
 func (s *Service) RollbackRevision(ctx context.Context, revisionID string) (*database.FlywheelRevision, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务未初始化")
+		return nil, fmt.Errorf("flywheel service not initialized")
 	}
 	rev, err := s.db.GetFlywheelRevision(revisionID)
 	if err != nil {
@@ -248,23 +248,23 @@ func (s *Service) RollbackRevision(ctx context.Context, revisionID string) (*dat
 	case database.FlywheelTargetKnowledge:
 		kbMgr, kbIdx := s.knowledgeBackend()
 		if kbMgr == nil {
-			return nil, fmt.Errorf("知识库管理器未启用")
+			return nil, fmt.Errorf("not enabled")
 		}
 		if rev.ExistedBefore {
 			if _, err := kbMgr.UpdateItem(rev.TargetID, rev.PreviousCategory, rev.PreviousTitle, rev.PreviousContent); err != nil {
-				return nil, fmt.Errorf("恢复上一版知识条目失败: %w", err)
+				return nil, fmt.Errorf("failed to restore the previous knowledge entry: %w", err)
 			}
 			if kbIdx != nil {
 				_ = kbIdx.IndexItem(ctx, rev.TargetID)
 			}
 		} else {
-			if err := kbMgr.DeleteItem(rev.TargetID); err != nil && !strings.Contains(err.Error(), "不存在") {
-				return nil, fmt.Errorf("回滚删除知识条目失败: %w", err)
+			if err := kbMgr.DeleteItem(rev.TargetID); err != nil && !strings.Contains(err.Error(), "does not exist") {
+				return nil, fmt.Errorf("failed to roll back knowledge entry deletion: %w", err)
 			}
 		}
 	case database.FlywheelTargetSkill:
 		if s.skillsRoot == nil || strings.TrimSpace(s.skillsRoot()) == "" {
-			return nil, fmt.Errorf("Skills 目录未配置")
+			return nil, fmt.Errorf("is not configured")
 		}
 		skillDir := skillpackage.SkillDir(s.skillsRoot(), rev.TargetID)
 		mdPath := filepath.Join(skillDir, "SKILL.md")
@@ -273,15 +273,15 @@ func (s *Service) RollbackRevision(ctx context.Context, revisionID string) (*dat
 				return nil, err
 			}
 			if err := writeFileAtomic(mdPath, []byte(rev.PreviousContent), 0o644); err != nil {
-				return nil, fmt.Errorf("恢复上一版 SKILL.md 失败: %w", err)
+				return nil, fmt.Errorf("failed to restore the previous SKILL.md version: %w", err)
 			}
 		} else {
 			if err := os.RemoveAll(skillDir); err != nil {
-				return nil, fmt.Errorf("回滚移除新增 Skill 目录失败: %w", err)
+				return nil, fmt.Errorf("failed to roll back removal of the new skill directory: %w", err)
 			}
 		}
 	default:
-		return nil, fmt.Errorf("不支持回滚的目标类型: %s", rev.TargetKind)
+		return nil, fmt.Errorf("rollback target type is not supported: %s", rev.TargetKind)
 	}
 
 	if err := s.db.MarkFlywheelRevisionRolledBack(rev.ID); err != nil {

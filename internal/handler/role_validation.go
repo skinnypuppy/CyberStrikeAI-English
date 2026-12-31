@@ -11,7 +11,7 @@ import (
 
 func validateRoleName(name string) error {
 	if strings.TrimSpace(name) == "" {
-		return fmt.Errorf("角色名称不能为空")
+		return fmt.Errorf("is empty")
 	}
 	if name != strings.TrimSpace(name) || utf8.RuneCountInString(name) > 64 {
 		return fmt.Errorf("角色名称不能包含首尾空格，长度不能超过 64 个字符")
@@ -50,7 +50,7 @@ func (h *RoleHandler) validateRole(role config.RoleConfig) error {
 			return fmt.Errorf("无法验证工作流绑定: %w", err)
 		}
 		if wf == nil {
-			return fmt.Errorf("角色绑定的工作流不存在")
+			return fmt.Errorf("does not exist")
 		}
 	}
 	return nil

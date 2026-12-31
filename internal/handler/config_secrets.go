@@ -167,7 +167,7 @@ func (h *ConfigHandler) resolveProbeSecret(key, channelID, baseURL, scope string
 		scoped = h.config.OpenAI.APIKey
 	case "":
 	default:
-		return "", fmt.Errorf("未知凭据范围")
+		return "", fmt.Errorf("unknown credential scope")
 	}
 	if scope != "" {
 		if scoped == "" {

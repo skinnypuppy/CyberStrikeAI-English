@@ -155,7 +155,7 @@ func externalMCPStatusError(manager *mcp.ExternalMCPManager, name, status string
 func (h *ExternalMCPHandler) AddOrUpdateExternalMCP(c *gin.Context) {
 	var req AddOrUpdateExternalMCPRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 
@@ -201,7 +201,7 @@ func (h *ExternalMCPHandler) AddOrUpdateExternalMCP(c *gin.Context) {
 	// 保存到配置文件
 	if err := h.saveConfig(); err != nil {
 		h.logger.Error("保存配置失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save configuration" + err.Error()})
 		return
 	}
 
@@ -240,7 +240,7 @@ func (h *ExternalMCPHandler) DeleteExternalMCP(c *gin.Context) {
 	// 保存到配置文件
 	if err := h.saveConfig(); err != nil {
 		h.logger.Error("保存配置失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save configuration" + err.Error()})
 		return
 	}
 
@@ -277,7 +277,7 @@ func (h *ExternalMCPHandler) StartExternalMCP(c *gin.Context) {
 	// 保存到配置文件
 	if err := h.saveConfig(); err != nil {
 		h.logger.Error("保存配置失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save configuration" + err.Error()})
 		return
 	}
 
@@ -332,7 +332,7 @@ func (h *ExternalMCPHandler) StopExternalMCP(c *gin.Context) {
 	// 保存到配置文件
 	if err := h.saveConfig(); err != nil {
 		h.logger.Error("保存配置失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save configuration" + err.Error()})
 		return
 	}
 
@@ -384,7 +384,7 @@ func (h *ExternalMCPHandler) saveConfig() error {
 	defer configFileMu.Unlock()
 	data, err := os.ReadFile(h.configPath)
 	if err != nil {
-		return fmt.Errorf("读取配置文件失败: %w", err)
+		return fmt.Errorf("failed to read configuration file:  %w", err)
 	}
 
 	if err := os.WriteFile(h.configPath+".backup", data, 0644); err != nil {
@@ -393,13 +393,13 @@ func (h *ExternalMCPHandler) saveConfig() error {
 
 	root, err := loadYAMLDocument(h.configPath)
 	if err != nil {
-		return fmt.Errorf("解析配置文件失败: %w", err)
+		return fmt.Errorf("failed to parse configuration file:  %w", err)
 	}
 
 	updateExternalMCPConfig(root, h.config.ExternalMCP)
 
 	if err := writeYAMLDocument(h.configPath, root); err != nil {
-		return fmt.Errorf("保存配置文件失败: %w", err)
+		return fmt.Errorf("failed to save configuration file:  %w", err)
 	}
 
 	h.logger.Info("配置已保存", zap.String("path", h.configPath))

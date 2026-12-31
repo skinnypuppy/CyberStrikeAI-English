@@ -32,14 +32,14 @@ func DefaultTemplate() Template {
 }
 func (t Template) Validate() error {
 	if strings.TrimSpace(t.Title) == "" {
-		return fmt.Errorf("报告标题不能为空")
+		return fmt.Errorf("report title cannot be empty")
 	}
 	for _, f := range []struct {
 		name, value string
 		limit       int
 	}{{"title", t.Title, 200}, {"unit", t.Organization, 500}, {"check scope", t.Scope, 10000}, {"section notes", t.Introduction, 10000}} {
 		if !utf8.ValidString(f.value) || utf8.RuneCountInString(f.value) > f.limit {
-			return fmt.Errorf("%s超出长度限制（%d 字）", f.name, f.limit)
+			return fmt.Errorf("%s exceeds the length limit (%d characters)", f.name, f.limit)
 		}
 	}
 	return nil
@@ -70,19 +70,19 @@ func Render(t Template, s Snapshot) ([]byte, error) {
 		return nil, err
 	}
 	if len(s.Findings) > 2000 {
-		return nil, fmt.Errorf("报告超过 2000 条发现限制")
+		return nil, fmt.Errorf("the report exceeds the 2000-finding limit")
 	}
 	size := len(s.Summary)
 	for _, v := range s.Findings {
 		if v == nil {
-			return nil, fmt.Errorf("发现记录不能为空")
+			return nil, fmt.Errorf("finding records cannot be empty")
 		}
 		for _, text := range []string{v.ID, v.Title, v.Description, v.Severity, v.Status, v.Type, v.Target, v.Preconditions, v.ReproSteps, v.Evidence, v.Impact, v.Recommendation, v.RetestNotes, v.RetestLog} {
 			size += len(text)
 		}
 	}
 	if size > 8*1024*1024 {
-		return nil, fmt.Errorf("报告正文超过 8 MiB 限制，请缩小范围")
+		return nil, fmt.Errorf("the report body exceeds the 8 MiB limit; narrow the scope")
 	}
 	var body strings.Builder
 	p := func(style, text string) {

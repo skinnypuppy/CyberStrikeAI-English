@@ -82,7 +82,7 @@ func (db *DB) LoadAttackChainNodes(conversationID string) ([]AttackChainNode, er
 
 	rows, err := db.Query(query, conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("查询攻击链节点失败: %w", err)
+		return nil, fmt.Errorf("failed to query attack chain nodes:  %w", err)
 	}
 	defer rows.Close()
 
@@ -128,7 +128,7 @@ func (db *DB) LoadAttackChainEdges(conversationID string) ([]AttackChainEdge, er
 
 	rows, err := db.Query(query, conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("查询攻击链边失败: %w", err)
+		return nil, fmt.Errorf("failed to query attack chain edges:  %w", err)
 	}
 	defer rows.Close()
 

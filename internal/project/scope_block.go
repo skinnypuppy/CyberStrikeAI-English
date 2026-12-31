@@ -56,11 +56,11 @@ type ParsedProjectScope struct {
 }
 
 // IsNoopScopeEntry reports whether a targets/exclude entry is empty or a common
-// template placeholder such as "none", "n/a", "null", "-", or "无".
+// template placeholder such as "none", "n/a", "null", "-", or "none".
 func IsNoopScopeEntry(raw string) bool {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
-	case "", "none", "n/a", "na", "null", "nil", "-", "—", "无", "暂无":
+	case "", "none", "n/a", "na", "null", "nil", "-", "—", "none", "none yet":
 		return true
 	default:
 		return false

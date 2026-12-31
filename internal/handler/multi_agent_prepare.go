@@ -38,7 +38,7 @@ func chatRequestAgentMode(req *ChatRequest, source string) string {
 
 func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context, source string) (*multiAgentPrepared, error) {
 	if len(req.Attachments) > maxAttachments {
-		return nil, fmt.Errorf("附件最多 %d 个", maxAttachments)
+		return nil, fmt.Errorf("attachment at most  %d  items", maxAttachments)
 	}
 
 	conversationID := strings.TrimSpace(req.ConversationID)
@@ -46,7 +46,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 	webshellID := strings.TrimSpace(req.WebShellConnectionID)
 	session, hasSession := security.CurrentSession(c)
 	if !hasSession || !session.Permissions["chat:write"] {
-		return nil, fmt.Errorf("无权写入对话")
+		return nil, fmt.Errorf("no permission to write conversation")
 	}
 	if req.RequireHumanApproval || (conversationID == "" && req.Hitl != nil) {
 		if !session.Permissions["hitl:write"] {
@@ -56,7 +56,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 			return nil, fmt.Errorf("已有对话请先保存人机协同设置")
 		}
 		if h.hitlManager == nil {
-			return nil, fmt.Errorf("保存人机协同配置失败: 人机协同不可用")
+			return nil, fmt.Errorf("is unavailable")
 		}
 	}
 	canAccess := func(resourceType, resourceID string) bool {
@@ -113,7 +113,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 			conv, err = h.db.CreateConversation(title, meta)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("创建对话失败: %w", err)
+			return nil, fmt.Errorf("failed to create conversation:  %w", err)
 		}
 		conversationID = conv.ID
 		createdNew = true
@@ -128,13 +128,13 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 		}
 	} else {
 		if exists, err := h.db.ConversationExists(conversationID); err != nil || !exists {
-			return nil, fmt.Errorf("对话不存在")
+			return nil, fmt.Errorf("conversation does not exist")
 		}
 		if !canAccess("conversation", conversationID) {
-			return nil, fmt.Errorf("无权访问该对话")
+			return nil, fmt.Errorf("no access to this conversation")
 		}
 		if archived, archErr := h.db.IsConversationArchived(conversationID); archErr == nil && archived {
-			return nil, fmt.Errorf("对话已归档，请先恢复对话后再继续发送消息")
+			return nil, fmt.Errorf("the conversation is archived; restore it before sending more messages")
 		}
 		persist, profileErr := h.applyChatAgentProfile(req, conversationID, projectID, source)
 		if profileErr != nil {
@@ -189,7 +189,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 
 	resolvedMessage, resolveErr := h.db.ResolveConversationPlaceholders(conversationID, req.Message)
 	if resolveErr != nil {
-		return nil, fmt.Errorf("解析对话占位符失败: %w", resolveErr)
+		return nil, fmt.Errorf("failed to parse conversation placeholder: %w", resolveErr)
 	}
 	req.Message = resolvedMessage
 	finalMessage := req.Message
@@ -198,7 +198,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 		conn, errConn := h.db.GetWebshellConnection(webshellID)
 		if errConn != nil || conn == nil {
 			h.logger.Warn("WebShell AI 助手：未找到连接", zap.String("id", req.WebShellConnectionID), zap.Error(errConn))
-			return nil, fmt.Errorf("未找到该 WebShell 连接")
+			return nil, fmt.Errorf("the WebShell connection was not found")
 		}
 		webshellContext := BuildWebshellAssistantContext(conn, WebshellSkillHintMultiAgent, req.Message)
 		// WebShell 模式下如果同时指定了角色，追加角色 user_prompt（工具集仍仅限 webshell 专用工具）
@@ -262,7 +262,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 
 	finalMessage, resolveErr = h.db.ResolveConversationPlaceholders(conversationID, finalMessage)
 	if resolveErr != nil {
-		return nil, fmt.Errorf("解析提示词占位符失败: %w", resolveErr)
+		return nil, fmt.Errorf("failed to parse prompt placeholder: %w", resolveErr)
 	}
 
 	var savedPaths []string
@@ -273,7 +273,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 		var aerr error
 		savedPaths, aerr = saveAttachmentsToDateAndConversationDir(req.Attachments, conversationID, h.logger)
 		if aerr != nil {
-			return nil, fmt.Errorf("保存上传文件失败: %w", aerr)
+			return nil, fmt.Errorf("failed to save uploaded file:  %w", aerr)
 		}
 	}
 	images, err := loadChatImages(savedPaths)
@@ -286,7 +286,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 	userMsgRow, uerr := h.db.AddMessage(conversationID, "user", userContent, nil)
 	if uerr != nil {
 		h.logger.Error("保存用户消息失败", zap.Error(uerr))
-		return nil, fmt.Errorf("保存用户消息失败: %w", uerr)
+		return nil, fmt.Errorf("failed to save user message: %w", uerr)
 	}
 	if retest != nil {
 		if err := h.db.SetVulnerabilityRetestPrompt(conversationID, ""); err != nil {

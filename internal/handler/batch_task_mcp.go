@@ -214,7 +214,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 			}
 			sch, err := h.batchCronParser.Parse(cronExpr)
 			if err != nil {
-				return batchMCPTextResult("无效的 Cron 表达式: "+err.Error(), true), nil
+				return batchMCPTextResult("invalid  Cron  expression :"+err.Error(), true), nil
 			}
 			n := sch.Next(time.Now())
 			nextRunAt = &n
@@ -235,7 +235,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 		concurrency := int(mcpArgFloat(args, "concurrency"))
 		queue, createErr := h.batchTaskManager.CreateBatchQueue(title, role, agentMode, scheduleMode, cronExpr, projectID, nextRunAt, concurrency, tasks)
 		if createErr != nil {
-			return batchMCPTextResult("创建队列失败: "+createErr.Error(), true), nil
+			return batchMCPTextResult("failed to create queue"+createErr.Error(), true), nil
 		}
 		if principal, ok := authctx.PrincipalFromContext(ctx); ok && h.db != nil {
 			_ = h.db.SetResourceOwner("batch_task", queue.ID, principal.UserID)
@@ -298,7 +298,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 			return batchMCPTextResult("queue does not exist: "+qid, true), nil
 		}
 		if err != nil {
-			return batchMCPTextResult("启动失败: "+err.Error(), true), nil
+			return batchMCPTextResult("start failed: "+err.Error(), true), nil
 		}
 		logger.Info("MCP batch_task_start", zap.String("queueId", qid))
 		return batchMCPTextResult("Start submitted; the queue will begin executing.", false), nil
@@ -339,7 +339,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 			return batchMCPTextResult("failed to start", true), nil
 		}
 		if err != nil {
-			return batchMCPTextResult("启动失败: "+err.Error(), true), nil
+			return batchMCPTextResult("start failed: "+err.Error(), true), nil
 		}
 		logger.Info("MCP batch_task_rerun", zap.String("queueId", qid))
 		return batchMCPTextResult("Queue reset and restarted.", false), nil
@@ -401,7 +401,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 			case errors.Is(err, ErrBatchQueueStillRunning):
 				return batchMCPTextResult("delete failed: queue is running", true), nil
 			default:
-				return batchMCPTextResult("删除失败："+err.Error(), true), nil
+				return batchMCPTextResult("failed to delete: "+err.Error(), true), nil
 			}
 		}
 		logger.Info("MCP batch_task_delete", zap.String("queueId", qid))
@@ -509,7 +509,7 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 			}
 			sch, err := h.batchCronParser.Parse(cronExpr)
 			if err != nil {
-				return batchMCPTextResult("无效的 Cron 表达式: "+err.Error(), true), nil
+				return batchMCPTextResult("invalid  Cron  expression :"+err.Error(), true), nil
 			}
 			n := sch.Next(time.Now())
 			nextRunAt = &n

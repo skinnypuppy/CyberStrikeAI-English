@@ -166,7 +166,7 @@ func (h *ProjectHandler) ListProjects(c *gin.Context) {
 func (h *ProjectHandler) GetProjectStats(c *gin.Context) {
 	stats, err := project.GetProjectStats(h.db, c.Param("id"))
 	if err != nil {
-		if strings.Contains(err.Error(), "不存在") {
+		if strings.Contains(err.Error(), "does not exist") {
 			c.JSON(http.StatusNotFound, gin.H{"error": "project does not exist"})
 			return
 		}
@@ -287,7 +287,7 @@ func (h *ProjectHandler) deleteRecords(id string, access database.ProjectDeleteA
 			for key, queue := range queues.queues {
 				if queue.ProjectID == id {
 					if _, active := queues.queueExecutors[key]; active || queue.Status == BatchQueueStatusRunning {
-						return fmt.Errorf("%w（批量任务）", database.ErrProjectBusy)
+						return fmt.Errorf("%w（ batch task ）", database.ErrProjectBusy)
 					}
 				}
 			}

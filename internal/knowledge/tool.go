@@ -215,7 +215,7 @@ func RegisterKnowledgeTool(
 			var err error
 			links, err = cfg.projectResolver(ctx, explicitProject, requireProject)
 			if err != nil {
-				return toolTextResult("错误: "+err.Error(), true), nil
+				return toolTextResult("Error: "+err.Error(), true), nil
 			}
 		} else if requireProject {
 			return toolTextResult("Error: project knowledge link resolution is not enabled in this environment", true), nil
@@ -448,7 +448,7 @@ func RegisterKnowledgeTool(
 			}
 			links, err := cfg.projectResolver(ctx, explicitProject, true)
 			if err != nil {
-				return toolTextResult("错误: "+err.Error(), true), nil
+				return toolTextResult("Error: "+err.Error(), true), nil
 			}
 			if links == nil {
 				return toolTextResult("Error: the current conversation is not bound to a project; pass project_id or set project_only to false.", true), nil

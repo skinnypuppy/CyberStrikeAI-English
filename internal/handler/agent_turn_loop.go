@@ -54,7 +54,7 @@ func (m *AgentTurnLoopManager) EnqueueAndWait(
 	execute func(context.Context) error,
 ) error {
 	if m == nil || m.tasks == nil {
-		return fmt.Errorf("Agent TurnLoop 未初始化")
+		return fmt.Errorf("is not initialized")
 	}
 	conversationID = strings.TrimSpace(conversationID)
 	itemID = strings.TrimSpace(itemID)

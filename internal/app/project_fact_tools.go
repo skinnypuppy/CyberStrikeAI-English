@@ -19,21 +19,21 @@ import (
 func projectIDFromConversation(db *database.DB, ctx context.Context) (string, error) {
 	convID := mcpAuthorizationConversationID(ctx)
 	if convID == "" {
-		return "", fmt.Errorf("无法确定当前对话，请在对话上下文中使用项目事实工具")
+		return "", fmt.Errorf("cannot determine the current conversation; use the project fact tools within a conversation context")
 	}
 	pid, err := db.GetConversationProjectID(convID)
 	if err != nil {
 		return "", err
 	}
 	if strings.TrimSpace(pid) == "" {
-		return "", fmt.Errorf("当前对话未绑定项目，请先在对话中选择项目或创建带项目的对话")
+		return "", fmt.Errorf("the current conversation is not bound to a project; select one or create a project-bound conversation first")
 	}
 	p, err := db.GetProject(pid)
 	if err != nil {
 		return "", err
 	}
 	if p.Status == database.ProjectStatusArchived {
-		return "", fmt.Errorf("项目已归档，恢复项目后可在对话中使用项目事实")
+		return "", fmt.Errorf("the project is archived; restore it to use project facts in conversations")
 	}
 	return pid, nil
 }
@@ -142,7 +142,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 	mcpServer.RegisterTool(upsertTool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, err := projectIDFromConversation(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		factKey, _ := args["fact_key"].(string)
 		summary, _ := args["summary"].(string)
@@ -173,12 +173,12 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 		_, hasExecutions := args["execution_ids"]
 		created, err := db.SaveProjectFact(f, stringListArg(args["asset_ids"]), stringListArg(args["execution_ids"]), hasAssets, hasExecutions)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		if _, hasLinks := args["links"]; hasLinks {
 			linkInputs, err := project.ParseFactLinkInputs(args["links"])
 			if err != nil {
-				return textResult("错误: "+err.Error(), true), nil
+				return textResult("Error: "+err.Error(), true), nil
 			}
 			convID := mcpAuthorizationConversationID(ctx)
 			if err := project.PersistFactLinksFromParsed(db, projectID, created.FactKey, convID, linkInputs, true); err != nil {
@@ -229,7 +229,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 	mcpServer.RegisterTool(getTool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, err := projectIDFromConversation(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		key := strings.TrimSpace(strArg(args, "fact_key"))
 		if key == "" {
@@ -237,7 +237,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 		}
 		f, err := db.GetProjectFactByKey(projectID, key)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		conversationID := mcpAuthorizationConversationID(ctx)
 		includeHistory := boolArg(args, "include_history")
@@ -293,7 +293,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 	mcpServer.RegisterTool(listTool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, err := projectIDFromConversation(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		limit := intArg(args, "limit", 50)
 		offset := intArg(args, "offset", 0)
@@ -306,7 +306,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 		}
 		list, err := db.ListProjectFacts(projectID, filter, limit, offset)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		var b strings.Builder
 		if offset == 0 && strings.TrimSpace(filter.Category) == "" && strings.TrimSpace(filter.SourceConversationID) == "" {
@@ -344,7 +344,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 	mcpServer.RegisterTool(searchTool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, err := projectIDFromConversation(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		q := strings.TrimSpace(strArg(args, "query"))
 		if q == "" {
@@ -352,7 +352,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 		}
 		list, err := db.ListProjectFacts(projectID, database.ProjectFactListFilter{Search: q, RestrictContextCheckpoints: !boolArg(args, "include_history"), ContextConversationID: mcpAuthorizationConversationID(ctx), SourceConversationID: strArg(args, "source_conversation_id")}, intArg(args, "limit", 30), intArg(args, "offset", 0))
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		var b strings.Builder
 		b.WriteString(fmt.Sprintf("搜索 \"%s\" 命中 %d 条:\n", q, len(list)))
@@ -378,7 +378,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 	mcpServer.RegisterTool(deprecateTool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, err := projectIDFromConversation(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		key := strings.TrimSpace(strArg(args, "fact_key"))
 		if database.IsContextCheckpointKey(key) {
@@ -388,7 +388,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 			}
 		}
 		if err := db.DeprecateProjectFact(projectID, key); err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		return textResult("事实已标记为 deprecated: "+key, false), nil
 	})
@@ -413,7 +413,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 	mcpServer.RegisterTool(restoreTool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, err := projectIDFromConversation(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		key := strings.TrimSpace(strArg(args, "fact_key"))
 		if database.IsContextCheckpointKey(key) {
@@ -427,7 +427,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 		}
 		conf := strArg(args, "confidence")
 		if err := db.RestoreProjectFact(projectID, key, conf); err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		if conf == "" {
 			conf = "tentative"
@@ -455,14 +455,14 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 	mcpServer.RegisterTool(credTool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, err := projectIDFromConversation(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		action := strings.ToLower(strings.TrimSpace(strArg(args, "action")))
 		switch action {
 		case "list", "":
 			items, err := db.ListProjectCredentials(projectID)
 			if err != nil {
-				return textResult("错误: "+err.Error(), true), nil
+				return textResult("Error: "+err.Error(), true), nil
 			}
 			b, _ := json.Marshal(map[string]any{"credentials": items})
 			return textResult(string(b), false), nil
@@ -473,7 +473,7 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 			}
 			rev, err := db.RevealProjectCredential(projectID, credID, strArg(args, "target_url"), strArg(args, "purpose"))
 			if err != nil {
-				return textResult("错误: "+err.Error(), true), nil
+				return textResult("Error: "+err.Error(), true), nil
 			}
 			b, _ := json.Marshal(rev)
 			return textResult(string(b), false), nil

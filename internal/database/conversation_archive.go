@@ -172,7 +172,7 @@ func (db *DB) SetConversationArchived(id string, archived bool) (*Conversation, 
 			`UPDATE conversations SET archived = 1, archived_at = COALESCE(archived_at, ?) WHERE id = ?`,
 			now, id,
 		); err != nil {
-			return nil, fmt.Errorf("归档对话失败: %w", err)
+			return nil, fmt.Errorf("failed to archive conversation: %w", err)
 		}
 		// Detach active robot pointer so subsequent robot messages open a fresh session.
 		if _, err := tx.Exec(`DELETE FROM robot_user_sessions WHERE conversation_id = ?`, id); err != nil {
@@ -183,7 +183,7 @@ func (db *DB) SetConversationArchived(id string, archived bool) (*Conversation, 
 			`UPDATE conversations SET archived = 0, archived_at = NULL WHERE id = ?`,
 			id,
 		); err != nil {
-			return nil, fmt.Errorf("恢复归档对话失败: %w", err)
+			return nil, fmt.Errorf("failed to restore archive conversation: %w", err)
 		}
 	}
 	if err := tx.Commit(); err != nil {

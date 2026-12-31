@@ -31,17 +31,17 @@ func RunRoleBoundWorkflow(ctx context.Context, args RunArgs) (*RunResult, error)
 	}
 	workflowID := strings.TrimSpace(args.Role.WorkflowID)
 	if workflowID == "" {
-		return nil, fmt.Errorf("角色未绑定工作流")
+		return nil, fmt.Errorf("role has no bound workflow")
 	}
 	wf, err := args.DB.GetWorkflowDefinition(workflowID)
 	if err != nil {
 		return nil, err
 	}
 	if wf == nil {
-		return nil, fmt.Errorf("角色绑定的工作流不存在: %s", workflowID)
+		return nil, fmt.Errorf("does not exist: %s", workflowID)
 	}
 	if !wf.Enabled {
-		return nil, fmt.Errorf("角色绑定的工作流已禁用: %s", workflowID)
+		return nil, fmt.Errorf("the role-bound workflow is disabled: %s", workflowID)
 	}
 
 	select {

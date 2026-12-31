@@ -139,7 +139,7 @@ func (s *Service) resolveEffectiveAIChannel(explicitChannel, assessmentID string
 // Distill creates or refreshes a sanitized FlywheelCandidate from a verified finding, assessment, or conversation.
 func (s *Service) Distill(ctx context.Context, req DistillRequest) (*database.FlywheelCandidate, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务尚未初始化")
+		return nil, fmt.Errorf("is not initialized")
 	}
 	if strings.TrimSpace(req.AIChannelID) == "" {
 		req.AIChannelID = strings.TrimSpace(s.currentConfig().AIChannelID)
@@ -152,7 +152,7 @@ func (s *Service) Distill(ctx context.Context, req DistillRequest) (*database.Fl
 	case strings.TrimSpace(req.ConversationID) != "":
 		return s.distillFromConversation(ctx, req)
 	default:
-		return nil, fmt.Errorf("请至少提供 vulnerability_id、assessment_id 或 conversation_id 之一")
+		return nil, fmt.Errorf("Provide at least one of vulnerability_id, assessment_id, or conversation_id")
 	}
 }
 
@@ -253,10 +253,10 @@ func (s *Service) distillFromVulnerability(ctx context.Context, req DistillReque
 func (s *Service) distillFromVulnerabilityWithOpts(ctx context.Context, req DistillRequest, opts distillExecOptions) (*database.FlywheelCandidate, error) {
 	v, err := s.db.GetVulnerability(strings.TrimSpace(req.VulnerabilityID))
 	if err != nil || v == nil {
-		return nil, fmt.Errorf("未找到漏洞记录: %s", req.VulnerabilityID)
+		return nil, fmt.Errorf("vulnerability record not found: %s", req.VulnerabilityID)
 	}
 	if v.Status != "confirmed" && v.Status != "fixed" && v.Status != "false_positive" {
-		return nil, fmt.Errorf("仅支持从已核实（confirmed / fixed）或已判误报（false_positive）的漏洞提炼飞轮经验，当前状态: %s", v.Status)
+		return nil, fmt.Errorf("Flywheel insights can only be distilled from verified (confirmed / fixed) or false-positive (false_positive) vulnerabilities; current status: %s", v.Status)
 	}
 
 	quality, _ := s.db.GetVulnerabilityQuality(v.ID)
@@ -264,10 +264,10 @@ func (s *Service) distillFromVulnerabilityWithOpts(ctx context.Context, req Dist
 	legacyVerifiedPositive := opts.allowLegacyVerified && (strings.TrimSpace(v.ReproSteps) != "" || strings.TrimSpace(v.Evidence) != "" || quality != nil)
 	legacyVerifiedNegative := opts.allowLegacyVerified && (strings.TrimSpace(v.Evidence) != "" || strings.TrimSpace(v.Description) != "" || strings.TrimSpace(v.ReproSteps) != "")
 	if (v.Status == "confirmed" || v.Status == "fixed") && !hasReceipts && !legacyVerifiedPositive {
-		return nil, fmt.Errorf("正向经验门禁拦截：该确认漏洞未关联任何已完成工具回执，禁止无回执结论进入飞轮")
+		return nil, fmt.Errorf("Positive-insight gate: this confirmed vulnerability has no completed tool receipts attached; conclusions without receipts cannot enter the flywheel")
 	}
 	if v.Status == "false_positive" && quality == nil && !hasReceipts && !legacyVerifiedNegative {
-		return nil, fmt.Errorf("负向经验门禁拦截：该误报缺少五维反证（vulnerability_quality）且无工具验证记录")
+		return nil, fmt.Errorf("Negative-insight gate: this false positive lacks the five-dimension counter-evidence (vulnerability_quality) and has no tool verification record")
 	}
 
 	projectID := strings.TrimSpace(v.ProjectID)
@@ -391,7 +391,7 @@ func (s *Service) distillFromAssessmentWithOpts(ctx context.Context, req Distill
 	err := s.db.QueryRow(`SELECT COALESCE(name,''), COALESCE(project_id,''), COALESCE(owner_user_id,'') FROM deep_assessments WHERE id = ?`, taskID).
 		Scan(&title, &projectID, &ownerID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("未找到深度测评任务: %s", taskID)
+		return nil, fmt.Errorf("deep assessment task not found: %s", taskID)
 	}
 	if err != nil {
 		return nil, err
@@ -423,7 +423,7 @@ func (s *Service) distillFromAssessmentWithOpts(ctx context.Context, req Distill
 		toolRows.Close()
 	}
 	if len(facts) == 0 && len(toolNames) == 0 {
-		return nil, fmt.Errorf("该深度测评尚无绑定成功回执的观察事实（observed facts），暂无法提炼飞轮经验")
+		return nil, fmt.Errorf("This deep assessment has no observed facts bound to successful receipts yet; flywheel insights cannot be distilled yet")
 	}
 
 	scope := LoadProjectRedactionScope(s.db, projectID, title)
@@ -493,7 +493,7 @@ func (s *Service) distillFromConversation(ctx context.Context, req DistillReques
 	convID := strings.TrimSpace(req.ConversationID)
 	conv, err := s.db.GetConversationLite(convID)
 	if err != nil || conv == nil {
-		return nil, fmt.Errorf("未找到对话: %s", convID)
+		return nil, fmt.Errorf("conversation not found: %s", convID)
 	}
 	// Prefer distilling an adjudicated finding on this conversation if one exists.
 	var findingID string
@@ -523,7 +523,7 @@ func (s *Service) distillFromConversation(ctx context.Context, req DistillReques
 	}
 	rows.Close()
 	if len(toolNames) == 0 {
-		return nil, fmt.Errorf("该对话没有已完成的工具执行回执，暂不满足飞轮提炼门禁")
+		return nil, fmt.Errorf("This conversation has no completed tool execution receipts and does not yet satisfy the flywheel distillation gate")
 	}
 
 	projectID := strings.TrimSpace(conv.ProjectID)

@@ -207,7 +207,7 @@ func search(ctx context.Context, cfg config.WebSearchConfig, query string, count
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("%s 搜索返回 HTTP %d，请检查密钥、额度或网络限制", cfg.Provider, resp.StatusCode)
+		return nil, fmt.Errorf("%s search returned HTTP %d; check the key, quota, or network restrictions", cfg.Provider, resp.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil || len(raw) > maxResponseBytes {

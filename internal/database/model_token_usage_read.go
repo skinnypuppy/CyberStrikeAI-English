@@ -179,7 +179,7 @@ func queryModelTokenUsageSummary(db *sql.Tx, query string, args ...interface{}) 
 		&s.TotalTokens, &s.CachedTokens, &s.CacheWriteTokens, &s.ReasoningTokens,
 	)
 	if err != nil {
-		return s, fmt.Errorf("查询模型Token用量汇总失败: %w", err)
+		return s, fmt.Errorf("failed to query the model token usage summary: %w", err)
 	}
 	return s, nil
 }
@@ -187,7 +187,7 @@ func queryModelTokenUsageSummary(db *sql.Tx, query string, args ...interface{}) 
 func queryModelTokenUsageBreakdown(db *sql.Tx, query string, args ...interface{}) ([]ModelTokenUsageBreakdown, error) {
 	rows, err := db.Query(query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("查询模型Token用量分组失败: %w", err)
+		return nil, fmt.Errorf("failed to query model Token usage group: %w", err)
 	}
 	defer rows.Close()
 	out := []ModelTokenUsageBreakdown{}
@@ -197,7 +197,7 @@ func queryModelTokenUsageBreakdown(db *sql.Tx, query string, args ...interface{}
 			&row.Key, &row.Label, &row.Events, &row.ModelCalls, &row.PromptTokens,
 			&row.CompletionTokens, &row.TotalTokens, &row.CachedTokens, &row.CacheWriteTokens, &row.ReasoningTokens,
 		); err != nil {
-			return nil, fmt.Errorf("扫描模型Token用量分组失败: %w", err)
+			return nil, fmt.Errorf("failed to scan model Token usage group: %w", err)
 		}
 		out = append(out, row)
 	}
@@ -234,7 +234,7 @@ JOIN conversations c ON c.id = mtu.conversation_id`+where+`
 ORDER BY julianday(mtu.created_at) DESC, mtu.rowid DESC
 LIMIT ?`, args...)
 	if err != nil {
-		return nil, fmt.Errorf("查询模型Token用量明细失败: %w", err)
+		return nil, fmt.Errorf("failed to query model Token usage breakdown: %w", err)
 	}
 	defer rows.Close()
 	out := []ModelTokenUsage{}
@@ -247,7 +247,7 @@ LIMIT ?`, args...)
 			&u.PromptTokens, &u.CompletionTokens, &u.TotalTokens, &u.CachedTokens,
 			&u.CacheWriteTokens, &u.ReasoningTokens, &createdAt, &updatedAt,
 		); err != nil {
-			return nil, fmt.Errorf("扫描模型Token用量明细失败: %w", err)
+			return nil, fmt.Errorf("failed to scan model Token usage breakdown: %w", err)
 		}
 		u.CreatedAt = parseModelTokenUsageTime(createdAt)
 		u.UpdatedAt = parseModelTokenUsageTime(updatedAt)

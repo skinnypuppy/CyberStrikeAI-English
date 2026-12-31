@@ -28,7 +28,7 @@ type TestAuditModelRequest struct {
 func (h *ConfigHandler) TestAuditModel(c *gin.Context) {
 	var req TestAuditModelRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	h.mu.RLock()

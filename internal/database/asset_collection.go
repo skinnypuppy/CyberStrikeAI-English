@@ -94,10 +94,10 @@ func (db *DB) CreateAssetCollection(projectID, name, source, sourceQuery, owner 
 	projectID = strings.TrimSpace(projectID)
 	name = strings.TrimSpace(name)
 	if projectID == "" {
-		return nil, fmt.Errorf("资产集合必须属于项目")
+		return nil, fmt.Errorf("asset collection must belong to project")
 	}
 	if name == "" {
-		return nil, fmt.Errorf("资产集合名称不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	if utf8.RuneCountInString(name) > 120 {
 		name = string([]rune(name)[:120])
@@ -107,7 +107,7 @@ func (db *DB) CreateAssetCollection(projectID, name, source, sourceQuery, owner 
 		return nil, err
 	}
 	if projectExists != 1 {
-		return nil, fmt.Errorf("项目不存在")
+		return nil, fmt.Errorf("project does not exist")
 	}
 	now := time.Now().UTC()
 	id := uuid.NewString()

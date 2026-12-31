@@ -70,7 +70,7 @@ func loadChatImages(paths []string) ([]agentruntime.Image, error) {
 		}
 		img, err := readChatImage(root, relative, maxChatImageTotal-total)
 		if err != nil {
-			return nil, fmt.Errorf("读取附件 %s: %w", filepath.Base(path), err)
+			return nil, fmt.Errorf("read attachment  %s: %w", filepath.Base(path), err)
 		}
 		if img.Data != nil {
 			images = append(images, img)
@@ -83,7 +83,7 @@ func loadChatImages(paths []string) ([]agentruntime.Image, error) {
 func readChatImage(root *os.Root, name string, remaining int) (agentruntime.Image, error) {
 	var fileImage agentruntime.Image
 	if !filepath.IsLocal(name) {
-		return fileImage, fmt.Errorf("附件路径无效")
+		return fileImage, fmt.Errorf("attachment path invalid")
 	}
 	for parent := filepath.Dir(name); parent != "."; parent = filepath.Dir(parent) {
 		info, err := root.Lstat(parent)
@@ -91,7 +91,7 @@ func readChatImage(root *os.Root, name string, remaining int) (agentruntime.Imag
 			return fileImage, err
 		}
 		if !info.IsDir() {
-			return fileImage, fmt.Errorf("附件目录无效")
+			return fileImage, fmt.Errorf("attachment directory invalid")
 		}
 	}
 	info, err := root.Lstat(name)
@@ -137,10 +137,10 @@ func readChatImage(root *os.Root, name string, remaining int) (agentruntime.Imag
 	}
 	dimensions, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || dimensions.Width <= 0 || dimensions.Height <= 0 {
-		return fileImage, fmt.Errorf("图片格式无效")
+		return fileImage, fmt.Errorf("invalid image format")
 	}
 	if dimensions.Width > 8192 || dimensions.Height > 8192 || dimensions.Width*dimensions.Height > 32<<20 {
-		return fileImage, fmt.Errorf("图片分辨率过大")
+		return fileImage, fmt.Errorf("image resolution too large")
 	}
 	return agentruntime.Image{MIMEType: mime, Data: data}, nil
 }

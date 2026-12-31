@@ -301,7 +301,7 @@ func parseMarkdownAgentRaw(filename string, content string) (FrontMatter, string
 		return fm, "", fmt.Errorf("agents: %s 无 YAML front matter", filename)
 	}
 	if err := yaml.Unmarshal([]byte(fmStr), &fm); err != nil {
-		return fm, "", fmt.Errorf("agents: 解析 front matter: %w", err)
+		return fm, "", fmt.Errorf("agents:  parse  front matter: %w", err)
 	}
 	return fm, body, nil
 }
@@ -645,7 +645,7 @@ func ValidateProfileSet(load *MarkdownDirLoad) error {
 			}
 		}
 		if len(defaults) > 1 {
-			return fmt.Errorf("%s 模式只能有一个默认主代理，当前为：%s", mode, strings.Join(defaults, "、"))
+			return fmt.Errorf("the %s mode can have only one default main agent; current: %s", mode, strings.Join(defaults, "、"))
 		}
 	}
 	return nil

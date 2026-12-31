@@ -73,7 +73,7 @@ func (h *AgentHandler) validateSourceAssessmentAccess(userID, scope string, hasP
 		}
 		srcTask, err := h.deepAssessments.Store.Get(srcID)
 		if err != nil || srcTask == nil {
-			return fmt.Errorf("关联源深度测评不存在: %s", srcID)
+			return fmt.Errorf("does not exist: %s", srcID)
 		}
 		if projectID != "" && srcTask.ProjectID != "" && srcTask.ProjectID != projectID {
 			return fmt.Errorf("关联源深度测评 %s 属于其他项目，不能跨项目继承探索图", srcID)

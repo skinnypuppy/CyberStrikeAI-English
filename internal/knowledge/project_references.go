@@ -42,7 +42,7 @@ func (m *Manager) ProjectReferences(ctx context.Context, categories, itemIDs []s
 	if len(categories) > 0 {
 		counts, err := m.projectCategoryCounts(ctx, categories)
 		if err != nil {
-			return nil, fmt.Errorf("读取关联知识分类失败: %w", err)
+			return nil, fmt.Errorf("failed to read the linked knowledge category: %w", err)
 		}
 		for _, name := range categories {
 			count, ok := counts[name]
@@ -77,14 +77,14 @@ func (m *Manager) ProjectReferences(ctx context.Context, categories, itemIDs []s
 		FROM budgets AS b LEFT JOIN knowledge_base_items AS i ON i.id = b.id
 		ORDER BY b.pos`, string(ids), max(0, maxRunes))
 	if err != nil {
-		return nil, fmt.Errorf("查询置顶知识项失败: %w", err)
+		return nil, fmt.Errorf("failed to query pinned knowledge items: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var item ProjectItemReference
 		var updatedAt string
 		if err := rows.Scan(&item.ID, &item.Missing, &item.Category, &item.Title, &updatedAt, &item.TotalRunes, &item.Preview); err != nil {
-			return nil, fmt.Errorf("读取置顶知识项失败: %w", err)
+			return nil, fmt.Errorf("failed to read pinned knowledge items: %w", err)
 		}
 		item.UpdatedAt = formatTime(parseKnowledgeTime(updatedAt))
 		used := utf8.RuneCountInString(item.Preview)
@@ -93,7 +93,7 @@ func (m *Manager) ProjectReferences(ctx context.Context, categories, itemIDs []s
 		result.PinnedItems = append(result.PinnedItems, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("读取置顶知识项失败: %w", err)
+		return nil, fmt.Errorf("failed to read pinned knowledge items: %w", err)
 	}
 	return result, nil
 }

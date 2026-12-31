@@ -812,7 +812,7 @@ func (h *MonitorHandler) DeleteExecution(c *gin.Context) {
 		err = h.db.DeleteToolExecution(id)
 		if err != nil {
 			h.logger.Error("删除执行记录失败", zap.Error(err), zap.String("executionId", id))
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "删除执行记录失败: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete execute record: " + err.Error()})
 			return
 		}
 
@@ -856,7 +856,7 @@ func (h *MonitorHandler) DeleteExecutions(c *gin.Context) {
 	}
 
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数无效: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "request parameter invalid :" + err.Error()})
 		return
 	}
 
@@ -877,7 +877,7 @@ func (h *MonitorHandler) DeleteExecutions(c *gin.Context) {
 		executions, err := h.db.GetToolExecutionsByIds(request.IDs)
 		if err != nil {
 			h.logger.Error("获取执行记录失败", zap.Error(err))
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "获取执行记录失败: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get execute record: " + err.Error()})
 			return
 		}
 
@@ -907,7 +907,7 @@ func (h *MonitorHandler) DeleteExecutions(c *gin.Context) {
 		err = h.db.DeleteToolExecutions(request.IDs)
 		if err != nil {
 			h.logger.Error("批量删除执行记录失败", zap.Error(err), zap.Int("count", len(request.IDs)))
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "批量删除执行记录失败: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to batch delete execution record: " + err.Error()})
 			return
 		}
 

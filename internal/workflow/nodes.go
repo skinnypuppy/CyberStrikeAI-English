@@ -156,7 +156,7 @@ func workflowToolContext(parent context.Context, raw string) (context.Context, c
 	}
 	seconds, err := parsePositiveInt(raw)
 	if err != nil || int64(seconds) > int64((1<<63-1)/int64(time.Second)) {
-		return nil, nil, fmt.Errorf("工具节点超时时间必须是有效正整数秒")
+		return nil, nil, fmt.Errorf("the tool node timeout must be a valid positive integer in seconds")
 	}
 	ctx, cancel := context.WithTimeout(parent, time.Duration(seconds)*time.Second)
 	deadline, _ := ctx.Deadline()

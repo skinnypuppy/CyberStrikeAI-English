@@ -921,7 +921,7 @@ func (e *Engine) run(parent context.Context, id string) {
 				delete(workers, r.id)
 				needPlan = true
 				if r.err != nil {
-					stop("blocked", "保存执行结果失败: "+r.err.Error())
+					stop("blocked", "save execute result failed :"+r.err.Error())
 					return
 				}
 			case "decompose":
@@ -963,7 +963,7 @@ func (e *Engine) run(parent context.Context, id string) {
 			case "plan":
 				planning = false
 				if r.err != nil {
-					stop("blocked", "规划失败: "+r.err.Error())
+					stop("blocked", "planning failed: "+r.err.Error())
 					return
 				}
 				err = e.Store.ChangeAtVersion(id, "", "plan_updated", r.proposal.Summary, r.changeVersion, func(current *Task) error {
@@ -983,7 +983,7 @@ func (e *Engine) run(parent context.Context, id string) {
 					continue
 				}
 				if err != nil {
-					stop("blocked", "计划无效: "+err.Error())
+					stop("blocked", "invalid plan: "+err.Error())
 					return
 				}
 				// Keep a replan requested by a completion during this model call.
@@ -993,7 +993,7 @@ func (e *Engine) run(parent context.Context, id string) {
 			case "review":
 				reviewing = false
 				if r.err != nil {
-					stop("blocked", "验收失败: "+r.err.Error())
+					stop("blocked", "acceptance failed: "+r.err.Error())
 					return
 				}
 				current, err := e.Store.Get(id)

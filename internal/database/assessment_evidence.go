@@ -157,7 +157,7 @@ func (db *DB) reviewAssessmentFinding(task, step, id, verdict, reason string, re
 		return err
 	}
 	if running != 1 {
-		return fmt.Errorf("复核意图未执行")
+		return fmt.Errorf("review intent not executed")
 	}
 	canonical, err := assessmentReceipts(tx, task, step, refs)
 	if err != nil {

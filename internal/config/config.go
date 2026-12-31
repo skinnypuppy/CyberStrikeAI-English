@@ -347,7 +347,7 @@ func (c AgentTuningConfig) ValidateCodemode() error {
 	case "", "on", "only":
 		return nil
 	default:
-		return fmt.Errorf("multi_agent.runtime.codemode_mode 仅支持留空、on 或 only，当前为 %q", c.CodemodeMode)
+		return fmt.Errorf("multi_agent.runtime.codemode_mode supports only empty, on, or only; current value: %q", c.CodemodeMode)
 	}
 }
 
@@ -740,7 +740,7 @@ func ValidateWecomConfig(w RobotWecomConfig) error {
 		return nil
 	}
 	if strings.TrimSpace(w.Token) == "" {
-		return fmt.Errorf("robots.wecom.enabled 为 true 时必须配置 robots.wecom.token")
+		return fmt.Errorf("robots.wecom.token must be configured when robots.wecom.enabled is true")
 	}
 	return nil
 }
@@ -829,16 +829,16 @@ func ValidateRobotAuthorization(c RobotAuthorizationConfig, path string) error {
 	case RobotAuthModeServiceAccount:
 		serviceUserID := strings.TrimSpace(c.ServiceUserID)
 		if serviceUserID == "" {
-			return fmt.Errorf("%s.auth.service_user_id 不能为空", path)
+			return fmt.Errorf("is empty", path)
 		}
 		if len(c.AllowedExternalUsers) == 0 {
-			return fmt.Errorf("%s.auth.allowed_external_users 至少配置一个真实发送者", path)
+			return fmt.Errorf("%s.auth.allowed_external_users must configure at least one real sender", path)
 		}
 		seen := map[string]bool{}
 		for _, userID := range c.AllowedExternalUsers {
 			userID = strings.TrimSpace(userID)
 			if userID == "" || userID == "*" {
-				return fmt.Errorf("%s.auth.allowed_external_users 不允许空值或通配符", path)
+				return fmt.Errorf("%s.auth.allowed_external_users does not allow empty values or wildcards", path)
 			}
 			if seen[userID] {
 				return fmt.Errorf("%s.auth.allowed_external_users 包含重复用户", path)
@@ -847,7 +847,7 @@ func ValidateRobotAuthorization(c RobotAuthorizationConfig, path string) error {
 		}
 		return nil
 	default:
-		return fmt.Errorf("%s.auth.mode 仅支持 user_binding 或 service_account", path)
+		return fmt.Errorf("%s.auth.mode supports only user_binding or service_account", path)
 	}
 }
 
@@ -1840,12 +1840,12 @@ type ParameterConfig struct {
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("读取配置文件失败: %w", err)
+		return nil, fmt.Errorf("failed to read configuration file:  %w", err)
 	}
 
 	var cfg Config
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("解析配置文件失败: %w", err)
+		return nil, fmt.Errorf("failed to parse configuration file:  %w", err)
 	}
 	applyDefaultProjectConfig(data, &cfg)
 	if err := cfg.Proxy.Validate(); err != nil {
@@ -1862,11 +1862,11 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.ToolGuard != nil {
 		if err := validateToolGuardYAML(data); err != nil {
-			return nil, fmt.Errorf("调用拦截配置无效: %w", err)
+			return nil, fmt.Errorf("invalid invocation interception config: %w", err)
 		}
 	}
 	if _, err := toolguard.Compile(cfg.EffectiveToolGuard()); err != nil {
-		return nil, fmt.Errorf("调用拦截配置无效: %w", err)
+		return nil, fmt.Errorf("invalid invocation interception config: %w", err)
 	}
 
 	if cfg.Auth.SessionDurationHours <= 0 {
@@ -1891,7 +1891,7 @@ func Load(path string) (*Config, error) {
 		toolsDir := ResolveToolsDir(cfg.Security.ToolsDir, path)
 		merged, err := MergeToolsFromDir(toolsDir, inlineTools)
 		if err != nil {
-			return nil, fmt.Errorf("从工具目录加载工具配置失败: %w", err)
+			return nil, fmt.Errorf("failed to load the tool configuration from the tool directory: %w", err)
 		}
 		cfg.Security.Tools = merged
 	}
@@ -1926,7 +1926,7 @@ func Load(path string) (*Config, error) {
 
 		roles, err := LoadRolesFromDir(rolesDir)
 		if err != nil {
-			return nil, fmt.Errorf("从角色目录加载角色配置失败: %w", err)
+			return nil, fmt.Errorf("failed to load the role configuration from the role directory: %w", err)
 		}
 
 		cfg.Roles = roles
@@ -1965,7 +1965,7 @@ func applyDefaultProjectConfig(data []byte, cfg *Config) {
 
 func validateOpenAIOutputLimits(openAI OpenAIConfig) error {
 	if openAI.MaxCompletionTokens < 0 {
-		return fmt.Errorf("openai.max_completion_tokens 必须为正数")
+		return fmt.Errorf("openai.max_completion_tokens must be positive")
 	}
 	return ValidateContextSettings("openai", openAI.ContextWindow, openAI.ContextProfile)
 }
@@ -1977,11 +1977,11 @@ func ValidateContextSettings(prefix string, window int, profile string) error {
 		prefix = "openai"
 	}
 	if window < 0 {
-		return fmt.Errorf("%s.context_window 不能为负数", prefix)
+		return fmt.Errorf("%s.context_window cannot be negative", prefix)
 	}
 	if raw := strings.TrimSpace(profile); raw != "" &&
 		!strings.EqualFold(raw, "auto") && NormalizeContextProfile(raw) == "" {
-		return fmt.Errorf("%s.context_profile 只支持 auto、economy、custom、local 或 local_auto", prefix)
+		return fmt.Errorf("%s.context_profile supports only auto, economy, custom, local, or local_auto", prefix)
 	}
 	return nil
 }
@@ -1995,13 +1995,13 @@ func LoadUpdateConfig(path string) (UpdateConfig, error) {
 		if os.IsNotExist(err) {
 			return UpdateConfig{}, nil
 		}
-		return UpdateConfig{}, fmt.Errorf("读取配置文件失败: %w", err)
+		return UpdateConfig{}, fmt.Errorf("failed to read configuration file:  %w", err)
 	}
 	var thin struct {
 		Update UpdateConfig `yaml:"update"`
 	}
 	if err := yaml.Unmarshal(data, &thin); err != nil {
-		return UpdateConfig{}, fmt.Errorf("解析配置文件失败: %w", err)
+		return UpdateConfig{}, fmt.Errorf("failed to parse configuration file:  %w", err)
 	}
 	return UpdateConfig{
 		Repo:    strings.TrimSpace(thin.Update.Repo),
@@ -2029,11 +2029,11 @@ func FileVersion(path string) (string, error) {
 		if os.IsNotExist(err) {
 			return "", nil
 		}
-		return "", fmt.Errorf("读取配置文件失败: %w", err)
+		return "", fmt.Errorf("failed to read configuration file:  %w", err)
 	}
 	version, err := parseTopVersion(data)
 	if err != nil {
-		return "", fmt.Errorf("解析配置文件失败: %w", err)
+		return "", fmt.Errorf("failed to parse configuration file:  %w", err)
 	}
 	return version, nil
 }
@@ -2089,7 +2089,7 @@ func WriteVersion(path, version string) (bool, error) {
 		return false, nil
 	}
 	if len(version) > 64 || !versionValuePattern.MatchString(version) {
-		return false, fmt.Errorf("版本号不合法：%q", version)
+		return false, fmt.Errorf("invalid version number: %q", version)
 	}
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {
@@ -2133,7 +2133,7 @@ func WriteVersion(path, version string) (bool, error) {
 		return false, nil
 	}
 	if got, err := parseTopVersion([]byte(out)); err != nil || got != version {
-		return false, fmt.Errorf("version 的写法无法就地替换（改后配置解析失败或读回为 %q），已放弃写入，原文件未改动", got)
+		return false, fmt.Errorf("the version value cannot be replaced in place (the rewritten configuration failed to parse or read back as %q); the write was abandoned and the file is unchanged", got)
 	}
 	// Reading back version alone is insufficient: inserting before an inline
 	// document marker can create a new first document and hide every setting.
@@ -2147,7 +2147,7 @@ func WriteVersion(path, version string) (bool, error) {
 	delete(originalSettings, "version")
 	delete(nextSettings, "version")
 	if len(originalSettings) != len(nextSettings) || (len(originalSettings) > 0 && !reflect.DeepEqual(originalSettings, nextSettings)) {
-		return false, fmt.Errorf("版本号写入会改变其它配置，已放弃写入，原文件未改动")
+		return false, fmt.Errorf("writing the version number would change other configuration; the write was abandoned and the file is unchanged")
 	}
 	if err := writeVersionFile(path, []byte(out), info.Mode().Perm()); err != nil {
 		return false, err
@@ -2187,7 +2187,7 @@ func RemoveVersion(path string) (bool, error) {
 		}
 		delete(before, "version")
 		if _, present := after["version"]; present || len(before) != len(after) || (len(before) > 0 && !reflect.DeepEqual(before, after)) {
-			return false, fmt.Errorf("无法安全移除版本号，原配置未改动")
+			return false, fmt.Errorf("the version number cannot be removed safely; the configuration is unchanged")
 		}
 		if err := writeVersionFile(path, []byte(out), info.Mode().Perm()); err != nil {
 			return false, err
@@ -2228,7 +2228,7 @@ func EnsureLocalConfig(path string) (EnsureLocalConfigResult, error) {
 	if _, err := os.Stat(path); err == nil {
 		return EnsureLocalConfigResult{}, nil
 	} else if !os.IsNotExist(err) {
-		return EnsureLocalConfigResult{}, fmt.Errorf("检查配置文件失败: %w", err)
+		return EnsureLocalConfigResult{}, fmt.Errorf("failed to check the configuration file: %w", err)
 	}
 
 	examplePath := filepath.Join(filepath.Dir(path), "config.example.yaml")
@@ -2238,28 +2238,28 @@ func EnsureLocalConfig(path string) (EnsureLocalConfigResult, error) {
 				if _, altErr := os.Stat(alt); altErr == nil {
 					examplePath = alt
 				} else {
-					return EnsureLocalConfigResult{}, fmt.Errorf("配置文件 %s 不存在，且未找到模板 %s", path, examplePath)
+					return EnsureLocalConfigResult{}, fmt.Errorf("configuration file %s does not exist and no template %s was found", path, examplePath)
 				}
 			} else {
-				return EnsureLocalConfigResult{}, fmt.Errorf("配置文件 %s 不存在，且未找到模板 %s", path, examplePath)
+				return EnsureLocalConfigResult{}, fmt.Errorf("configuration file %s does not exist and no template %s was found", path, examplePath)
 			}
 		} else {
-			return EnsureLocalConfigResult{}, fmt.Errorf("检查配置模板失败: %w", err)
+			return EnsureLocalConfigResult{}, fmt.Errorf("failed to check the configuration template: %w", err)
 		}
 	}
 
 	data, err := os.ReadFile(examplePath)
 	if err != nil {
-		return EnsureLocalConfigResult{}, fmt.Errorf("读取配置模板失败: %w", err)
+		return EnsureLocalConfigResult{}, fmt.Errorf("failed to read configuration template:  %w", err)
 	}
 
 	if dir := filepath.Dir(path); dir != "." && dir != "" {
 		if err := os.MkdirAll(dir, 0700); err != nil {
-			return EnsureLocalConfigResult{}, fmt.Errorf("创建配置目录失败: %w", err)
+			return EnsureLocalConfigResult{}, fmt.Errorf("failed to create configuration directory:  %w", err)
 		}
 	}
 	if err := os.WriteFile(path, data, fs.FileMode(0600)); err != nil {
-		return EnsureLocalConfigResult{}, fmt.Errorf("创建配置文件失败: %w", err)
+		return EnsureLocalConfigResult{}, fmt.Errorf("failed to create configuration file:  %w", err)
 	}
 
 	return EnsureLocalConfigResult{
@@ -2346,7 +2346,7 @@ func EnsureMCPAuth(path string, cfg *Config) error {
 	}
 	token, err := generateRandomToken()
 	if err != nil {
-		return fmt.Errorf("生成 MCP 鉴权密钥失败: %w", err)
+		return fmt.Errorf("failed to generate the MCP auth key: %w", err)
 	}
 	cfg.MCP.AuthHeaderValue = token
 	if strings.TrimSpace(cfg.MCP.AuthHeader) == "" {
@@ -2427,7 +2427,7 @@ func MergeToolsFromDir(toolsDir string, inlineTools []ToolConfig) ([]ToolConfig,
 func loadInlineSecurityToolsFromYAML(configPath string) ([]ToolConfig, error) {
 	data, err := os.ReadFile(configPath)
 	if err != nil {
-		return nil, fmt.Errorf("读取配置文件失败: %w", err)
+		return nil, fmt.Errorf("failed to read configuration file:  %w", err)
 	}
 	var partial struct {
 		Security struct {
@@ -2435,7 +2435,7 @@ func loadInlineSecurityToolsFromYAML(configPath string) ([]ToolConfig, error) {
 		} `yaml:"security"`
 	}
 	if err := yaml.Unmarshal(data, &partial); err != nil {
-		return nil, fmt.Errorf("解析配置文件失败: %w", err)
+		return nil, fmt.Errorf("failed to parse configuration file:  %w", err)
 	}
 	if partial.Security.Tools == nil {
 		return []ToolConfig{}, nil
@@ -2455,7 +2455,7 @@ func ReloadSecurityToolsFromDir(cfg *Config, configPath string) error {
 	toolsDir := ResolveToolsDir(cfg.Security.ToolsDir, configPath)
 	merged, err := MergeToolsFromDir(toolsDir, inlineTools)
 	if err != nil {
-		return fmt.Errorf("从工具目录加载工具配置失败: %w", err)
+		return fmt.Errorf("failed to load the tool configuration from the tool directory: %w", err)
 	}
 	cfg.Security.Tools = merged
 	return nil
@@ -2473,7 +2473,7 @@ func LoadToolsFromDir(dir string) ([]ToolConfig, error) {
 	// 读取目录中的所有 .yaml 和 .yml 文件
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, fmt.Errorf("读取工具目录失败: %w", err)
+		return nil, fmt.Errorf("failed to read the tool directory: %w", err)
 	}
 
 	for _, entry := range entries {
@@ -2504,20 +2504,20 @@ func LoadToolsFromDir(dir string) ([]ToolConfig, error) {
 func LoadToolFromFile(path string) (*ToolConfig, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("读取文件失败: %w", err)
+		return nil, fmt.Errorf("failed to read the file: %w", err)
 	}
 
 	var tool ToolConfig
 	if err := yaml.Unmarshal(data, &tool); err != nil {
-		return nil, fmt.Errorf("解析工具配置失败: %w", err)
+		return nil, fmt.Errorf("failed to parse tool configuration:  %w", err)
 	}
 
 	// 验证必需字段
 	if tool.Name == "" {
-		return nil, fmt.Errorf("工具名称不能为空")
+		return nil, fmt.Errorf("tool name cannot be empty")
 	}
 	if tool.Command == "" {
-		return nil, fmt.Errorf("工具命令不能为空")
+		return nil, fmt.Errorf("tool command cannot be empty")
 	}
 
 	tool.SourceFile = path
@@ -2537,7 +2537,7 @@ func LoadRolesFromDir(dir string) (map[string]RoleConfig, error) {
 	// 读取目录中的所有 .yaml 和 .yml 文件
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, fmt.Errorf("读取角色目录失败: %w", err)
+		return nil, fmt.Errorf("failed to read the role directory: %w", err)
 	}
 
 	for _, entry := range entries {
@@ -2576,12 +2576,12 @@ func LoadRolesFromDir(dir string) (map[string]RoleConfig, error) {
 func LoadRoleFromFile(path string) (*RoleConfig, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("读取文件失败: %w", err)
+		return nil, fmt.Errorf("failed to read the file: %w", err)
 	}
 
 	var role RoleConfig
 	if err := yaml.Unmarshal(data, &role); err != nil {
-		return nil, fmt.Errorf("解析角色配置失败: %w", err)
+		return nil, fmt.Errorf("failed to parse role configuration:  %w", err)
 	}
 
 	// 处理 icon 字段：如果包含 Unicode 转义格式（\U0001F3C6），转换为实际的 Unicode 字符

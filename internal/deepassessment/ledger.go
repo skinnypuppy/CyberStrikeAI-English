@@ -235,8 +235,8 @@ func normalizeDirectionKey(text string) string {
 	matches := directionTokenRe.FindAllString(text, 24)
 	stop := map[string]bool{
 		"http": true, "https": true, "test": true, "check": true, "verify": true, "probe": true, "try": true,
-		"attempt": true, "endpoint": true, "route": true, "target": true, "测试": true, "验证": true, "尝试": true,
-		"检查": true, "探测": true, "继续": true, "针对": true, "接口": true, "是否存在": true,
+		"attempt": true, "endpoint": true, "route": true, "target": true, "test": true, "verify": true, "attempt": true,
+		"check": true, "probe": true, "continue": true, "targeting": true, "endpoint": true, "exists": true,
 	}
 	var kept []string
 	seen := map[string]bool{}
@@ -452,7 +452,7 @@ func (s *Store) UpsertHypothesis(taskID string, in HypothesisInput) (*Hypothesis
 	in.ReopenReason = strings.TrimSpace(in.ReopenReason)
 	if utf8.RuneCountInString(in.Hypothesis) > 1000 || utf8.RuneCountInString(in.Direction) > 500 ||
 		utf8.RuneCountInString(in.CloseReason) > 1000 || utf8.RuneCountInString(in.NewEvidence) > 1000 || utf8.RuneCountInString(in.ReopenReason) > 1000 {
-		return nil, fmt.Errorf("假设字段超出长度上限")
+		return nil, fmt.Errorf("hypothesis field exceeds length cap")
 	}
 	if status == "closed" && in.CloseReason == "" {
 		return nil, fmt.Errorf("关闭假设必须填写 close_reason")
@@ -483,7 +483,7 @@ func (s *Store) UpsertHypothesis(taskID string, in HypothesisInput) (*Hypothesis
 			FROM deep_assessment_hypotheses WHERE task_id=? AND id=?`, taskID, id).
 			Scan(&h.ID, &h.TaskID, &h.Hypothesis, &h.Direction, &h.Status, &h.CloseReason, &h.NewEvidence, &h.ReopenReason, &h.UpdatedRound, &h.UpdatedAt)
 		if err != nil {
-			return nil, fmt.Errorf("假设 %s 不存在", id)
+			return nil, fmt.Errorf("does not exist", id)
 		}
 		claimCtx := in.CloseReason + " " + in.Hypothesis + " " + in.Direction + " " + h.Hypothesis + " " + h.Direction
 		if status == "closed" && IsRouteExhaustionClaim(claimCtx) {
@@ -673,7 +673,7 @@ func (s *Store) RecordCapability(taskID, stepID string, in CapabilityInput) (*Ca
 	if utf8.RuneCountInString(in.Holder) > 200 || utf8.RuneCountInString(in.Verb) > 200 ||
 		utf8.RuneCountInString(in.Object) > 400 || utf8.RuneCountInString(in.EvidenceNote) > 2000 ||
 		utf8.RuneCountInString(in.Precondition) > 500 || utf8.RuneCountInString(in.CloseReason) > 1000 {
-		return nil, fmt.Errorf("能力账本字段超出长度上限")
+		return nil, fmt.Errorf("capability ledger field exceeds length cap")
 	}
 	if status == "closed" && in.CloseReason == "" {
 		return nil, fmt.Errorf("status=closed 时必须填写 close_reason")

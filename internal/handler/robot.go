@@ -158,7 +158,7 @@ func hashRobotBindingCode(code string) string {
 
 func (h *RobotHandler) resolveRobotAccess(platform, userID string) (*database.RBACAccess, error) {
 	if h.db == nil {
-		return nil, fmt.Errorf("机器人鉴权服务不可用")
+		return nil, fmt.Errorf("is unavailable")
 	}
 	authorization := h.config.Robots.AuthorizationFor(platform)
 	var access *database.RBACAccess
@@ -172,7 +172,7 @@ func (h *RobotHandler) resolveRobotAccess(platform, userID string) (*database.RB
 		}
 		access, err = h.db.ResolveRBACAccess(strings.TrimSpace(authorization.ServiceUserID))
 	default:
-		return nil, fmt.Errorf("机器人鉴权模式无效")
+		return nil, fmt.Errorf("invalid")
 	}
 	if err != nil {
 		return nil, err
@@ -449,7 +449,7 @@ func (h *RobotHandler) HandleMessage(platform, userID, text string) (reply strin
 		if errors.Is(err, context.DeadlineExceeded) {
 			return "Task execution timed out; retry later or narrow this request's scope."
 		}
-		return "处理失败: " + err.Error()
+		return "processing failed: " + err.Error()
 	}
 	if newConvID != convID {
 		h.setConversation(platform, userID, newConvID)
@@ -535,7 +535,7 @@ func (h *RobotHandler) resolveProjectByIDOrName(access *database.RBACAccess, idO
 	}
 	list, err := h.db.ListProjectsForAccess("", "", 200, 0, ownerID, scope)
 	if err != nil {
-		return nil, "查询项目失败: " + err.Error()
+		return nil, "failed to query project" + err.Error()
 	}
 	var matches []*database.Project
 	for _, p := range list {
@@ -578,7 +578,7 @@ func (h *RobotHandler) cmdProjects(platform, userID string) string {
 	}
 	list, err := h.db.ListProjectsForAccess("", "", 50, 0, access.User.ID, robotPrincipal(access).ScopeFor("project:read"))
 	if err != nil {
-		return "获取项目列表失败: " + err.Error()
+		return "failed to get project list: " + err.Error()
 	}
 	if len(list) == 0 {
 		return "No projects yet. Send 'new project <name>' to create one and bind it to the current conversation."
@@ -616,7 +616,7 @@ func (h *RobotHandler) cmdBindProject(platform, userID, idOrName string) string 
 		return "Cannot get the current conversation; try again later."
 	}
 	if err := h.db.SetConversationProjectID(convID, p.ID); err != nil {
-		return "绑定失败: " + err.Error()
+		return "binding failed: " + err.Error()
 	}
 	return fmt.Sprintf("Bound the current conversation to project: '%s'\nID: %s", p.Name, p.ID)
 }
@@ -636,7 +636,7 @@ func (h *RobotHandler) cmdNewProject(platform, userID, name string) string {
 	p := &database.Project{Name: name, Status: "active"}
 	created, err := h.db.CreateProject(p)
 	if err != nil {
-		return "创建项目失败: " + err.Error()
+		return "failed to create project" + err.Error()
 	}
 	_ = h.db.SetResourceOwner("project", created.ID, access.User.ID)
 	convID, _ := h.getOrCreateConversation(platform, userID, name, access)
@@ -674,7 +674,7 @@ func (h *RobotHandler) cmdUnbindProject(platform, userID string) string {
 	}
 	projectID, err := h.db.GetConversationProjectID(convID)
 	if err != nil {
-		return "获取对话项目失败: " + err.Error()
+		return "failed to get conversation project" + err.Error()
 	}
 	if strings.TrimSpace(projectID) == "" {
 		return "The current conversation is not bound to a project."
@@ -692,7 +692,7 @@ func (h *RobotHandler) cmdList(platform, userID string) string {
 	}
 	convs, err := h.db.ListConversationsForAccess(50, 0, "", "", "", access.User.ID, robotPrincipal(access).ScopeFor("chat:read"))
 	if err != nil {
-		return "获取对话列表失败: " + err.Error()
+		return "failed to get conversation list" + err.Error()
 	}
 	if len(convs) == 0 {
 		return "No conversations yet. Sending any content will create one automatically."
@@ -834,7 +834,7 @@ func (h *RobotHandler) cmdRename(platform, userID, title string) string {
 		return "Conversation does not exist or no permission to modify."
 	}
 	if err := h.db.UpdateConversationTitle(convID, title); err != nil {
-		return "重命名失败: " + err.Error()
+		return "rename failed: " + err.Error()
 	}
 	h.recordRobotCommandAudit(access, platform, "conversation_rename", "conversation", convID, "robot rename current conversation")
 	return fmt.Sprintf("Renamed the current conversation to: '%s'", title)
@@ -957,7 +957,7 @@ func robotAgentModeLabel(mode string) string {
 
 func parseRobotAgentMode(input string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(input)) {
-	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "eino单代理", "eino 单代理":
+	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "eino single agent", "eino single agent":
 		return "single", true
 	case "deep":
 		return "deep", true
@@ -1028,7 +1028,7 @@ func (h *RobotHandler) executeDelete(platform, userID, convID string) string {
 		h.agentHandler.CancelRunningTaskForConversation(convID)
 	}
 	if err := h.db.DeleteConversation(convID); err != nil {
-		return "删除失败: " + err.Error()
+		return "delete failed: " + err.Error()
 	}
 	h.recordRobotCommandAudit(access, platform, "conversation_delete", "conversation", convID, "robot delete conversation")
 	return fmt.Sprintf("deleted conversation ID: %s", convID)
@@ -1486,11 +1486,11 @@ func wecomDecrypt(encodingAESKey, encryptedB64 string) ([]byte, error) {
 	plain = plain[:len(plain)-n]
 	// 企业微信格式：16 字节随机 + 4 字节长度(大端) + 消息 + corpID
 	if len(plain) < 20 {
-		return nil, fmt.Errorf("明文过短")
+		return nil, fmt.Errorf("plaintext too short")
 	}
 	msgLen := binary.BigEndian.Uint32(plain[16:20])
 	if int(20+msgLen) > len(plain) {
-		return nil, fmt.Errorf("消息长度越界")
+		return nil, fmt.Errorf("message length out of bounds")
 	}
 	return plain[20 : 20+msgLen], nil
 }

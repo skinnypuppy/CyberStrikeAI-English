@@ -1048,7 +1048,7 @@ func (s *Service) ListTaskHistoryResults(ctx context.Context, id string, filter 
 	}
 	assetType := normalizeAssetType(filter.Type)
 	if !providerSupportsResultType(item.Provider, assetType) {
-		return TaskResultsView{}, fmt.Errorf("%s 不支持结果类型: %s", providerDisplayName(item.Provider), assetType)
+		return TaskResultsView{}, fmt.Errorf("%s does not support this result type: %s", providerDisplayName(item.Provider), assetType)
 	}
 	page, pageSize := normalizePagination(filter.Page, filter.PageSize)
 	syncView := s.resultSyncView(item)
@@ -1096,10 +1096,10 @@ func (s *Service) GetTaskHistoryResultDetail(ctx context.Context, id string, fil
 	}
 	assetType := normalizeAssetType(filter.Type)
 	if !providerSupportsResultType(item.Provider, assetType) {
-		return nil, fmt.Errorf("%s 不支持结果详情类型: %s", providerDisplayName(item.Provider), assetType)
+		return nil, fmt.Errorf("%s does not support this result detail type: %s", providerDisplayName(item.Provider), assetType)
 	}
 	if strings.TrimSpace(filter.Key) == "" {
-		return nil, fmt.Errorf("结果详情 key 不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	raw, err := s.db.GetASMResultItem(item.ID, assetType, filter.Key)
 	if err != nil {
@@ -1115,7 +1115,7 @@ func (s *Service) GetTaskHistoryResultDetail(ctx context.Context, id string, fil
 		return nil, err
 	}
 	if raw == "" {
-		return nil, fmt.Errorf("ASM 本地结果详情不存在")
+		return nil, fmt.Errorf("does not exist")
 	}
 	value := jsonValue(raw)
 	if object := valueMap(value); object != nil {

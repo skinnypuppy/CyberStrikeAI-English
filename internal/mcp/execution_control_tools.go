@@ -74,7 +74,7 @@ func RegisterExecutionControlTools(server *Server, external *ExternalMCPManager)
 		wait := durationSecondsArg(args, "timeout_seconds", defaultExecutionWaitTimeout, maxExecutionWaitTimeout)
 		snap, err := waitToolExecutionSnapshot(ctx, server, external, id, wait)
 		if err != nil && !errors.Is(err, ErrExecutionWaitTimeout) {
-			return textToolResult("等待 execution 失败: "+err.Error(), true), nil
+			return textToolResult("failed to wait  execution "+err.Error(), true), nil
 		}
 		if snap == nil || snap.Execution == nil {
 			return textToolResult("execution_id not found: "+id, true), nil

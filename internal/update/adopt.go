@@ -25,7 +25,7 @@ func recoverAdoption(ctx context.Context, opts Options) error {
 	}
 	pending, present, err := readBuildPending(root)
 	if err != nil {
-		return &Error{Reason: "state_unreadable", Message: "无法读取接入恢复记录：" + err.Error()}
+		return &Error{Reason: "state_unreadable", Message: "cannot read onboard restore record ：" + err.Error()}
 	}
 	if !present || pending.AdoptBranch == "" {
 		return nil
@@ -164,7 +164,7 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	step("preflight", fmt.Sprintf("connect directory %s to update source %s", root, source))
 
 	if _, err := gitCmd(ctx, root, "init", "--quiet"); err != nil {
-		return nil, &Error{Reason: "init_failed", Message: "git init 失败：" + err.Error()}
+		return nil, &Error{Reason: "init_failed", Message: "failed to git init " + err.Error()}
 	}
 	adopted := false
 	defer func() {

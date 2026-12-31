@@ -95,7 +95,7 @@ func (r *deepAssessmentRuntime) graphTool(task string, call agentruntime.ToolCal
 	if explicitSrc, _ := call.Arguments["source_assessment_id"].(string); strings.TrimSpace(explicitSrc) != "" && strings.TrimSpace(explicitSrc) != task {
 		srcID := strings.TrimSpace(explicitSrc)
 		if !canReadSourceTask(srcID) {
-			return agentruntime.ToolResult{}, fmt.Errorf("未关联或无权只读访问源测评 %s", srcID)
+			return agentruntime.ToolResult{}, fmt.Errorf("not linked, or no read-only access to the source assessment %s", srcID)
 		}
 		targetTaskID = srcID
 	}
@@ -115,7 +115,7 @@ func (r *deepAssessmentRuntime) graphTool(task string, call agentruntime.ToolCal
 	case "assessment_node":
 		id, _ := call.Arguments["id"].(string)
 		if strings.HasPrefix(id, "finding:") && !allow(deepassessment.Node{ID: id, Kind: "finding"}) {
-			return agentruntime.ToolResult{}, fmt.Errorf("无权读取漏洞")
+			return agentruntime.ToolResult{}, fmt.Errorf("no permission to read vulnerability")
 		}
 		nodeMap, nErr := r.h.deepAssessments.Store.Node(targetTaskID, id, offset)
 		if nErr != nil && targetTaskID == task && len(t.SourceAssessmentIDs) > 0 {

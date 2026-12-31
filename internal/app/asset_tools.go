@@ -34,12 +34,12 @@ func registerAssetTools(server *mcp.Server, db *database.DB, logger *zap.Logger)
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		asset, err := assetFromCreateArgs(args)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		access, owner, global := assetAccessFromToolContext(ctx, "asset:write")
 		projectID, scoped, err := agentAssetProjectScope(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		var result database.AssetImportResult
 		if scoped {
@@ -53,14 +53,14 @@ func registerAssetTools(server *mcp.Server, db *database.DB, logger *zap.Logger)
 		}
 		if err != nil {
 			logger.Error("Agent 保存资产失败", zap.Error(err))
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		if result.Skipped > 0 || asset.ID == "" {
 			return textResult("asset not saved: an identical asset exists but the current user cannot update it, or the target fields are empty", true), nil
 		}
 		saved, err := db.GetAsset(asset.ID, access)
 		if err != nil {
-			return textResult("资产已保存，但无法读取结果: "+err.Error(), true), nil
+			return textResult("the asset was saved, but the result could not be read: "+err.Error(), true), nil
 		}
 		action := "created"
 		if result.Updated > 0 {
@@ -75,14 +75,14 @@ func registerAssetTools(server *mcp.Server, db *database.DB, logger *zap.Logger)
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		projectID, projectScoped, err := agentAssetProjectScope(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		asset, err := db.GetAsset(strings.TrimSpace(strArg(args, "id")), assetAccessOnly(ctx, "asset:read"))
 		if err != nil {
 			if err == sql.ErrNoRows {
 				return textResult("Error: asset does not exist or no permission to view", true), nil
 			}
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		if projectScoped && strings.TrimSpace(asset.ProjectID) != projectID {
 			return textResult("Error: asset does not exist or does not belong to the conversation's bound project", true), nil
@@ -97,11 +97,11 @@ func registerAssetTools(server *mcp.Server, db *database.DB, logger *zap.Logger)
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		filter, page, pageSize, err := assetFilterFromToolArgs(args)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		projectID, projectScoped, err := agentAssetProjectScope(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		if projectScoped {
 			// 对话绑定项目后，项目范围是服务端强制边界；不能通过工具参数扩大或切换范围。
@@ -118,7 +118,7 @@ func registerAssetTools(server *mcp.Server, db *database.DB, logger *zap.Logger)
 		}
 		items, total, err := db.ListAssets(pageSize, (page-1)*pageSize, filter, assetAccessOnly(ctx, "asset:read"))
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		totalPages := (total + pageSize - 1) / pageSize
 		if totalPages < 1 {
@@ -154,14 +154,14 @@ func registerAssetTools(server *mcp.Server, db *database.DB, logger *zap.Logger)
 			return textResult("Error: asset does not exist or no permission to update", true), nil
 		}
 		if err := applyAssetPatch(asset, args); err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		if err := db.UpdateAsset(id, asset, access); err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		updated, err := db.GetAsset(id, access)
 		if err != nil {
-			return textResult("资产已更新，但无法读取结果: "+err.Error(), true), nil
+			return textResult("the asset was updated, but the result could not be read: "+err.Error(), true), nil
 		}
 		return assetJSONResult(map[string]interface{}{"action": "updated", "asset": assetToolDetail(updated)})
 	})
@@ -199,11 +199,11 @@ func registerAssetTools(server *mcp.Server, db *database.DB, logger *zap.Logger)
 			if err == sql.ErrNoRows {
 				return textResult("Error: asset does not exist or no permission to write back scan results", true), nil
 			}
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		updated, err := db.GetAsset(id, access)
 		if err != nil {
-			return textResult("扫描结果已回写，但无法读取资产: "+err.Error(), true), nil
+			return textResult("the scan result was written back, but the asset could not be read: "+err.Error(), true), nil
 		}
 		return assetJSONResult(map[string]interface{}{
 			"action":  "scan_completed",
@@ -265,7 +265,7 @@ func assetFromCreateArgs(args map[string]interface{}) (*database.Asset, error) {
 		return nil, err
 	}
 	if strings.TrimSpace(asset.Host) == "" && strings.TrimSpace(asset.IP) == "" && strings.TrimSpace(asset.Domain) == "" {
-		return nil, fmt.Errorf("host、ip、domain 至少需要一个")
+		return nil, fmt.Errorf("at least one of host, ip, or domain is required")
 	}
 	return asset, nil
 }
@@ -297,7 +297,7 @@ func applyAssetPatch(asset *database.Asset, args map[string]interface{}) error {
 	if _, ok := args["port"]; ok {
 		port := intArg(args, "port", -1)
 		if port < 0 || port > 65535 {
-			return fmt.Errorf("port 必须在 0-65535 之间")
+			return fmt.Errorf("port must be between 0 and 65535")
 		}
 		asset.Port = port
 	}
@@ -325,35 +325,35 @@ func assetFilterFromToolArgs(args map[string]interface{}) (database.AssetListFil
 		Criticality: strings.ToLower(strings.TrimSpace(strArg(args, "criticality"))),
 	}
 	if !oneOfOrEmpty(filter.Status, "active", "inactive") {
-		return filter, 0, 0, fmt.Errorf("status 仅支持 active 或 inactive")
+		return filter, 0, 0, fmt.Errorf("status supports only active or inactive")
 	}
 	if !oneOfOrEmpty(filter.ScanState, "never", "scanned") {
-		return filter, 0, 0, fmt.Errorf("scan_state 仅支持 never 或 scanned")
+		return filter, 0, 0, fmt.Errorf("scan_state supports only never or scanned")
 	}
 	if !oneOfOrEmpty(filter.SortBy, "last_seen_at", "last_scan_at", "first_seen_at", "created_at", "updated_at", "host", "port", "risk_level", "vulnerability_count") {
-		return filter, 0, 0, fmt.Errorf("sort_by 不受支持")
+		return filter, 0, 0, fmt.Errorf("sort_by is not supported")
 	}
 	if !oneOfOrEmpty(filter.SortOrder, "asc", "desc") {
-		return filter, 0, 0, fmt.Errorf("sort_order 仅支持 asc 或 desc")
+		return filter, 0, 0, fmt.Errorf("sort_order supports only asc or desc")
 	}
 	if _, ok := args["port"]; ok {
 		port := intArg(args, "port", -1)
 		if port < 0 || port > 65535 {
-			return filter, 0, 0, fmt.Errorf("port 必须在 0-65535 之间")
+			return filter, 0, 0, fmt.Errorf("port must be between 0 and 65535")
 		}
 		filter.Port = &port
 	}
 	if _, ok := args["min_vulnerabilities"]; ok {
 		value := intArg(args, "min_vulnerabilities", -1)
 		if value < 0 {
-			return filter, 0, 0, fmt.Errorf("min_vulnerabilities 不能小于 0")
+			return filter, 0, 0, fmt.Errorf("min_vulnerabilities  cannot be less than  0")
 		}
 		filter.MinVulnerabilities = &value
 	}
 	if _, ok := args["max_vulnerabilities"]; ok {
 		value := intArg(args, "max_vulnerabilities", -1)
 		if value < 0 {
-			return filter, 0, 0, fmt.Errorf("max_vulnerabilities 不能小于 0")
+			return filter, 0, 0, fmt.Errorf("max_vulnerabilities  cannot be less than  0")
 		}
 		filter.MaxVulnerabilities = &value
 	}
@@ -416,7 +416,7 @@ func parseAssetToolTime(field, value string) (*time.Time, error) {
 			return &parsed, nil
 		}
 	}
-	return nil, fmt.Errorf("%s 必须是 RFC3339 时间或 YYYY-MM-DD", field)
+	return nil, fmt.Errorf("%s must be an RFC3339 time or YYYY-MM-DD", field)
 }
 
 func stringSliceArg(raw interface{}) ([]string, error) {
@@ -436,7 +436,7 @@ func stringSliceArg(raw interface{}) ([]string, error) {
 		return nil, fmt.Errorf("必须是字符串数组")
 	}
 	if len(values) > 50 {
-		return nil, fmt.Errorf("最多 50 个标签")
+		return nil, fmt.Errorf("at most  50  items tag")
 	}
 	return values, nil
 }
@@ -574,7 +574,7 @@ func assetToolDetail(asset *database.Asset) map[string]interface{} {
 func assetJSONResult(value interface{}) (*mcp.ToolResult, error) {
 	encoded, err := json.MarshalIndent(value, "", "  ")
 	if err != nil {
-		return textResult("错误: "+err.Error(), true), nil
+		return textResult("Error: "+err.Error(), true), nil
 	}
 	return textResult(string(encoded), false), nil
 }

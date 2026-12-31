@@ -231,7 +231,7 @@ func (s *Service) Send(ctx context.Context, in Request, fetch bool) (*Response, 
 			var throttleErr error
 			releaseThrottle, _, throttleErr = s.Governor.Acquire(ctx, u.Hostname(), profile)
 			if throttleErr != nil {
-				return nil, fmt.Errorf("目标节奏限速等待取消或超时: %w", throttleErr)
+				return nil, fmt.Errorf("the objective-rate limiter wait was cancelled or timed out: %w", throttleErr)
 			}
 		}
 		tr, e := transportFor(u, addresses, proxyURL, !fetch && in.Insecure)
@@ -348,9 +348,9 @@ func (s *Service) Send(ctx context.Context, in Request, fetch bool) (*Response, 
 		if fetch {
 			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 				if id != "" {
-					return nil, fmt.Errorf("网页返回 HTTP %d（证据 %s）", resp.StatusCode, id)
+					return nil, fmt.Errorf("the web page returned HTTP %d (evidence %s)", resp.StatusCode, id)
 				}
-				return nil, fmt.Errorf("网页返回 HTTP %d", resp.StatusCode)
+				return nil, fmt.Errorf("the web page returned HTTP %d", resp.StatusCode)
 			}
 			ct := strings.ToLower(resp.Header.Get("Content-Type"))
 			if strings.Contains(ct, "html") {

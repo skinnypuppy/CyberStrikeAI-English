@@ -456,11 +456,11 @@ type ChatRequest struct {
 
 func (h *AgentHandler) configForAIChannel(channelID string) (*config.Config, string, error) {
 	if h == nil || h.config == nil {
-		return nil, "", fmt.Errorf("服务器配置未加载")
+		return nil, "", fmt.Errorf("the server configuration is not loaded")
 	}
 	oa, resolvedID, ok := h.config.ResolveAIChannel(channelID)
 	if !ok {
-		return nil, resolvedID, fmt.Errorf("AI 通道不存在: %s", resolvedID)
+		return nil, resolvedID, fmt.Errorf("does not exist: %s", resolvedID)
 	}
 	cfgCopy := *h.config
 	cfgCopy.OpenAI = oa
@@ -578,12 +578,12 @@ func relocateManualOrNewUploadToConversation(absPath, conversationID string, log
 	}
 	targetDir := filepath.Join(rootAbs, datePart, convSan)
 	if err := os.MkdirAll(targetDir, 0755); err != nil {
-		return "", fmt.Errorf("创建会话附件目录失败: %w", err)
+		return "", fmt.Errorf("failed to create session attachment directory:  %w", err)
 	}
 	dest := filepath.Join(targetDir, baseName)
 	dest = avoidChatUploadDestCollision(dest)
 	if err := os.Rename(absPath, dest); err != nil {
-		return "", fmt.Errorf("将附件移入会话目录失败: %w", err)
+		return "", fmt.Errorf("failed to move the attachment into the session directory: %w", err)
 	}
 	out, _ := filepath.Abs(dest)
 	if logger != nil {
@@ -614,18 +614,18 @@ func saveAttachmentsToDateAndConversationDir(attachments []ChatAttachment, conve
 	}
 	targetDir := filepath.Join(dateDir, convDirName)
 	if err = os.MkdirAll(targetDir, 0755); err != nil {
-		return nil, fmt.Errorf("创建上传目录失败: %w", err)
+		return nil, fmt.Errorf("failed to create upload directory:  %w", err)
 	}
 	savedPaths = make([]string, 0, len(attachments))
 	for i, a := range attachments {
 		if sp := strings.TrimSpace(a.ServerPath); sp != "" {
 			valid, verr := validateChatAttachmentServerPath(sp)
 			if verr != nil {
-				return nil, fmt.Errorf("附件 %s: %w", a.FileName, verr)
+				return nil, fmt.Errorf("attachment  %s: %w", a.FileName, verr)
 			}
 			finalPath, rerr := relocateManualOrNewUploadToConversation(valid, conversationID, logger)
 			if rerr != nil {
-				return nil, fmt.Errorf("附件 %s: %w", a.FileName, rerr)
+				return nil, fmt.Errorf("attachment  %s: %w", a.FileName, rerr)
 			}
 			savedPaths = append(savedPaths, finalPath)
 			if logger != nil {
@@ -656,7 +656,7 @@ func saveAttachmentsToDateAndConversationDir(attachments []ChatAttachment, conve
 		}
 		fullPath := filepath.Join(targetDir, unique)
 		if err = os.WriteFile(fullPath, raw, 0644); err != nil {
-			return nil, fmt.Errorf("写入文件 %s 失败: %w", a.FileName, err)
+			return nil, fmt.Errorf("failed to write file  %s :  %w", a.FileName, err)
 		}
 		absPath, _ := filepath.Abs(fullPath)
 		savedPaths = append(savedPaths, absPath)
@@ -888,7 +888,7 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 		return "", "", fmt.Errorf("authenticated robot principal is required")
 	}
 	if !principal.HasPermission("agent:execute") || !principal.HasPermission("chat:read") || !principal.HasPermission("chat:write") {
-		return "", "", fmt.Errorf("机器人账号缺少 agent:execute、chat:read 或 chat:write 权限")
+		return "", "", fmt.Errorf("the robot account lacks agent:execute, chat:read, or chat:write permission")
 	}
 	ctx = authctx.WithPrincipal(ctx, principal)
 	if conversationID == "" {
@@ -904,16 +904,16 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 		}
 		conv, createErr := h.db.CreateConversation(title, meta)
 		if createErr != nil {
-			return "", "", fmt.Errorf("创建对话失败: %w", createErr)
+			return "", "", fmt.Errorf("failed to create conversation:  %w", createErr)
 		}
 		conversationID = conv.ID
 		_ = h.db.SetResourceOwner("conversation", conversationID, ownerUserID)
 	} else {
 		if exists, getErr := h.db.ConversationExists(conversationID); getErr != nil || !exists || !h.db.UserCanAccessResource(ownerUserID, principal.ScopeFor("chat:write"), "conversation", conversationID) {
-			return "", "", fmt.Errorf("对话不存在")
+			return "", "", fmt.Errorf("conversation does not exist")
 		}
 		if archived, archErr := h.db.IsConversationArchived(conversationID); archErr == nil && archived {
-			return "", "", fmt.Errorf("对话已归档，请先恢复对话后再继续发送消息")
+			return "", "", fmt.Errorf("the conversation is archived; restore it before sending more messages")
 		}
 	}
 
@@ -924,7 +924,7 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 	if startErr != nil {
 		cancelWithCause(nil)
 		if errors.Is(startErr, ErrTaskAlreadyRunning) {
-			return "", conversationID, fmt.Errorf("%w: 当前会话已有任务正在执行中，请稍后再试", ErrTaskAlreadyRunning)
+			return "", conversationID, fmt.Errorf("%w: a task is already running in the current session; try again later", ErrTaskAlreadyRunning)
 		}
 		return "", conversationID, fmt.Errorf("无法启动任务: %w", startErr)
 	}
@@ -969,7 +969,7 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 	}
 
 	if _, err = h.db.AddMessage(conversationID, "user", message, nil); err != nil {
-		return "", "", fmt.Errorf("保存用户消息失败: %w", err)
+		return "", "", fmt.Errorf("failed to save user message: %w", err)
 	}
 
 	// 与 Agent 流式对话一致：先创建助手消息占位，用 progressCallback 写过程详情（不发送 SSE）
@@ -1030,13 +1030,13 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 	case "deep", "plan_execute", "supervisor":
 		if h.config == nil || !h.config.MultiAgent.Enabled {
 			taskStatus = "failed"
-			return "", conversationID, fmt.Errorf("机器人对话模式 %s 需要启用 Agent 多代理", robotMode)
+			return "", conversationID, fmt.Errorf("the robot conversation mode %s requires enabling Agent multi-agent", robotMode)
 		}
 		return h.runRobotMultiAgentWithRetry(taskCtx, conversationID, finalMessage, robotMode, agentHistoryMessages, roleTools, progressCallback, assistantMessageID, &taskStatus)
 	}
 
 	taskStatus = "failed"
-	return "", conversationID, fmt.Errorf("不支持的机器人代理模式: %s", robotMode)
+	return "", conversationID, fmt.Errorf("unsupported robot agent mode : %s", robotMode)
 }
 
 // StreamEvent 流式事件
@@ -2104,7 +2104,7 @@ func (h *AgentHandler) CreateBatchQueue(c *gin.Context) {
 		}
 		schedule, err := h.batchCronParser.Parse(cronExpr)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的 Cron 表达式: " + err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid  Cron  expression :" + err.Error()})
 			return
 		}
 		next := schedule.Next(time.Now())
@@ -2390,7 +2390,7 @@ func (h *AgentHandler) UpdateBatchQueueSchedule(c *gin.Context) {
 		}
 		schedule, err := h.batchCronParser.Parse(cronExpr)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的 Cron 表达式: " + err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid  Cron  expression :" + err.Error()})
 			return
 		}
 		next := schedule.Next(time.Now())
@@ -2477,7 +2477,7 @@ func (h *AgentHandler) UpdateBatchTask(c *gin.Context) {
 		Message string `json:"message" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 
@@ -2509,7 +2509,7 @@ func (h *AgentHandler) AddBatchTask(c *gin.Context) {
 		Message string `json:"message" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 
@@ -2633,7 +2633,7 @@ func (h *AgentHandler) startBatchQueueExecution(queueID string, scheduled bool) 
 	if scheduled {
 		if queue.ScheduleMode != "cron" {
 			h.batchTaskManager.UnmarkQueueExecutor(queueID)
-			err := fmt.Errorf("队列未启用 cron 调度")
+			err := fmt.Errorf("queue not enabled  cron  schedule")
 			h.batchTaskManager.SetLastScheduleError(queueID, err.Error())
 			return true, err
 		}
@@ -2645,7 +2645,7 @@ func (h *AgentHandler) startBatchQueueExecution(queueID string, scheduled bool) 
 		}
 		if !h.batchTaskManager.ResetQueueForRerun(queueID) {
 			h.batchTaskManager.UnmarkQueueExecutor(queueID)
-			err := fmt.Errorf("重置队列失败")
+			err := fmt.Errorf("failed to reset queue")
 			h.batchTaskManager.SetLastScheduleError(queueID, err.Error())
 			return true, err
 		}
@@ -2713,7 +2713,7 @@ func (h *AgentHandler) batchQueueSchedulerLoop() {
 func (h *AgentHandler) loadHistoryFromAgentTrace(conversationID string) ([]agent.ChatMessage, error) {
 	traceInputJSON, assistantOut, err := h.db.GetAgentTrace(conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("获取代理轨迹失败: %w", err)
+		return nil, fmt.Errorf("failed to get agent trajectory:  %w", err)
 	}
 
 	if traceInputJSON == "" {
@@ -2724,7 +2724,7 @@ func (h *AgentHandler) loadHistoryFromAgentTrace(conversationID string) ([]agent
 
 	parsed, err := agent.ParseTraceMessages(traceInputJSON)
 	if err != nil {
-		return nil, fmt.Errorf("解析代理轨迹 JSON 失败: %w", err)
+		return nil, fmt.Errorf("failed to parse agent trajectory  JSON :  %w", err)
 	}
 
 	messageCount := len(parsed)
@@ -2759,7 +2759,7 @@ func (h *AgentHandler) loadHistoryFromAgentTrace(conversationID string) ([]agent
 	}
 
 	if len(agentMessages) == 0 {
-		return nil, fmt.Errorf("从代理轨迹解析的消息为空")
+		return nil, fmt.Errorf("is empty")
 	}
 
 	if h.agent != nil {

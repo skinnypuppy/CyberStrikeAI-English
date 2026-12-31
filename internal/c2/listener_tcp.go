@@ -294,7 +294,7 @@ func (l *TCPReverseListener) runTaskOnConn(c *tcpReverseConn, env TaskEnvelope) 
 	_ = c.conn.SetWriteDeadline(time.Now().Add(15 * time.Second))
 	if _, err := c.conn.Write([]byte(wrapped)); err != nil {
 		c.writeMu.Unlock()
-		l.reportTaskResult(env.TaskID, startedAt, false, "", "写命令失败: "+err.Error(), "", "")
+		l.reportTaskResult(env.TaskID, startedAt, false, "", "failed to write command: "+err.Error(), "", "")
 		return
 	}
 	c.writeMu.Unlock()
@@ -303,7 +303,7 @@ func (l *TCPReverseListener) runTaskOnConn(c *tcpReverseConn, env TaskEnvelope) 
 	defer cancel()
 	output, err := readUntilMarker(ctx, c.reader, endMark)
 	if err != nil {
-		l.reportTaskResult(env.TaskID, startedAt, false, output, "读取结果失败: "+err.Error(), "", "")
+		l.reportTaskResult(env.TaskID, startedAt, false, output, "failed to read result: "+err.Error(), "", "")
 		return
 	}
 	cleaned := cleanShellOutput(output, cmd)

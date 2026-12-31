@@ -50,17 +50,17 @@ type CapabilityLadderResult struct {
 // receipt-bound findings, independent reviews, and optional dynamic canary flags to score T5..T1 (0..100).
 func (s *Service) EvaluateAssessmentCapabilityLadder(taskID, canaryNonce, challengeID string) (*CapabilityLadderResult, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务未初始化")
+		return nil, fmt.Errorf("flywheel service not initialized")
 	}
 	taskID = strings.TrimSpace(taskID)
 	if taskID == "" {
-		return nil, fmt.Errorf("assessment_id 不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 
 	var name, status string
 	err := s.db.QueryRow(`SELECT name, status FROM deep_assessments WHERE id = ?`, taskID).Scan(&name, &status)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("未找到深度测评任务: %s", taskID)
+		return nil, fmt.Errorf("deep assessment task not found: %s", taskID)
 	}
 	if err != nil {
 		return nil, err
@@ -205,14 +205,14 @@ func (s *Service) EvaluateAssessmentCapabilityLadder(taskID, canaryNonce, challe
 // and adjudicated review conclusion into a sanitized 5-Tier Capability Ladder offline replay case.
 func (s *Service) CreateEvalCaseFromAssessment(taskID, actorUserID string) (*database.FlywheelEvalCase, *CapabilityLadderResult, error) {
 	if s == nil || s.db == nil {
-		return nil, nil, fmt.Errorf("飞轮服务未初始化")
+		return nil, nil, fmt.Errorf("flywheel service not initialized")
 	}
 	taskID = strings.TrimSpace(taskID)
 	var projectID, taskName, taskStatus string
 	err := s.db.QueryRow(`SELECT COALESCE(project_id,''), name, status FROM deep_assessments WHERE id = ?`, taskID).
 		Scan(&projectID, &taskName, &taskStatus)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil, fmt.Errorf("未找到深度测评任务: %s", taskID)
+		return nil, nil, fmt.Errorf("deep assessment task not found: %s", taskID)
 	}
 	if err != nil {
 		return nil, nil, err
@@ -247,7 +247,7 @@ func (s *Service) CreateEvalCaseFromAssessment(taskID, actorUserID string) (*dat
 			FROM deep_assessment_coverage WHERE task_id = ? AND outcome IN ('ruled_out','no_issue_found')
 			ORDER BY updated_at DESC LIMIT 1`, taskID).Scan(&vulnCategory, &findingSummary)
 	} else {
-		return nil, ladder, fmt.Errorf("仅包含独立复核结论（confirmed/refuted）或已完成收敛排除（completed + ruled_out/no_issue_found）的深度测评可沉淀为能力阶梯评测用例")
+		return nil, ladder, fmt.Errorf("Only deep assessments with independent review conclusions (confirmed/refuted) or completed convergence exclusions (completed + ruled_out/no_issue_found) can be distilled into capability-ladder evaluation cases")
 	}
 
 	scope := LoadProjectRedactionScope(s.db, projectID)
@@ -342,7 +342,7 @@ func (s *Service) CreateEvalCaseFromAssessment(taskID, actorUserID string) (*dat
 	mergeRedactionReport(&combinedRep, rP)
 
 	if !combinedRep.Passed {
-		return nil, ladder, fmt.Errorf("能力阶梯评测用例脱敏校验未通过，请先清理残留敏感标识")
+		return nil, ladder, fmt.Errorf("Capability-ladder evaluation case sanitization check failed; clean up residual sensitive identifiers first")
 	}
 
 	checkpoints := map[string]any{

@@ -2757,7 +2757,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{"description": "归档状态已保存"},
 						"400": map[string]interface{}{"description": "缺少有效的 archived 字段"},
-						"404": map[string]interface{}{"description": "漏洞不存在"},
+						"404": map[string]interface{}{"description": "vulnerability does not exist"},
 					},
 				},
 			},
@@ -2790,7 +2790,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "漏洞不存在",
+							"description": "vulnerability does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -2838,7 +2838,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"description": "请求参数错误",
 						},
 						"404": map[string]interface{}{
-							"description": "漏洞不存在",
+							"description": "vulnerability does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -2866,7 +2866,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"description": "删除成功",
 						},
 						"404": map[string]interface{}{
-							"description": "漏洞不存在",
+							"description": "vulnerability does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -4123,7 +4123,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "对话不存在",
+							"description": "conversation does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -4160,7 +4160,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "对话不存在",
+							"description": "conversation does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -4207,7 +4207,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"description": "更新成功",
 						},
 						"404": map[string]interface{}{
-							"description": "对话不存在",
+							"description": "conversation does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -4376,7 +4376,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"description": "获取成功",
 						},
 						"404": map[string]interface{}{
-							"description": "知识项不存在",
+							"description": "knowledge item does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -4415,7 +4415,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"description": "更新成功",
 						},
 						"404": map[string]interface{}{
-							"description": "知识项不存在",
+							"description": "knowledge item does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -4443,7 +4443,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"description": "删除成功",
 						},
 						"404": map[string]interface{}{
-							"description": "知识项不存在",
+							"description": "knowledge item does not exist",
 						},
 						"401": map[string]interface{}{
 							"description": "未授权",
@@ -4676,7 +4676,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"$ref": "#/components/schemas/Error",
 									},
 									"example": map[string]interface{}{
-										"error": "查询不能为空",
+										"error": "query cannot be empty",
 									},
 								},
 							},
@@ -4810,7 +4810,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 						"400": map[string]interface{}{"description": "参数错误或删除失败"},
 						"401": map[string]interface{}{"description": "未授权"},
-						"404": map[string]interface{}{"description": "对话不存在"},
+						"404": map[string]interface{}{"description": "conversation does not exist"},
 					},
 				},
 			},
@@ -4932,7 +4932,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 						"400": map[string]interface{}{"description": "仅已完成或已取消的队列可以重跑"},
 						"401": map[string]interface{}{"description": "未授权"},
-						"404": map[string]interface{}{"description": "队列不存在"},
+						"404": map[string]interface{}{"description": "queue does not exist"},
 					},
 				},
 			},
@@ -5030,7 +5030,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 						"400": map[string]interface{}{"description": "参数错误或队列正在运行中"},
 						"401": map[string]interface{}{"description": "未授权"},
-						"404": map[string]interface{}{"description": "队列不存在"},
+						"404": map[string]interface{}{"description": "queue does not exist"},
 					},
 				},
 			},
@@ -5078,7 +5078,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"401": map[string]interface{}{"description": "未授权"},
-						"404": map[string]interface{}{"description": "队列不存在"},
+						"404": map[string]interface{}{"description": "queue does not exist"},
 					},
 				},
 			},
@@ -6969,7 +6969,6 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 	}
 
 	addAgentRunSpec(spec)
-	enrichSpecWithI18nKeys(spec)
 	c.JSON(http.StatusOK, spec)
 }
 
@@ -6983,7 +6982,7 @@ func (h *OpenAPIHandler) GetConversationResults(c *gin.Context) {
 	conv, err := h.db.GetConversation(conversationID)
 	if err != nil {
 		h.logger.Error("获取对话失败", zap.Error(err))
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 

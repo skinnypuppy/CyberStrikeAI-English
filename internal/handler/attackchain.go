@@ -76,7 +76,7 @@ func (h *AttackChainHandler) GetAttackChain(c *gin.Context) {
 
 	// 检查对话是否存在（轻量校验，避免在命中缓存时加载全量过程详情）
 	if exists, err := h.db.ConversationExists(conversationID); err != nil || !exists {
-		h.logger.Warn("对话不存在", zap.String("conversationId", conversationID), zap.Error(err))
+		h.logger.Warn("conversation does not exist", zap.String("conversationId", conversationID), zap.Error(err))
 		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
@@ -123,7 +123,7 @@ func (h *AttackChainHandler) GetAttackChain(c *gin.Context) {
 	chain, err = builder.BuildChainFromConversation(ctx, conversationID)
 	if err != nil {
 		h.logger.Error("生成攻击链失败", zap.String("conversationId", conversationID), zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "生成攻击链失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate attack chain" + err.Error()})
 		return
 	}
 
@@ -144,7 +144,7 @@ func (h *AttackChainHandler) RegenerateAttackChain(c *gin.Context) {
 
 	// 检查对话是否存在（轻量校验，避免在命中缓存时加载全量过程详情）
 	if exists, err := h.db.ConversationExists(conversationID); err != nil || !exists {
-		h.logger.Warn("对话不存在", zap.String("conversationId", conversationID), zap.Error(err))
+		h.logger.Warn("conversation does not exist", zap.String("conversationId", conversationID), zap.Error(err))
 		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
@@ -178,7 +178,7 @@ func (h *AttackChainHandler) RegenerateAttackChain(c *gin.Context) {
 	chain, err := builder.BuildChainFromConversation(ctx, conversationID)
 	if err != nil {
 		h.logger.Error("生成攻击链失败", zap.String("conversationId", conversationID), zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "生成攻击链失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate attack chain" + err.Error()})
 		return
 	}
 

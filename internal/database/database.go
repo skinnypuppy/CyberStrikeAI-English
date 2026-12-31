@@ -193,18 +193,18 @@ func (db *DB) runPassiveCheckpoint(trigger string) {
 func NewDB(dbPath string, logger *zap.Logger) (*DB, error) {
 	db, err := sql.Open("sqlite3", sqliteOpenDSN(dbPath))
 	if err != nil {
-		return nil, fmt.Errorf("打开数据库失败: %w", err)
+		return nil, fmt.Errorf("failed to open database:  %w", err)
 	}
 
 	configureDBPool(db)
 
 	if err := db.Ping(); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("连接数据库失败: %w", err)
+		return nil, fmt.Errorf("failed to connect database:  %w", err)
 	}
 	if err := configureSQLitePragmas(db); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("配置数据库 PRAGMA 失败: %w", err)
+		return nil, fmt.Errorf("failed to configure database PRAGMA  :  %w", err)
 	}
 
 	database := &DB{
@@ -223,7 +223,7 @@ func NewDB(dbPath string, logger *zap.Logger) (*DB, error) {
 	// 初始化表
 	if err := database.initTables(); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("初始化表失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize table:  %w", err)
 	}
 	if err := database.initAgentRuns(); err != nil {
 		_ = db.Close()
@@ -304,7 +304,7 @@ func (db *DB) initTables() error {
 		return fmt.Errorf("迁移漏洞会话外键失败: %w", err)
 	}
 	if err := db.backfillVulnerabilityTargets(); err != nil {
-		return fmt.Errorf("回填漏洞目标失败: %w", err)
+		return fmt.Errorf("failed to backfill vulnerability target: %w", err)
 	}
 	if err := db.backfillAssessmentVulnerabilitySources(); err != nil {
 		return fmt.Errorf("backfill assessment finding sources: %w", err)
@@ -323,18 +323,18 @@ func (db *DB) initTables() error {
 func NewKnowledgeDB(dbPath string, logger *zap.Logger) (*DB, error) {
 	sqlDB, err := sql.Open("sqlite3", sqliteOpenDSN(dbPath))
 	if err != nil {
-		return nil, fmt.Errorf("打开知识库数据库失败: %w", err)
+		return nil, fmt.Errorf("failed to open knowledge base database:  %w", err)
 	}
 
 	configureDBPool(sqlDB)
 
 	if err := sqlDB.Ping(); err != nil {
 		_ = sqlDB.Close()
-		return nil, fmt.Errorf("连接知识库数据库失败: %w", err)
+		return nil, fmt.Errorf("failed to connect knowledge base database:  %w", err)
 	}
 	if err := configureSQLitePragmas(sqlDB); err != nil {
 		_ = sqlDB.Close()
-		return nil, fmt.Errorf("配置知识库数据库 PRAGMA 失败: %w", err)
+		return nil, fmt.Errorf("failed to configure knowledge base database  PRAGMA :  %w", err)
 	}
 
 	database := &DB{
@@ -345,7 +345,7 @@ func NewKnowledgeDB(dbPath string, logger *zap.Logger) (*DB, error) {
 	// 初始化知识库表
 	if err := database.initKnowledgeTables(); err != nil {
 		_ = sqlDB.Close()
-		return nil, fmt.Errorf("初始化知识库表失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize knowledge base tables:  %w", err)
 	}
 	database.startPassiveCheckpointLoop("knowledge")
 

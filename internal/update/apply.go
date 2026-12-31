@@ -442,7 +442,7 @@ func Apply(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 func finishPendingBuild(ctx context.Context, snap *Snapshot, opts Options, res *Result, step func(string, string)) error {
 	pending, present, err := readBuildPending(snap.Root)
 	if err != nil {
-		return &Error{Reason: "state_unreadable", Message: "无法读取待编译状态：" + err.Error()}
+		return &Error{Reason: "state_unreadable", Message: "cannot read pending compile status ：" + err.Error()}
 	}
 	if !present {
 		return nil
@@ -969,11 +969,11 @@ func RollbackTo(ctx context.Context, opts Options, target string) (*Result, erro
 
 	interrupted, err := readRollbackPending(root)
 	if err != nil {
-		return nil, &Error{Reason: "state_unreadable", Message: "无法读取回滚恢复记录：" + err.Error()}
+		return nil, &Error{Reason: "state_unreadable", Message: "cannot read rollback restore record ：" + err.Error()}
 	}
 	st, ok, stateErr := recoveryState(root)
 	if stateErr != nil {
-		return nil, &Error{Reason: "state_unreadable", Message: "无法读取回滚状态：" + stateErr.Error()}
+		return nil, &Error{Reason: "state_unreadable", Message: "cannot read rollback status ：" + stateErr.Error()}
 	}
 	recordedTarget := st.PreviousCommit
 	if interrupted != nil {

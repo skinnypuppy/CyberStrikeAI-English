@@ -14,7 +14,7 @@ func newProjectKnowledgeLinkResolver(db *database.DB) knowledge.ProjectLinkResol
 	return func(ctx context.Context, explicitProject string, requireProject bool) (*knowledge.ProjectKnowledgeLinks, error) {
 		if db == nil {
 			if requireProject {
-				return nil, fmt.Errorf("项目数据库未就绪")
+				return nil, fmt.Errorf("project database not ready")
 			}
 			return nil, nil
 		}
@@ -32,7 +32,7 @@ func newProjectKnowledgeLinkResolver(db *database.DB) knowledge.ProjectLinkResol
 		if hasPrincipal {
 			if !principal.HasPermission("project:read") {
 				if requireProject {
-					return nil, fmt.Errorf("无权读取项目")
+					return nil, fmt.Errorf("no permission to read project")
 				}
 				return nil, nil
 			}
@@ -47,26 +47,26 @@ func newProjectKnowledgeLinkResolver(db *database.DB) knowledge.ProjectLinkResol
 		if boundID != "" {
 			if hasPrincipal && !db.UserCanAccessResource(userID, scope, "project", boundID) {
 				if requireProject {
-					return nil, fmt.Errorf("无权访问当前绑定项目")
+					return nil, fmt.Errorf("no access to the currently bound project")
 				}
 				return nil, nil
 			}
 			p, getErr := db.GetProject(boundID)
 			if getErr != nil || p == nil {
 				if requireProject {
-					return nil, fmt.Errorf("无法读取当前绑定项目")
+					return nil, fmt.Errorf("cannot read the currently bound project")
 				}
 				return nil, nil
 			}
 			if explicitProject != "" && explicitProject != boundID && !strings.EqualFold(strings.TrimSpace(p.Name), explicitProject) {
-				return nil, fmt.Errorf("当前对话已绑定项目 %s（%s），不能跨项目读取 %s", p.Name, boundID, explicitProject)
+				return nil, fmt.Errorf("this conversation is already bound to project %s (%s); reading %s across projects is not allowed", p.Name, boundID, explicitProject)
 			}
 			proj = p
 			bound = true
 		} else if explicitProject != "" {
 			if p, getErr := db.GetProject(explicitProject); getErr == nil && p != nil {
 				if hasPrincipal && !db.UserCanAccessResource(userID, scope, "project", p.ID) {
-					return nil, fmt.Errorf("无权访问指定项目")
+					return nil, fmt.Errorf("no access to the specified project")
 				}
 				proj = p
 			} else {
@@ -83,14 +83,14 @@ func newProjectKnowledgeLinkResolver(db *database.DB) knowledge.ProjectLinkResol
 				if len(exact) == 1 {
 					proj = exact[0]
 				} else if len(exact) > 1 {
-					return nil, fmt.Errorf("存在多个同名项目 %q，请改传项目 ID", explicitProject)
+					return nil, fmt.Errorf("multiple projects share the name %q; pass the project ID instead", explicitProject)
 				} else {
-					return nil, fmt.Errorf("未找到可访问的项目 %q", explicitProject)
+					return nil, fmt.Errorf("no accessible project found: %q", explicitProject)
 				}
 			}
 		} else {
 			if requireProject {
-				return nil, fmt.Errorf("当前对话未绑定项目；请传入 project_id 或将 project_only 设为 false")
+				return nil, fmt.Errorf("the current conversation is not bound to a project; pass project_id or set project_only to false")
 			}
 			return nil, nil
 		}

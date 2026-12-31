@@ -215,7 +215,7 @@ func (db *DB) DeleteProjectRecordsWithOptions(id string, opts ProjectDeleteOptio
 		}
 		for _, assessmentID := range assessments {
 			if opts.AssessmentBusy(assessmentID) {
-				return nil, fmt.Errorf("%w（深度测评）", ErrProjectBusy)
+				return nil, fmt.Errorf("%w（ deep assessment ）", ErrProjectBusy)
 			}
 		}
 	}
@@ -226,7 +226,7 @@ func (db *DB) DeleteProjectRecordsWithOptions(id string, opts ProjectDeleteOptio
 		}
 		for _, listenerID := range listeners {
 			if opts.C2ListenerBusy(listenerID) {
-				return nil, fmt.Errorf("%w（C2 监听器）", ErrProjectBusy)
+				return nil, fmt.Errorf("%w（C2  listener ）", ErrProjectBusy)
 			}
 		}
 	}
@@ -236,14 +236,14 @@ func (db *DB) DeleteProjectRecordsWithOptions(id string, opts ProjectDeleteOptio
 	}
 	for _, chat := range chats {
 		if opts.ChatBusy != nil && opts.ChatBusy(chat) {
-			return nil, fmt.Errorf("%w（会话）", ErrProjectBusy)
+			return nil, fmt.Errorf("%w (conversation)", ErrProjectBusy)
 		}
 	}
 	if err := db.queueProjectFiles(tx, id, chats, uploadDates); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(purgeProjectRecords); err != nil {
-		return nil, fmt.Errorf("删除项目关联记录失败: %w", err)
+		return nil, fmt.Errorf("failed to delete project link records:  %w", err)
 	}
 	return chats, tx.Commit()
 }

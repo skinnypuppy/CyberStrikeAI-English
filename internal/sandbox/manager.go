@@ -118,7 +118,7 @@ func (m *Manager) ensureInternalNetworkLocked(ctx context.Context) (string, erro
 	out, err := m.run(ctx, "network", "inspect", "--format", "{{range .IPAM.Config}}{{.Gateway}}{{end}}", ManagedInternalNetwork)
 	if err != nil {
 		if createOut, cErr := m.run(ctx, "network", "create", "--internal", "--label", "csai.managed=egress-net", ManagedInternalNetwork); cErr != nil {
-			return "", fmt.Errorf("创建隔离内部网络 %s 失败: %s", ManagedInternalNetwork, safeDockerError(createOut))
+			return "", fmt.Errorf("failed to create the isolated internal network %s: %s", ManagedInternalNetwork, safeDockerError(createOut))
 		}
 		out, _ = m.run(ctx, "network", "inspect", "--format", "{{range .IPAM.Config}}{{.Gateway}}{{end}}", ManagedInternalNetwork)
 	}
@@ -232,7 +232,7 @@ func (m *Manager) Ensure(ctx context.Context, scope, root string) (Instance, err
 		if egressManaged && m.egress != nil {
 			m.egress.RevokeScope(scope)
 		}
-		return Instance{}, fmt.Errorf("创建沙箱失败（请检查 Docker、镜像和网络配置）: %s", safeDockerError(out))
+		return Instance{}, fmt.Errorf("failed to create the sandbox (check Docker, image, and network configuration): %s", safeDockerError(out))
 	}
 	instance := Instance{Name: name, Scope: scope, Root: root, Image: cfg.Image, Network: cfg.Network, EgressManaged: egressManaged, CreatedAt: time.Now().UTC()}
 	m.instances[scope] = instance

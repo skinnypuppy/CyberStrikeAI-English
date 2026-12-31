@@ -107,7 +107,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 	}
 	toolGuard, err := toolguard.NewManager(cfg.EffectiveToolGuard())
 	if err != nil {
-		return nil, fmt.Errorf("初始化调用拦截规则: %w", err)
+		return nil, fmt.Errorf("initialize invocation interception rules : %w", err)
 	}
 
 	gin.SetMode(gin.ReleaseMode)
@@ -133,20 +133,20 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 	dbPath := db.DBPath()
 	asmService, err := asm.NewService(db, dbPath, log.Logger)
 	if err != nil {
-		return nil, fmt.Errorf("初始化 ASM 资源服务失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize the ASM resource service: %w", err)
 	}
 
 	// 认证管理器（数据库初始化后挂载 RBAC）
 	authManager := security.NewAuthManager(cfg.Auth.SessionDurationHours)
 	if generatedPassword, err := authManager.AttachRBACStore(db); err != nil {
-		return nil, fmt.Errorf("初始化RBAC失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize RBAC:  %w", err)
 	} else if generatedPassword != "" {
 		config.PrintBootstrapAdminPassword(generatedPassword)
 	}
 	for platform, userID := range cfg.Robots.ServiceAccountUserIDs() {
 		user, userErr := db.GetRBACUserByID(userID)
 		if userErr != nil || !user.Enabled {
-			return nil, fmt.Errorf("robots.%s.auth.service_user_id 必须指向已启用的 RBAC 用户", platform)
+			return nil, fmt.Errorf("robots.%s.auth.service_user_id must point to an enabled RBAC user", platform)
 		}
 	}
 
@@ -253,13 +253,13 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 			// 使用独立的知识库数据库
 			// 确保目录存在
 			if err := os.MkdirAll(filepath.Dir(knowledgeDBPath), 0755); err != nil {
-				return nil, fmt.Errorf("创建知识库数据库目录失败: %w", err)
+				return nil, fmt.Errorf("failed to create the knowledge base database directory: %w", err)
 			}
 
 			var err error
 			knowledgeDBConn, err = database.NewKnowledgeDB(knowledgeDBPath, log.Logger)
 			if err != nil {
-				return nil, fmt.Errorf("初始化知识库数据库失败: %w", err)
+				return nil, fmt.Errorf("failed to initialize knowledge base database:  %w", err)
 			}
 			knowledgeDB = knowledgeDBConn.DB
 			log.Logger.Info("使用独立的知识库数据库", zap.String("path", knowledgeDBPath))
@@ -283,7 +283,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 
 		embedder, err := knowledge.NewEmbedder(context.Background(), &cfg.Knowledge, &cfg.OpenAI, log.Logger)
 		if err != nil {
-			return nil, fmt.Errorf("初始化知识库嵌入器失败: %w", err)
+			return nil, fmt.Errorf("failed to initialize knowledge base embedder:  %w", err)
 		}
 
 		// 创建检索器（Agent MultiQuery + 重排流水线）
@@ -291,13 +291,13 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 		knowledgeRetriever = knowledge.NewRetriever(knowledgeDB, embedder, retrievalConfig, log.Logger)
 		knowledgeRetriever.SetAgentRuntime(cfg.AgentRuntime)
 		if err := knowledge.WireRetrieverPipeline(context.Background(), knowledgeRetriever, &cfg.OpenAI); err != nil {
-			return nil, fmt.Errorf("初始化知识库检索流水线失败: %w", err)
+			return nil, fmt.Errorf("failed to initialize the knowledge base retrieval pipeline: %w", err)
 		}
 
 		// 创建索引器（Agent Compose 链）
 		knowledgeIndexer, err = knowledge.NewIndexer(context.Background(), knowledgeDB, embedder, log.Logger, &cfg.Knowledge)
 		if err != nil {
-			return nil, fmt.Errorf("初始化知识库索引器失败: %w", err)
+			return nil, fmt.Errorf("failed to initialize knowledge base indexer:  %w", err)
 		}
 
 		// 注册知识检索工具到MCP服务器
@@ -665,29 +665,29 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 					return nil
 				}
 				if claimed.Status == "user_stopped" {
-					return fmt.Errorf("用户已停止来源 Agent 对话")
+					return fmt.Errorf("the user stopped the source Agent conversation")
 				}
-				return fmt.Errorf("ASM Agent 联动当前状态不可执行: %s", claimed.Status)
+				return fmt.Errorf("the ASM Agent linkage cannot execute in its current state: %s", claimed.Status)
 			}
 			*continuation = *claimed
 		}
 		prompt, hasPendingResults, err := asmService.PrepareAgentContinuationPrompt(continuation)
 		if err != nil {
-			return fmt.Errorf("生成 ASM Agent 联动提示词失败: %w", err)
+			return fmt.Errorf("failed to generate  ASM Agent  linkage prompt:  %w", err)
 		}
 		if !hasPendingResults {
 			return nil
 		}
 		if continuation.Status == "user_stopped" {
-			return fmt.Errorf("用户已停止来源 Agent 对话")
+			return fmt.Errorf("the user stopped the source Agent conversation")
 		}
 
 		access, err := db.ResolveRBACAccess(continuation.OwnerUserID)
 		if err != nil {
-			return fmt.Errorf("恢复 ASM 对话权限失败: %w", err)
+			return fmt.Errorf("failed to restore  ASM  conversation permission:  %w", err)
 		}
 		if !access.User.Enabled {
-			return fmt.Errorf("ASM 对话所属用户已停用")
+			return fmt.Errorf("is disabled")
 		}
 		conversation, err := db.GetConversation(continuation.ConversationID)
 		if err != nil {
@@ -701,12 +701,12 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 		if logicalStartedAt.IsZero() {
 			logicalStartedAt, err = db.GetPendingAssistantTurnStartedAt(continuation.ConversationID)
 			if err != nil {
-				return fmt.Errorf("恢复 ASM 续跑累计时间失败: %w", err)
+				return fmt.Errorf("failed to restore the ASM resume accumulated time: %w", err)
 			}
 		}
 		if !continuation.AgentWasRunning && !logicalStartedAt.IsZero() {
 			if _, err = db.FinalizePendingAssistantForASMContinuation(continuation.ConversationID, logicalStartedAt, time.Now().UTC()); err != nil {
-				return fmt.Errorf("结束 ASM 续跑前置任务失败: %w", err)
+				return fmt.Errorf("failed to end the ASM resume precursor task: %w", err)
 			}
 		}
 		_, _, err = agentHandler.ProcessMessageForRobotAt(turnCtx, "asm-auto-resume", principal, continuation.ConversationID, prompt, conversation.RoleName, conversation.AgentMode, logicalStartedAt, func() error {
@@ -715,7 +715,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 				return readErr
 			}
 			if latest.Status == "user_stopped" {
-				return fmt.Errorf("用户已停止来源 Agent 对话")
+				return fmt.Errorf("the user stopped the source Agent conversation")
 			}
 			now := time.Now().UTC()
 			continuation.Status = "completed"
@@ -729,7 +729,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 				return readErr
 			}
 			if latest.Status == "user_stopped" {
-				return fmt.Errorf("用户已停止来源 Agent 对话")
+				return fmt.Errorf("the user stopped the source Agent conversation")
 			}
 			return nil
 		})
@@ -743,7 +743,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 			if continuation.DeliveryMode == asm.ContinuationDeliveryNextCheckpoint && continuation.AgentWasRunning {
 				prompt, hasPendingResults, err := asmService.PrepareAgentContinuationPrompt(continuation)
 				if err != nil {
-					return fmt.Errorf("生成 ASM Agent 联动提示词失败: %w", err)
+					return fmt.Errorf("failed to generate  ASM Agent  linkage prompt:  %w", err)
 				}
 				if !hasPendingResults {
 					return nil
@@ -757,9 +757,9 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 						return nil
 					}
 					if claimed.Status == "user_stopped" {
-						return fmt.Errorf("用户已停止来源 Agent 对话")
+						return fmt.Errorf("the user stopped the source Agent conversation")
 					}
-					return fmt.Errorf("ASM Agent 联动当前状态不可执行: %s", claimed.Status)
+					return fmt.Errorf("the ASM Agent linkage cannot execute in its current state: %s", claimed.Status)
 				}
 				*continuation = *claimed
 				if agentHandler.TaskManager().PushAgentTurnLoopSafePoint(continuation.ConversationID, prompt) {
@@ -999,7 +999,7 @@ func (a *App) RunWithContext(ctx context.Context) error {
 		if tlsMode != mainTLSOff {
 			pluginTLS, tlsErr = ensureMainTLSConfigCerts(tlsMode, tlsConf, certFile, keyFile)
 			if tlsErr != nil {
-				return fmt.Errorf("初始化插件监听证书: %w", tlsErr)
+				return fmt.Errorf("initialize plugin listening certificate : %w", tlsErr)
 			}
 		}
 		if err := a.pluginHub.StartServices(a.config.Server.Host, a.config.Server.Port, pluginTLS); err != nil {
@@ -1017,7 +1017,7 @@ func (a *App) RunWithContext(ctx context.Context) error {
 	if tlsMode != mainTLSOff {
 		srv.TLSConfig = tlsConf
 		if err := http2.ConfigureServer(srv, &http2.Server{}); err != nil {
-			return fmt.Errorf("主服务 HTTP/2 配置失败: %w", err)
+			return fmt.Errorf("main service HTTP/2 configuration failed: %w", err)
 		}
 		switch tlsMode {
 		case mainTLSFromFiles:
@@ -1062,7 +1062,7 @@ func (a *App) RunWithContext(ctx context.Context) error {
 		var tlsConfReady *tls.Config
 		tlsConfReady, err = ensureMainTLSConfigCerts(tlsMode, tlsConf, certFile, keyFile)
 		if err != nil {
-			return fmt.Errorf("加载 TLS 证书: %w", err)
+			return fmt.Errorf("failed to load the TLS certificate: %w", err)
 		}
 		srv.TLSConfig = tlsConfReady
 		var ln net.Listener
@@ -2216,7 +2216,7 @@ func registerWebshellManagementTools(mcpServer *mcp.Server, db *database.DB, web
 		}
 		if err != nil {
 			return &mcp.ToolResult{
-				Content: []mcp.Content{{Type: "text", Text: "获取连接列表失败: " + err.Error()}},
+				Content: []mcp.Content{{Type: "text", Text: "failed to get the connection list: " + err.Error()}},
 				IsError: true,
 			}, nil
 		}
@@ -2611,13 +2611,13 @@ func initializeKnowledge(
 		// 使用独立的知识库数据库
 		// 确保目录存在
 		if err := os.MkdirAll(filepath.Dir(knowledgeDBPath), 0755); err != nil {
-			return nil, fmt.Errorf("创建知识库数据库目录失败: %w", err)
+			return nil, fmt.Errorf("failed to create the knowledge base database directory: %w", err)
 		}
 
 		var err error
 		knowledgeDBConn, err = database.NewKnowledgeDB(knowledgeDBPath, logger)
 		if err != nil {
-			return nil, fmt.Errorf("初始化知识库数据库失败: %w", err)
+			return nil, fmt.Errorf("failed to initialize knowledge base database:  %w", err)
 		}
 		knowledgeDB = knowledgeDBConn.DB
 		logger.Info("使用独立的知识库数据库", zap.String("path", knowledgeDBPath))
@@ -2641,7 +2641,7 @@ func initializeKnowledge(
 
 	embedder, err := knowledge.NewEmbedder(context.Background(), &cfg.Knowledge, &cfg.OpenAI, logger)
 	if err != nil {
-		return nil, fmt.Errorf("初始化知识库嵌入器失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize knowledge base embedder:  %w", err)
 	}
 
 	// 创建检索器（Agent MultiQuery + 重排流水线）
@@ -2649,13 +2649,13 @@ func initializeKnowledge(
 	knowledgeRetriever := knowledge.NewRetriever(knowledgeDB, embedder, retrievalConfig, logger)
 	knowledgeRetriever.SetAgentRuntime(cfg.AgentRuntime)
 	if err := knowledge.WireRetrieverPipeline(context.Background(), knowledgeRetriever, &cfg.OpenAI); err != nil {
-		return nil, fmt.Errorf("初始化知识库检索流水线失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize the knowledge base retrieval pipeline: %w", err)
 	}
 
 	// 创建索引器（Agent Compose 链）
 	knowledgeIndexer, err := knowledge.NewIndexer(context.Background(), knowledgeDB, embedder, logger, &cfg.Knowledge)
 	if err != nil {
-		return nil, fmt.Errorf("初始化知识库索引器失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize knowledge base indexer:  %w", err)
 	}
 
 	// 注册知识检索工具到MCP服务器

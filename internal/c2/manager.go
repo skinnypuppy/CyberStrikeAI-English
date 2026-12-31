@@ -596,7 +596,7 @@ func (m *Manager) EnqueueTask(in EnqueueTaskInput) (*database.C2Task, error) {
 				if err != nil {
 					rejected := "rejected"
 					failed := string(TaskFailed)
-					errMsg := "HITL 拒绝: " + err.Error()
+					errMsg := "HITL rejection: " + err.Error()
 					_ = m.db.UpdateC2Task(taskID, database.C2TaskUpdate{
 						ApprovalStatus: &rejected,
 						Status:         &failed,

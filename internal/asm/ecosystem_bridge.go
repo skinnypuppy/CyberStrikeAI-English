@@ -38,7 +38,7 @@ func ValidateProjectTargetScope(db *database.DB, projectID, rawTarget string) er
 	}
 	proj, err := db.GetProject(projectID)
 	if err != nil {
-		return fmt.Errorf("无法读取项目范围 (%s): %w", projectID, err)
+		return fmt.Errorf("cannot read project scope  (%s): %w", projectID, err)
 	}
 	if proj.Status == database.ProjectStatusArchived {
 		return fmt.Errorf("项目 %s 已归档，无法下发新的 ASM 扫描任务", proj.Name)
@@ -351,7 +351,7 @@ func (g *asmImportScopeGuard) allows(domain, host, ip string) bool {
 func (s *Service) resolveLocalASMTask(resourceID, taskID string) (*database.ASMTask, error) {
 	taskID = strings.TrimSpace(taskID)
 	if taskID == "" {
-		return nil, fmt.Errorf("task_id 不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	if item, err := s.db.GetASMTask(taskID); err == nil && item != nil {
 		return item, nil
@@ -361,7 +361,7 @@ func (s *Service) resolveLocalASMTask(resourceID, taskID string) (*database.ASMT
 			return item, nil
 		}
 	}
-	return nil, fmt.Errorf("未找到本地 ASM 任务记录: %s", taskID)
+	return nil, fmt.Errorf("local ASM task record not found: %s", taskID)
 }
 
 func (s *Service) loadLocalizedTaskItems(ctx context.Context, task *database.ASMTask, assetType string, allowedKeys map[string]bool, skipSyncTrigger bool) ([]map[string]interface{}, error) {
@@ -416,7 +416,7 @@ func (s *Service) ImportTaskAssets(ctx context.Context, req ImportTaskAssetsRequ
 		var projErr error
 		proj, projErr = s.db.GetProject(projectID)
 		if projErr != nil {
-			return ImportTaskAssetsResult{}, fmt.Errorf("目标项目不存在: %w", projErr)
+			return ImportTaskAssetsResult{}, fmt.Errorf("target project does not exist : %w", projErr)
 		}
 		if proj.Status == database.ProjectStatusArchived {
 			return ImportTaskAssetsResult{}, fmt.Errorf("项目 %s 已归档，无法导入资产", proj.Name)
@@ -426,7 +426,7 @@ func (s *Service) ImportTaskAssets(ctx context.Context, req ImportTaskAssetsRequ
 
 	types := normalizeImportAssetTypes(task.Provider, req.AssetTypes)
 	if len(types) == 0 {
-		return ImportTaskAssetsResult{}, fmt.Errorf("未指定当前平台支持的可导入资产类型")
+		return ImportTaskAssetsResult{}, fmt.Errorf("no importable asset type supported by the current platform was specified")
 	}
 	keySet := stringSliceSet(req.ItemKeys)
 
@@ -780,7 +780,7 @@ func (s *Service) ImportTaskVulnerabilities(ctx context.Context, req ImportTaskV
 		var projErr error
 		proj, projErr = s.db.GetProject(projectID)
 		if projErr != nil {
-			return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("目标项目不存在: %w", projErr)
+			return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("target project does not exist : %w", projErr)
 		}
 		if proj.Status == database.ProjectStatusArchived {
 			return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("项目 %s 已归档，无法导入漏洞", proj.Name)
@@ -814,7 +814,7 @@ func (s *Service) ImportTaskVulnerabilities(ctx context.Context, req ImportTaskV
 
 	types := normalizeImportVulnerabilityTypes(task.Provider, req.ResultTypes, req.IncludeExposures)
 	if len(types) == 0 {
-		return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("未指定当前平台支持的可导入风险/漏洞类型")
+		return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("no importable risk/vulnerability type supported by the current platform was specified")
 	}
 	minRank := severityRank(req.MinSeverity)
 	keySet := stringSliceSet(req.ItemKeys)
@@ -1132,15 +1132,15 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 func normalizeVulnSeverity(raw, resultType string) string {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
-	case "critical", "crit", "严重", "紧急", "4", "5":
+	case "critical", "crit", "Critical", "urgent", "4", "5":
 		return "critical"
-	case "high", "高", "高危", "red", "3":
+	case "high", "high", "High", "red", "3":
 		return "high"
-	case "medium", "med", "moderate", "中", "中危", "orange", "yellow", "2":
+	case "medium", "med", "moderate", "medium", "Medium", "orange", "yellow", "2":
 		return "medium"
-	case "low", "低", "低危", "blue", "1":
+	case "low", "low", "Low", "blue", "1":
 		return "low"
-	case "info", "informational", "信息", "提示", "green", "0":
+	case "info", "info", "hint", "green", "0":
 		return "info"
 	}
 	switch {

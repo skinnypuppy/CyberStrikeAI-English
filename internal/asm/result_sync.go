@@ -204,7 +204,7 @@ func (s *Service) markResultSync(taskID, assetType, status string, count int, st
 func (s *Service) syncTaskResultType(ctx context.Context, item *database.ASMTask, assetType string) (int, error) {
 	assetType = normalizeAssetType(assetType)
 	if !providerSupportsResultType(item.Provider, assetType) {
-		return 0, fmt.Errorf("%s 不支持结果类型: %s", providerDisplayName(item.Provider), assetType)
+		return 0, fmt.Errorf("%s does not support this result type: %s", providerDisplayName(item.Provider), assetType)
 	}
 	started := time.Now().UTC()
 	s.markResultSync(item.ID, assetType, "syncing", 0, &started, nil, nil)

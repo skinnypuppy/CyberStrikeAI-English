@@ -166,7 +166,7 @@ func tokenizeSchema(s string) ([]schemaToken, error) {
 		if i+1 < len(s) && s[i:i+2] == "/*" {
 			end := strings.Index(s[i+2:], "*/")
 			if end < 0 {
-				return nil, fmt.Errorf("未闭合 SQL 注释")
+				return nil, fmt.Errorf("unclosed SQL comment")
 			}
 			i += end + 4
 			continue
@@ -194,7 +194,7 @@ func tokenizeSchema(s string) ([]schemaToken, error) {
 				i++
 			}
 			if !closed {
-				return nil, fmt.Errorf("未闭合 SQL 引号")
+				return nil, fmt.Errorf("unclosed SQL quote")
 			}
 		} else if strings.ContainsRune("(),;", rune(s[i])) {
 			i++

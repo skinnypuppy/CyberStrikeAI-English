@@ -79,7 +79,7 @@ func NewEmbedder(ctx context.Context, cfg *config.KnowledgeConfig, openAIConfig 
 		apiKey = strings.TrimSpace(openAIConfig.APIKey)
 	}
 	if apiKey == "" {
-		return nil, fmt.Errorf("embedding API key 未配置")
+		return nil, fmt.Errorf("is not configured")
 	}
 
 	timeout := 120 * time.Second
@@ -122,7 +122,7 @@ func ProbeEmbedding(ctx context.Context, cfg *config.KnowledgeConfig, openAIConf
 		return embedder.EmbeddingModelName(), 0, err
 	}
 	if len(vecs) == 0 || len(vecs[0]) == 0 {
-		return embedder.EmbeddingModelName(), 0, fmt.Errorf("API 返回了空向量")
+		return embedder.EmbeddingModelName(), 0, fmt.Errorf("the API returned an empty vector")
 	}
 	return embedder.EmbeddingModelName(), len(vecs[0]), nil
 }
@@ -216,7 +216,7 @@ func (e *Embedder) EmbedStrings(ctx context.Context, texts []string, opts ...Emb
 			e.logger.Debug("嵌入失败，将重试", zap.Int("attempt", attempt+1), zap.Error(err))
 		}
 	}
-	return nil, fmt.Errorf("达到最大重试次数 (%d): %v", e.maxRetries, lastErr)
+	return nil, fmt.Errorf("reached the maximum retry count (%d): %v", e.maxRetries, lastErr)
 }
 
 // EmbedTexts 批量 float32 嵌入（兼容旧调用；单次请求批量以减小延迟）。

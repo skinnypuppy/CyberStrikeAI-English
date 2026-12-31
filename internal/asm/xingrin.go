@@ -40,7 +40,7 @@ func (a *XingRinAdapter) Capabilities() []string {
 func xingrinHTTPClient(verifyTLS bool) (*http.Client, error) {
 	jar, err := cookiejar.New(nil)
 	if err != nil {
-		return nil, fmt.Errorf("初始化 XingRin Cookie 会话失败: %w", err)
+		return nil, fmt.Errorf("failed to initialize  XingRin Cookie  session:  %w", err)
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: !verifyTLS} // #nosec G402 -- operator-controlled compatibility option for lab ASM deployments.
@@ -69,7 +69,7 @@ func xingrinRequest(ctx context.Context, client *http.Client, conn *Connection, 
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, reader)
 	if err != nil {
-		return nil, fmt.Errorf("创建 XingRin 请求失败: %w", err)
+		return nil, fmt.Errorf("failed to create  XingRin  request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "CyberStrikeAI-ASM/1.0")
@@ -78,12 +78,12 @@ func xingrinRequest(ctx context.Context, client *http.Client, conn *Connection, 
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("请求 XingRin 失败: %w", err)
+		return nil, fmt.Errorf("failed to request  XingRin : %w", err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, xingrinMaxResponseBytes+1))
 	if err != nil {
-		return nil, fmt.Errorf("读取 XingRin 响应失败: %w", err)
+		return nil, fmt.Errorf("failed to read  XingRin  response: %w", err)
 	}
 	if len(raw) > xingrinMaxResponseBytes {
 		return nil, fmt.Errorf("XingRin 响应超过 %d 字节限制", xingrinMaxResponseBytes)
@@ -102,7 +102,7 @@ func xingrinRequest(ctx context.Context, client *http.Client, conn *Connection, 
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	if err := decoder.Decode(&payload); err != nil {
-		return nil, fmt.Errorf("解析 XingRin 响应失败: %w", err)
+		return nil, fmt.Errorf("failed to parse  XingRin  response: %w", err)
 	}
 	return payload, nil
 }
@@ -112,7 +112,7 @@ func (a *XingRinAdapter) session(ctx context.Context, conn *Connection) (*http.C
 		return nil, nil, fmt.Errorf("XingRin 当前仅支持用户名和密码认证")
 	}
 	if strings.TrimSpace(conn.Resource.Username) == "" || conn.Secret == "" {
-		return nil, nil, fmt.Errorf("XingRin 用户名或密码为空")
+		return nil, nil, fmt.Errorf("is empty")
 	}
 	client, err := xingrinHTTPClient(conn.Resource.VerifyTLS)
 	if err != nil {
@@ -158,7 +158,7 @@ func xingrinEngineOptions(payload interface{}, detailID string) (interface{}, er
 	detailID = strings.TrimSpace(detailID)
 	if detailID != "" {
 		if !xingrinTaskIDPattern.MatchString(detailID) {
-			return nil, fmt.Errorf("XingRin 引擎 ID 格式无效")
+			return nil, fmt.Errorf("invalid")
 		}
 		for _, raw := range xingrinCollection(payload) {
 			item := valueMap(raw)
@@ -166,7 +166,7 @@ func xingrinEngineOptions(payload interface{}, detailID string) (interface{}, er
 				return map[string]interface{}{"item": item}, nil
 			}
 		}
-		return nil, fmt.Errorf("XingRin 引擎 ID 不存在: %s", detailID)
+		return nil, fmt.Errorf("does not exist: %s", detailID)
 	}
 
 	items := make([]interface{}, 0, len(xingrinCollection(payload)))
@@ -205,11 +205,11 @@ func xingrinEngine(payload interface{}) (interface{}, string, error) {
 		}
 	}
 	if fallback == nil || fallback["id"] == nil {
-		return nil, "", fmt.Errorf("XingRin 扫描引擎数据无效")
+		return nil, "", fmt.Errorf("invalid")
 	}
 	name := strings.TrimSpace(fmt.Sprint(fallback["name"]))
 	if name == "" || name == "<nil>" {
-		return nil, "", fmt.Errorf("XingRin 扫描引擎名称无效")
+		return nil, "", fmt.Errorf("invalid")
 	}
 	return fallback["id"], name, nil
 }
@@ -242,7 +242,7 @@ func xingrinSelectedEngines(payload interface{}, selected []int) ([]interface{},
 		}
 		name := strings.TrimSpace(fmt.Sprint(item["name"]))
 		if name == "" || name == "<nil>" {
-			return nil, nil, fmt.Errorf("XingRin 引擎 %d 名称无效", id)
+			return nil, nil, fmt.Errorf("invalid", id)
 		}
 		ids, names = append(ids, item["id"]), append(names, name)
 		delete(wanted, id)
@@ -253,7 +253,7 @@ func xingrinSelectedEngines(payload interface{}, selected []int) ([]interface{},
 			missing = append(missing, strconv.Itoa(id))
 		}
 		sort.Strings(missing)
-		return nil, nil, fmt.Errorf("XingRin 引擎 ID 不存在: %s", strings.Join(missing, ", "))
+		return nil, nil, fmt.Errorf("does not exist: %s", strings.Join(missing, ", "))
 	}
 	return ids, names, nil
 }
@@ -269,7 +269,7 @@ func validateXingRinPorts(value string) (string, error) {
 	for _, part := range strings.Split(value, ",") {
 		bounds := strings.Split(part, "-")
 		if len(bounds) > 2 {
-			return "", fmt.Errorf("XingRin ports 格式无效")
+			return "", fmt.Errorf("invalid")
 		}
 		previous := 0
 		for _, bound := range bounds {
@@ -471,7 +471,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 		}
 		tags, err := taskOptionString("XingRin", options, "nuclei_tags", "cve", 200)
 		if err != nil || (tags != "" && !regexp.MustCompile(`^[A-Za-z0-9_,.-]+$`).MatchString(tags)) {
-			return "", fmt.Errorf("XingRin nuclei_tags 格式无效")
+			return "", fmt.Errorf("invalid")
 		}
 		config["vuln_scan"] = map[string]interface{}{"tools": map[string]interface{}{
 			"dalfox_xss": map[string]interface{}{"enabled": dalfoxScan, "request-timeout": requestTimeout, "only-poc": "r", "ignore-return": "302,404,403", "delay": 50, "worker": concurrency},
@@ -495,7 +495,7 @@ func splitXingRinTargets(value string) ([]map[string]string, error) {
 	for _, target := range parts {
 		target = strings.TrimSpace(target)
 		if target == "" || len(target) > 2048 {
-			return nil, fmt.Errorf("XingRin 目标为空或过长")
+			return nil, fmt.Errorf("too long")
 		}
 		if _, exists := seen[target]; exists {
 			continue
@@ -590,7 +590,7 @@ func (a *XingRinAdapter) ListTaskOptions(ctx context.Context, conn *Connection, 
 func (a *XingRinAdapter) CreateTask(ctx context.Context, conn *Connection, req TaskRequest) (interface{}, error) {
 	target := strings.TrimSpace(req.Target)
 	if target == "" || len(target) > 10000 {
-		return nil, fmt.Errorf("任务目标不能为空且不能超过 10000 字符")
+		return nil, fmt.Errorf("the task target cannot be empty and cannot exceed 10000 characters")
 	}
 	configuration, err := buildXingRinConfiguration(req.Options)
 	if err != nil {
@@ -637,7 +637,7 @@ func (a *XingRinAdapter) CreateTask(ctx context.Context, conn *Connection, req T
 func normalizeXingRinTaskID(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if !xingrinTaskIDPattern.MatchString(value) {
-		return "", fmt.Errorf("XingRin 任务 ID 格式无效")
+		return "", fmt.Errorf("invalid")
 	}
 	return value, nil
 }
@@ -701,7 +701,7 @@ func xingrinFilterExpression(field, value string) (string, error) {
 		return "", nil
 	}
 	if len(value) > 500 {
-		return "", fmt.Errorf("XingRin 资产查询内容过长")
+		return "", fmt.Errorf("too long")
 	}
 	value = strings.ReplaceAll(value, `\`, `\\`)
 	value = strings.ReplaceAll(value, `"`, `\"`)

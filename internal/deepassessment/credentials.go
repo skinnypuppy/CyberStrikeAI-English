@@ -118,7 +118,7 @@ func (s *Store) SaveCredential(taskID, credID string, revision int64, in Credent
 	switch in.AuthKind {
 	case "password", "cookie", "bearer", "header", "api_key", "other":
 	default:
-		return CredentialSummary{}, fmt.Errorf("无效的凭据类型 auth_kind")
+		return CredentialSummary{}, fmt.Errorf("invalid credential type  auth_kind")
 	}
 	in.Username = strings.TrimSpace(in.Username)
 	normScope, normScopes := database.MergeCredentialTargetScopes(in.TargetScope, in.TargetScopes)

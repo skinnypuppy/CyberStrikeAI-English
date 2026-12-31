@@ -119,7 +119,7 @@ func (h *WorkflowHandler) Create(c *gin.Context) {
 func (h *WorkflowHandler) Validate(c *gin.Context) {
 	var req workflowSaveRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	graph := req.Graph
@@ -144,7 +144,7 @@ func (h *WorkflowHandler) Validate(c *gin.Context) {
 func (h *WorkflowHandler) DryRun(c *gin.Context) {
 	var req workflowDryRunRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	graph := req.Graph
@@ -170,7 +170,7 @@ func (h *WorkflowHandler) DryRun(c *gin.Context) {
 func (h *WorkflowHandler) GenerateDraft(c *gin.Context) {
 	var req workflowGenerateDraftRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	draftReq := workflowrunner.DraftRequest{
@@ -225,7 +225,7 @@ func (h *WorkflowHandler) Update(c *gin.Context) {
 func (h *WorkflowHandler) save(c *gin.Context, pathID string) {
 	var req workflowSaveRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	id := strings.TrimSpace(req.ID)
@@ -268,12 +268,12 @@ func (h *WorkflowHandler) save(c *gin.Context, pathID string) {
 		return
 	}
 	if err := workflowrunner.ValidateGraphJSON(c.Request.Context(), string(graph)); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "工作流图无法编译: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "workflow graph cannot compile :" + err.Error()})
 		return
 	}
 	var probe interface{}
 	if err := json.Unmarshal(graph, &probe); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "graph JSON 解析失败: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "failed to graph JSON  parse" + err.Error()})
 		return
 	}
 	enabled := true

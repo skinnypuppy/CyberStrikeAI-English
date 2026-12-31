@@ -86,7 +86,7 @@ func (h *StorageHandler) Cleanup(c *gin.Context) {
 	if c.Request.ContentLength > 0 {
 		decoder := json.NewDecoder(c.Request.Body)
 		if err := decoder.Decode(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 			return
 		}
 		// Do not act on the first of several conflicting JSON documents.

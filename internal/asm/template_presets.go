@@ -188,18 +188,18 @@ func applyTemplatePreset(provider string, req TemplateRequest) (TemplateRequest,
 		return req, nil
 	}
 	if len(req.Options) > 0 {
-		return TemplateRequest{}, fmt.Errorf("使用内置模板时不允许覆盖 options，请使用自定义模板或只传 preset_id")
+		return TemplateRequest{}, fmt.Errorf("overriding options is not allowed with built-in templates; use a custom template or pass preset_id only")
 	}
 	preset, options, ok := templatePresetByID(provider, req.PresetID)
 	if !ok {
-		return TemplateRequest{}, fmt.Errorf("%s 不支持内置模板: %s", providerDisplayName(provider), req.PresetID)
+		return TemplateRequest{}, fmt.Errorf("%s does not support built-in templates: %s", providerDisplayName(provider), req.PresetID)
 	}
 	if strings.TrimSpace(req.BaseTemplateID) != "" {
-		return TemplateRequest{}, fmt.Errorf("内置模板不允许指定 base_template_id")
+		return TemplateRequest{}, fmt.Errorf("built-in templates do not allow base_template_id")
 	}
 	canonicalName := "CyberStrikeAI · " + preset.Name
 	if name := strings.TrimSpace(req.Name); name != "" && name != canonicalName {
-		return TemplateRequest{}, fmt.Errorf("内置模板名称固定为 %s，请省略 name", canonicalName)
+		return TemplateRequest{}, fmt.Errorf("the built-in template name is fixed to %s; omit name", canonicalName)
 	}
 	req.Name = canonicalName
 	req.Options = options

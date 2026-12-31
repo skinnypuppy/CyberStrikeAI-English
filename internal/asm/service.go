@@ -280,7 +280,7 @@ type Service struct {
 
 func NewService(db *database.DB, databasePath string, logger *zap.Logger) (*Service, error) {
 	if db == nil {
-		return nil, fmt.Errorf("ASM 服务需要数据库")
+		return nil, fmt.Errorf("the ASM service requires a database")
 	}
 	cipher, err := newCredentialCipher(databasePath)
 	if err != nil {
@@ -407,13 +407,13 @@ func validateResourceFields(name, provider, baseURL, username, authType string) 
 		authType = "password"
 	}
 	if name == "" || len(name) > 100 {
-		return "", "", "", "", "", fmt.Errorf("名称不能为空且不能超过 100 字符")
+		return "", "", "", "", "", fmt.Errorf("the name cannot be empty and cannot exceed 100 characters")
 	}
 	if provider != ProviderARL && provider != ProviderLunaFox && provider != ProviderXingRin && provider != ProviderScopeSentry {
-		return "", "", "", "", "", fmt.Errorf("不支持的 ASM 类型: %s", provider)
+		return "", "", "", "", "", fmt.Errorf("unsupported  ASM  type : %s", provider)
 	}
 	if len(baseURL) > 2048 {
-		return "", "", "", "", "", fmt.Errorf("ASM 地址过长")
+		return "", "", "", "", "", fmt.Errorf("too long")
 	}
 	parsed, err := url.ParseRequestURI(baseURL)
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
@@ -423,7 +423,7 @@ func validateResourceFields(name, provider, baseURL, username, authType string) 
 		return "", "", "", "", "", fmt.Errorf("ASM 地址不能包含凭据、查询参数或片段")
 	}
 	if len(username) > 200 {
-		return "", "", "", "", "", fmt.Errorf("用户名过长")
+		return "", "", "", "", "", fmt.Errorf("username too long")
 	}
 	if authType != "password" && authType != "api_key" {
 		return "", "", "", "", "", fmt.Errorf("认证类型仅支持 password 或 api_key")
@@ -437,13 +437,13 @@ func (s *Service) CreateResource(input CreateResourceInput) (ResourceView, error
 		return ResourceView{}, err
 	}
 	if _, ready := s.adapters[provider]; !ready {
-		return ResourceView{}, fmt.Errorf("%s 适配器尚未完成", providerDisplayName(provider))
+		return ResourceView{}, fmt.Errorf("not completed", providerDisplayName(provider))
 	}
 	if len(input.Credential) > 8192 {
-		return ResourceView{}, fmt.Errorf("凭据过长")
+		return ResourceView{}, fmt.Errorf("credential too long")
 	}
 	if strings.TrimSpace(input.Credential) == "" {
-		return ResourceView{}, fmt.Errorf("凭据不能为空")
+		return ResourceView{}, fmt.Errorf("credentials cannot be empty")
 	}
 	verifyTLS, enabled := true, true
 	if input.VerifyTLS != nil {
@@ -494,7 +494,7 @@ func (s *Service) UpdateResource(id string, input UpdateResourceInput) (Resource
 		return ResourceView{}, err
 	}
 	if _, ready := s.adapters[provider]; !ready {
-		return ResourceView{}, fmt.Errorf("%s 适配器尚未完成", providerDisplayName(provider))
+		return ResourceView{}, fmt.Errorf("not completed", providerDisplayName(provider))
 	}
 	item.Name, item.Provider, item.BaseURL, item.Username, item.AuthType = name, provider, baseURL, username, authType
 	if input.VerifyTLS != nil {
@@ -508,7 +508,7 @@ func (s *Service) UpdateResource(id string, input UpdateResourceInput) (Resource
 	}
 	if input.Credential != nil && *input.Credential != "" {
 		if len(*input.Credential) > 8192 {
-			return ResourceView{}, fmt.Errorf("凭据过长")
+			return ResourceView{}, fmt.Errorf("credential too long")
 		}
 		item.SecretCiphertext, err = s.cipher.encrypt(item.ID, *input.Credential)
 		if err != nil {
@@ -536,7 +536,7 @@ func (s *Service) connection(id string, requireEnabled bool) (*Connection, Adapt
 	}
 	adapter, ok := s.adapters[normalizeProvider(item.Provider)]
 	if !ok {
-		return nil, nil, fmt.Errorf("%s 适配器尚未完成", providerDisplayName(item.Provider))
+		return nil, nil, fmt.Errorf("not completed", providerDisplayName(item.Provider))
 	}
 	secret, err := s.cipher.decrypt(item.ID, item.SecretCiphertext)
 	if err != nil {
@@ -584,7 +584,7 @@ func (s *Service) GetTaskProfile(ctx context.Context, resourceID string) (interf
 	}
 	profiler, ok := adapter.(TaskProfileAdapter)
 	if !ok {
-		return nil, fmt.Errorf("%s 暂未提供任务创建配置发现能力", providerDisplayName(conn.Resource.Provider))
+		return nil, fmt.Errorf("%s does not yet provide task-creation profile discovery", providerDisplayName(conn.Resource.Provider))
 	}
 	profile, err := profiler.GetTaskProfile(ctx, conn)
 	if err != nil {
@@ -687,7 +687,7 @@ func (s *Service) listAllTaskOptions(ctx context.Context, conn *Connection, prof
 		}
 	}
 	if len(kinds) == 0 {
-		return AllTaskOptionsResult{}, fmt.Errorf("%s 未声明可查询的动态选项类别", providerDisplayName(conn.Resource.Provider))
+		return AllTaskOptionsResult{}, fmt.Errorf("%s does not declare a queryable dynamic option category", providerDisplayName(conn.Resource.Provider))
 	}
 	result := AllTaskOptionsResult{
 		Provider: normalizeProvider(conn.Resource.Provider), ResourceID: conn.Resource.ID, Kind: "all",
@@ -740,7 +740,7 @@ func (s *Service) ListTaskOptions(ctx context.Context, resourceID string, filter
 	}
 	profiler, ok := adapter.(TaskProfileAdapter)
 	if !ok {
-		return nil, fmt.Errorf("%s 暂未提供任务动态选项查询能力", providerDisplayName(conn.Resource.Provider))
+		return nil, fmt.Errorf("%s does not yet provide dynamic option queries", providerDisplayName(conn.Resource.Provider))
 	}
 	filter.Kind = strings.ToLower(strings.TrimSpace(filter.Kind))
 	filter.Query = strings.TrimSpace(filter.Query)
@@ -749,7 +749,7 @@ func (s *Service) ListTaskOptions(ctx context.Context, resourceID string, filter
 	if filter.Kind == "template_presets" {
 		presets := templatePresetsForProvider(conn.Resource.Provider)
 		if len(presets) == 0 {
-			return nil, fmt.Errorf("%s 暂未提供内置扫描模板", providerDisplayName(conn.Resource.Provider))
+			return nil, fmt.Errorf("%s provides no built-in scan templates yet", providerDisplayName(conn.Resource.Provider))
 		}
 		return map[string]interface{}{
 			"provider": normalizeProvider(conn.Resource.Provider), "resource_id": conn.Resource.ID,
@@ -770,7 +770,7 @@ func (s *Service) ManageTask(ctx context.Context, resourceID string, req TaskMan
 	req.Action = strings.ToLower(strings.TrimSpace(req.Action))
 	req.TaskID = strings.TrimSpace(req.TaskID)
 	if req.Action == "" {
-		return nil, fmt.Errorf("任务管理 action 不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	if req.Options == nil {
 		req.Options = map[string]interface{}{}
@@ -787,7 +787,7 @@ func (s *Service) ManageTask(ctx context.Context, resourceID string, req TaskMan
 	}
 	manager, ok := adapter.(TaskManagerAdapter)
 	if !ok {
-		return nil, fmt.Errorf("%s 暂未提供扩展任务管理能力", providerDisplayName(conn.Resource.Provider))
+		return nil, fmt.Errorf("%s does not yet provide extended task management", providerDisplayName(conn.Resource.Provider))
 	}
 	result, err := manager.ManageTask(ctx, conn, req)
 	if err != nil {
@@ -846,7 +846,7 @@ func (s *Service) CreateTemplate(ctx context.Context, resourceID string, req Tem
 	}
 	creator, ok := adapter.(TemplateCreatorAdapter)
 	if !ok {
-		return nil, fmt.Errorf("%s 暂未提供扫描模板创建能力", providerDisplayName(conn.Resource.Provider))
+		return nil, fmt.Errorf("%s does not yet provide scan template creation", providerDisplayName(conn.Resource.Provider))
 	}
 	if req.Options == nil {
 		req.Options = map[string]interface{}{}
@@ -878,7 +878,7 @@ func (s *Service) ListTasks(ctx context.Context, resourceID string, filter TaskF
 func (s *Service) resolveProviderTaskID(resourceID, taskID string) (string, *database.ASMTask, error) {
 	taskID = strings.TrimSpace(taskID)
 	if taskID == "" {
-		return "", nil, fmt.Errorf("ASM 任务 ID 不能为空")
+		return "", nil, fmt.Errorf("is empty")
 	}
 	if strings.HasPrefix(taskID, "asmtask_") {
 		item, err := s.db.GetASMTask(taskID)
@@ -886,7 +886,7 @@ func (s *Service) resolveProviderTaskID(resourceID, taskID string) (string, *dat
 			return "", nil, err
 		}
 		if item.ResourceID != strings.TrimSpace(resourceID) {
-			return "", nil, fmt.Errorf("ASM 本地任务不属于指定资源")
+			return "", nil, fmt.Errorf("the ASM local task does not belong to the specified resource")
 		}
 		return strings.TrimSpace(item.RemoteTaskID), item, nil
 	}
@@ -920,10 +920,10 @@ func (s *Service) ListAssets(ctx context.Context, resourceID string, filter Asse
 		return nil, err
 	}
 	if filter.Type != "" && !providerSupportsResultType(conn.Resource.Provider, filter.Type) {
-		return nil, fmt.Errorf("%s 不支持结果类型: %s；请先读取 asm_get_task_profile.result_types", providerDisplayName(conn.Resource.Provider), filter.Type)
+		return nil, fmt.Errorf("%s does not support this result type: %s; read asm_get_task_profile.result_types first", providerDisplayName(conn.Resource.Provider), filter.Type)
 	}
 	if strings.TrimSpace(filter.TaskID) == "" {
-		return nil, fmt.Errorf("本地结果查询必须提供 task_id")
+		return nil, fmt.Errorf("the local result query requires a task_id")
 	}
 	_, task, err := s.resolveProviderTaskID(resourceID, filter.TaskID)
 	if err != nil {

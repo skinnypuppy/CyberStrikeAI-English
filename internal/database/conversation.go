@@ -138,11 +138,11 @@ func (db *DB) CreateConversationWithWebshell(webshellConnectionID, title string,
 		)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("创建对话失败: %w", err)
+		return nil, fmt.Errorf("failed to create conversation:  %w", err)
 	}
 	if tx != nil {
 		if err := saveConversationHITLConfig(tx.Exec, id, *meta.HITL, now); err != nil {
-			return nil, fmt.Errorf("保存人机协同配置失败: %w", err)
+			return nil, fmt.Errorf("failed to save HITL configuration: %w", err)
 		}
 		if err := tx.Commit(); err != nil {
 			return nil, err
@@ -236,7 +236,7 @@ func (db *DB) GetConversationByWebshellConnectionID(connectionID string) (*Conve
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("查询对话失败: %w", err)
+		return nil, fmt.Errorf("failed to query conversation:  %w", err)
 	}
 	conv.Pinned = pinned != 0
 	if t, e := time.Parse("2006-01-02 15:04:05.999999999-07:00", createdAt); e == nil {
@@ -255,7 +255,7 @@ func (db *DB) GetConversationByWebshellConnectionID(connectionID string) (*Conve
 	}
 	messages, err := db.GetMessages(conv.ID)
 	if err != nil {
-		return nil, fmt.Errorf("加载消息失败: %w", err)
+		return nil, fmt.Errorf("failed to load message: %w", err)
 	}
 	conv.Messages = messages
 
@@ -309,14 +309,14 @@ func (db *DB) GetConversationByWebshellConnectionIDLite(connectionID string) (*C
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("查询对话失败: %w", err)
+		return nil, fmt.Errorf("failed to query conversation:  %w", err)
 	}
 	conv.Pinned = pinned != 0
 	conv.CreatedAt = parseDBTime(createdAt)
 	conv.UpdatedAt = parseDBTime(updatedAt)
 	messages, err := db.GetMessagesLite(conv.ID)
 	if err != nil {
-		return nil, fmt.Errorf("加载消息失败: %w", err)
+		return nil, fmt.Errorf("failed to load message: %w", err)
 	}
 	conv.Messages = messages
 	return &conv, nil
@@ -339,7 +339,7 @@ func (db *DB) ListConversationsByWebshellConnectionID(connectionID string) ([]We
 		connectionID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询对话列表失败: %w", err)
+		return nil, fmt.Errorf("failed to query conversation list:  %w", err)
 	}
 	defer rows.Close()
 	var list []WebShellConversationItem
@@ -408,10 +408,10 @@ func scanConversationHeader(row *sql.Row) (*Conversation, error) {
 func (db *DB) conversationHeader(id string) (*Conversation, error) {
 	conv, err := scanConversationHeader(db.QueryRow(conversationHeaderSQL, id))
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("对话不存在")
+		return nil, fmt.Errorf("conversation does not exist")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("查询对话失败: %w", err)
+		return nil, fmt.Errorf("failed to query conversation:  %w", err)
 	}
 	return conv, nil
 }
@@ -426,7 +426,7 @@ func (db *DB) GetConversation(id string) (*Conversation, error) {
 	// 加载消息
 	messages, err := db.GetMessages(id)
 	if err != nil {
-		return nil, fmt.Errorf("加载消息失败: %w", err)
+		return nil, fmt.Errorf("failed to load message: %w", err)
 	}
 	conv.Messages = messages
 
@@ -478,7 +478,7 @@ func (db *DB) GetConversationLite(id string) (*Conversation, error) {
 	// 加载消息（不加载 process_details / reasoning_content，减少历史会话切换 payload）
 	messages, err := db.GetMessagesLite(id)
 	if err != nil {
-		return nil, fmt.Errorf("加载消息失败: %w", err)
+		return nil, fmt.Errorf("failed to load message: %w", err)
 	}
 	conv.Messages = messages
 	return conv, nil
@@ -503,7 +503,7 @@ func (db *DB) GetConversationSummary(id string) (*Conversation, error) {
 
 	messages, err := db.GetMessages(id)
 	if err != nil {
-		return nil, fmt.Errorf("加载消息失败: %w", err)
+		return nil, fmt.Errorf("failed to load message: %w", err)
 	}
 	conv.Messages = messages
 
@@ -544,7 +544,7 @@ func (db *DB) GetProcessDetailsByConversationForSummary(conversationID string) (
 		conversationID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询过程详情失败: %w", err)
+		return nil, fmt.Errorf("failed to query process details:  %w", err)
 	}
 	defer rows.Close()
 
@@ -554,13 +554,13 @@ func (db *DB) GetProcessDetailsByConversationForSummary(conversationID string) (
 		var createdAt string
 
 		if err := rows.Scan(&detail.ID, &detail.MessageID, &detail.ConversationID, &detail.EventType, &detail.Message, &detail.Data, &createdAt); err != nil {
-			return nil, fmt.Errorf("扫描过程详情失败: %w", err)
+			return nil, fmt.Errorf("failed to scan process details:  %w", err)
 		}
 		detail.CreatedAt = parseDBTime(createdAt)
 		detailsMap[detail.MessageID] = append(detailsMap[detail.MessageID], detail)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("遍历过程详情失败: %w", err)
+		return nil, fmt.Errorf("failed to iterate process details:  %w", err)
 	}
 	return detailsMap, nil
 }
@@ -780,7 +780,7 @@ func (db *DB) SetConversationRoleName(id, roleName string) error {
 		roleName, time.Now(), id,
 	)
 	if err != nil {
-		return fmt.Errorf("更新对话角色失败: %w", err)
+		return fmt.Errorf("failed to update conversation role:  %w", err)
 	}
 	return nil
 }
@@ -792,7 +792,7 @@ func (db *DB) SetConversationAgentMode(id, agentMode string) error {
 		agentMode, id,
 	)
 	if err != nil {
-		return fmt.Errorf("更新对话模式失败: %w", err)
+		return fmt.Errorf("failed to update conversation mode:  %w", err)
 	}
 	return nil
 }
@@ -805,13 +805,13 @@ func (db *DB) SetConversationAgentProfile(id, profileID string) error {
 	if !strings.EqualFold(current, trimmed) {
 		_, err := db.Exec("UPDATE conversations SET agent_profile = ?, pinned_profile_sha256 = '', pinned_profile_json = '' WHERE id = ?", trimmed, id)
 		if err != nil {
-			return fmt.Errorf("更新对话编排配置失败: %w", err)
+			return fmt.Errorf("failed to update conversation orchestration config:  %w", err)
 		}
 		return nil
 	}
 	_, err := db.Exec("UPDATE conversations SET agent_profile = ? WHERE id = ?", trimmed, id)
 	if err != nil {
-		return fmt.Errorf("更新对话编排配置失败: %w", err)
+		return fmt.Errorf("failed to update conversation orchestration config:  %w", err)
 	}
 	return nil
 }
@@ -830,7 +830,7 @@ func (db *DB) GetConversationAgentProfile(id string) (string, error) {
 func (db *DB) SetConversationModelProfile(id, modelProfile string) error {
 	_, err := db.Exec("UPDATE conversations SET model_profile = ? WHERE id = ?", strings.TrimSpace(modelProfile), id)
 	if err != nil {
-		return fmt.Errorf("更新对话模型分层策略失败: %w", err)
+		return fmt.Errorf("failed to update conversation model tier policy:  %w", err)
 	}
 	return nil
 }
@@ -930,7 +930,7 @@ func (db *DB) CountConversations(search, projectID string, archiveFilter ...stri
 		err = db.QueryRow(`SELECT COUNT(*) FROM conversations`+where, args...).Scan(&count)
 	}
 	if err != nil {
-		return 0, fmt.Errorf("统计对话失败: %w", err)
+		return 0, fmt.Errorf("failed to count conversation:  %w", err)
 	}
 	return count, nil
 }
@@ -960,7 +960,7 @@ func (db *DB) CountConversationsForAccess(search, projectID, userID, scope strin
 		err = db.QueryRow(`SELECT COUNT(*) FROM conversations`+where, args...).Scan(&count)
 	}
 	if err != nil {
-		return 0, fmt.Errorf("统计对话失败: %w", err)
+		return 0, fmt.Errorf("failed to count conversation:  %w", err)
 	}
 	return count, nil
 }
@@ -1017,7 +1017,7 @@ func (db *DB) ListConversations(limit, offset int, search, sortBy, projectID str
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("查询对话列表失败: %w", err)
+		return nil, fmt.Errorf("failed to query conversation list:  %w", err)
 	}
 	defer rows.Close()
 	return scanConversationRows(rows)
@@ -1061,7 +1061,7 @@ func (db *DB) ListConversationsForAccess(limit, offset int, search, sortBy, proj
 			args...)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("查询对话列表失败: %w", err)
+		return nil, fmt.Errorf("failed to query conversation list:  %w", err)
 	}
 	defer rows.Close()
 	return scanConversationRows(rows)
@@ -1078,7 +1078,7 @@ func scanConversationRows(rows *sql.Rows) ([]*Conversation, error) {
 		var roleName sql.NullString
 		var agentMode sql.NullString
 		if err := rows.Scan(&conv.ID, &conv.Title, &pinned, &archived, &archivedAt, &createdAt, &updatedAt, &projectID, &roleName, &agentMode); err != nil {
-			return nil, fmt.Errorf("扫描对话失败: %w", err)
+			return nil, fmt.Errorf("failed to scan conversation:  %w", err)
 		}
 		if projectID.Valid {
 			conv.ProjectID = strings.TrimSpace(projectID.String)
@@ -1118,9 +1118,9 @@ func (db *DB) GetConversationTitle(id string) (string, error) {
 	err := db.QueryRow("SELECT title FROM conversations WHERE id = ?", id).Scan(&title)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return "", fmt.Errorf("对话不存在")
+			return "", fmt.Errorf("conversation does not exist")
 		}
-		return "", fmt.Errorf("查询对话标题失败: %w", err)
+		return "", fmt.Errorf("failed to query conversation title:  %w", err)
 	}
 	return title, nil
 }
@@ -1133,7 +1133,7 @@ func (db *DB) UpdateConversationTitle(id, title string) error {
 		title, id,
 	)
 	if err != nil {
-		return fmt.Errorf("更新对话标题失败: %w", err)
+		return fmt.Errorf("failed to update conversation title:  %w", err)
 	}
 	return nil
 }
@@ -1149,7 +1149,7 @@ func (db *DB) UpdateConversationPinned(id string, pinned bool) error {
 		pinnedValue, time.Now(), id,
 	)
 	if err != nil {
-		return fmt.Errorf("更新对话置顶状态失败: %w", err)
+		return fmt.Errorf("failed to update conversation pin state:  %w", err)
 	}
 	return nil
 }
@@ -1161,7 +1161,7 @@ func (db *DB) UpdateConversationTime(id string) error {
 		time.Now(), id,
 	)
 	if err != nil {
-		return fmt.Errorf("更新对话时间失败: %w", err)
+		return fmt.Errorf("failed to update conversation time:  %w", err)
 	}
 	return nil
 }
@@ -1205,7 +1205,7 @@ func (db *DB) DeleteConversation(id string) error {
 	// 删除对话（外键CASCADE会自动删除其他相关数据）
 	_, err = db.Exec("DELETE FROM conversations WHERE id = ?", id)
 	if err != nil {
-		return fmt.Errorf("删除对话失败: %w", err)
+		return fmt.Errorf("failed to delete conversation:  %w", err)
 	}
 	db.removeConversationScopedDirs(id, projectID)
 
@@ -1337,7 +1337,7 @@ func (db *DB) SaveAgentTrace(conversationID, traceInputJSON, assistantOutput str
 		traceInputJSON, assistantOutput, time.Now(), conversationID,
 	)
 	if err != nil {
-		return fmt.Errorf("保存代理轨迹失败: %w", err)
+		return fmt.Errorf("failed to save agent trajectory:  %w", err)
 	}
 	return nil
 }
@@ -1351,9 +1351,9 @@ func (db *DB) GetAgentTrace(conversationID string) (traceInputJSON, assistantOut
 	).Scan(&input, &output)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return "", "", fmt.Errorf("对话不存在")
+			return "", "", fmt.Errorf("conversation does not exist")
 		}
-		return "", "", fmt.Errorf("获取代理轨迹失败: %w", err)
+		return "", "", fmt.Errorf("failed to get agent trajectory:  %w", err)
 	}
 
 	if input.Valid {
@@ -1374,7 +1374,7 @@ func (db *DB) ConversationHasToolProcessDetails(conversationID string) (bool, er
 		conversationID,
 	).Scan(&n)
 	if err != nil {
-		return false, fmt.Errorf("查询过程详情失败: %w", err)
+		return false, fmt.Errorf("failed to query process details:  %w", err)
 	}
 	return n > 0, nil
 }
@@ -1399,7 +1399,7 @@ func (db *DB) AddMessage(conversationID, role, content string, mcpExecutionIDs [
 		id, conversationID, role, content, "", mcpIDsJSON, nil, now, now,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("添加消息失败: %w", err)
+		return nil, fmt.Errorf("failed to add message: %w", err)
 	}
 
 	// 更新对话时间
@@ -1428,7 +1428,7 @@ func (db *DB) SetMessageTurnStartedAt(messageID string, startedAt time.Time) err
 		return nil
 	}
 	if _, err := db.Exec("UPDATE messages SET turn_started_at = ? WHERE id = ?", startedAt.UTC(), messageID); err != nil {
-		return fmt.Errorf("更新消息逻辑开始时间失败: %w", err)
+		return fmt.Errorf("failed to update message logical start time:  %w", err)
 	}
 	return nil
 }
@@ -1448,7 +1448,7 @@ func (db *DB) UpdateAssistantMessageFinalize(messageID, content string, mcpExecu
 		content, mcpIDsJSON, strings.TrimSpace(reasoningContent), time.Now(), messageID,
 	)
 	if err != nil {
-		return fmt.Errorf("更新助手消息失败: %w", err)
+		return fmt.Errorf("failed to update assistant message:  %w", err)
 	}
 	return nil
 }
@@ -1463,7 +1463,7 @@ func scanConversationMessage(rows *sql.Rows, warn *zap.Logger) (Message, error) 
 	var reasoning, mcpIDsJSON, turnStartedAt, updatedAt sql.NullString
 	var createdAt string
 	if err := rows.Scan(&msg.ID, &msg.ConversationID, &msg.Role, &msg.Content, &reasoning, &mcpIDsJSON, &turnStartedAt, &createdAt, &updatedAt); err != nil {
-		return msg, fmt.Errorf("扫描消息失败: %w", err)
+		return msg, fmt.Errorf("failed to scan message: %w", err)
 	}
 	msg.ReasoningContent = reasoning.String
 	msg.CreatedAt = parseDBTime(createdAt)
@@ -1477,7 +1477,7 @@ func scanConversationMessage(rows *sql.Rows, warn *zap.Logger) (Message, error) 
 	if mcpIDsJSON.String != "" {
 		if err := json.Unmarshal([]byte(mcpIDsJSON.String), &msg.MCPExecutionIDs); err != nil {
 			if warn == nil {
-				return msg, fmt.Errorf("解析MCP执行ID失败: %w", err)
+				return msg, fmt.Errorf("failed to parse MCP execute ID: %w", err)
 			}
 			warn.Warn("解析MCP执行ID失败", zap.Error(err))
 		}
@@ -1489,7 +1489,7 @@ func scanConversationMessage(rows *sql.Rows, warn *zap.Logger) (Message, error) 
 func (db *DB) GetMessages(conversationID string) ([]Message, error) {
 	rows, err := db.Query(conversationMessagesSQL, conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("查询消息失败: %w", err)
+		return nil, fmt.Errorf("failed to query message: %w", err)
 	}
 	defer rows.Close()
 	var messages []Message
@@ -1510,7 +1510,7 @@ func (db *DB) GetMessagesLite(conversationID string) ([]Message, error) {
 		conversationID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询消息失败: %w", err)
+		return nil, fmt.Errorf("failed to query message: %w", err)
 	}
 	defer rows.Close()
 
@@ -1523,7 +1523,7 @@ func (db *DB) GetMessagesLite(conversationID string) ([]Message, error) {
 		var updatedAt sql.NullString
 
 		if err := rows.Scan(&msg.ID, &msg.ConversationID, &msg.Role, &msg.Content, &mcpIDsJSON, &turnStartedAt, &createdAt, &updatedAt); err != nil {
-			return nil, fmt.Errorf("扫描消息失败: %w", err)
+			return nil, fmt.Errorf("failed to scan message: %w", err)
 		}
 
 		var err error
@@ -1797,10 +1797,10 @@ func (db *DB) UpdateProcessDetailContent(id, message string, data interface{}) e
 		message, dataJSON, strings.TrimSpace(id),
 	)
 	if err != nil {
-		return fmt.Errorf("更新过程详情失败: %w", err)
+		return fmt.Errorf("failed to update process details:  %w", err)
 	}
 	if affected, affectedErr := result.RowsAffected(); affectedErr == nil && affected == 0 {
-		return fmt.Errorf("过程详情不存在: %s", id)
+		return fmt.Errorf("process details do not exist : %s", id)
 	}
 	return nil
 }
@@ -1809,7 +1809,7 @@ func (db *DB) UpdateProcessDetailContent(id, message string, data interface{}) e
 func (db *DB) DeleteProcessDetail(id string) error {
 	_, err := db.Exec("DELETE FROM process_details WHERE id = ?", strings.TrimSpace(id))
 	if err != nil {
-		return fmt.Errorf("删除过程详情失败: %w", err)
+		return fmt.Errorf("failed to delete process details:  %w", err)
 	}
 	return nil
 }
@@ -1821,7 +1821,7 @@ func (db *DB) GetProcessDetails(messageID string) ([]ProcessDetail, error) {
 		messageID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询过程详情失败: %w", err)
+		return nil, fmt.Errorf("failed to query process details:  %w", err)
 	}
 	defer rows.Close()
 
@@ -1831,7 +1831,7 @@ func (db *DB) GetProcessDetails(messageID string) ([]ProcessDetail, error) {
 		var createdAt string
 
 		if err := rows.Scan(&detail.ID, &detail.MessageID, &detail.ConversationID, &detail.EventType, &detail.Message, &detail.Data, &createdAt); err != nil {
-			return nil, fmt.Errorf("扫描过程详情失败: %w", err)
+			return nil, fmt.Errorf("failed to scan process details:  %w", err)
 		}
 
 		// 尝试多种时间格式解析
@@ -1859,7 +1859,7 @@ func (db *DB) GetProcessDetailByID(id string) (*ProcessDetail, error) {
 		id,
 	).Scan(&detail.ID, &detail.MessageID, &detail.ConversationID, &detail.EventType, &detail.Message, &detail.Data, &createdAt)
 	if err != nil {
-		return nil, fmt.Errorf("查询过程详情失败: %w", err)
+		return nil, fmt.Errorf("failed to query process details:  %w", err)
 	}
 
 	var parseErr error
@@ -1903,7 +1903,7 @@ func (db *DB) GetProcessDetailsSummary(messageID string) (*ProcessDetailsSummary
 		"SELECT COUNT(*) FROM process_details WHERE message_id = ?",
 		messageID,
 	).Scan(&total); err != nil {
-		return nil, fmt.Errorf("统计过程详情失败: %w", err)
+		return nil, fmt.Errorf("failed to count process details:  %w", err)
 	}
 
 	summary := &ProcessDetailsSummary{Total: total}
@@ -1913,7 +1913,7 @@ func (db *DB) GetProcessDetailsSummary(messageID string) (*ProcessDetailsSummary
 		"SELECT COALESCE(turn_started_at, created_at), updated_at, content FROM messages WHERE id = ?",
 		messageID,
 	).Scan(&messageCreatedAt, &messageUpdatedAt, &messageContent); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("查询过程详情耗时失败: %w", err)
+		return nil, fmt.Errorf("failed to query process detail timing: %w", err)
 	}
 	if messageCreatedAt.Valid {
 		if startedAt := parseDBTime(messageCreatedAt.String); !startedAt.IsZero() {
@@ -1928,7 +1928,7 @@ WHERE message_id = ? AND event_type IN ('cancelled', 'timeout', 'error')
 ORDER BY created_at DESC, rowid DESC
 LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 	if terminalErr != nil && !errors.Is(terminalErr, sql.ErrNoRows) {
-		return nil, fmt.Errorf("查询过程详情终态失败: %w", terminalErr)
+		return nil, fmt.Errorf("failed to query the process detail terminal state: %w", terminalErr)
 	}
 	if terminalEvent != "" {
 		switch terminalEvent {
@@ -1963,7 +1963,7 @@ LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 		"SELECT COUNT(*) FROM process_details WHERE message_id = ? AND event_type = 'tool_call'",
 		messageID,
 	).Scan(&summary.ToolCount); err != nil {
-		return nil, fmt.Errorf("统计工具调用详情失败: %w", err)
+		return nil, fmt.Errorf("failed to count tool call details:  %w", err)
 	}
 
 	pendingToolStatus := "result_missing"
@@ -1976,7 +1976,7 @@ LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 		messageID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询工具执行摘要失败: %w", err)
+		return nil, fmt.Errorf("failed to query tool execution summary:  %w", err)
 	}
 	seenExecIDs := make(map[string]bool)
 	// A provider may reuse a fallback toolCallId across streaming rounds. Keep a
@@ -1993,7 +1993,7 @@ LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 		var dataJSON string
 		if err := execRows.Scan(&detailID, &eventType, &dataJSON); err != nil {
 			execRows.Close()
-			return nil, fmt.Errorf("扫描工具执行摘要失败: %w", err)
+			return nil, fmt.Errorf("failed to scan tool execution summary:  %w", err)
 		}
 		if dataJSON == "" {
 			continue
@@ -2066,7 +2066,7 @@ LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 	}
 	if err := execRows.Err(); err != nil {
 		execRows.Close()
-		return nil, fmt.Errorf("遍历工具执行摘要失败: %w", err)
+		return nil, fmt.Errorf("failed to iterate tool execution summary:  %w", err)
 	}
 	execRows.Close()
 	db.applyPersistedToolExecutionStatuses(summary.ToolExecutions)
@@ -2076,7 +2076,7 @@ LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 		messageID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询迭代详情失败: %w", err)
+		return nil, fmt.Errorf("failed to query iteration details:  %w", err)
 	}
 	defer rows.Close()
 
@@ -2085,7 +2085,7 @@ LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 	for rows.Next() {
 		var dataJSON string
 		if err := rows.Scan(&dataJSON); err != nil {
-			return nil, fmt.Errorf("扫描迭代详情失败: %w", err)
+			return nil, fmt.Errorf("failed to scan iteration details:  %w", err)
 		}
 		iterCount++
 		if dataJSON == "" {
@@ -2208,7 +2208,7 @@ func (db *DB) GetProcessDetailsPage(messageID string, limit, offset int) ([]Proc
 		"SELECT COUNT(*) FROM process_details WHERE message_id = ?",
 		messageID,
 	).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("统计过程详情失败: %w", err)
+		return nil, 0, fmt.Errorf("failed to count process details:  %w", err)
 	}
 	if total == 0 || offset >= total {
 		return nil, total, nil
@@ -2219,7 +2219,7 @@ func (db *DB) GetProcessDetailsPage(messageID string, limit, offset int) ([]Proc
 		messageID, limit, offset,
 	)
 	if err != nil {
-		return nil, 0, fmt.Errorf("查询过程详情失败: %w", err)
+		return nil, 0, fmt.Errorf("failed to query process details:  %w", err)
 	}
 	defer rows.Close()
 
@@ -2229,7 +2229,7 @@ func (db *DB) GetProcessDetailsPage(messageID string, limit, offset int) ([]Proc
 		var createdAt string
 
 		if err := rows.Scan(&detail.ID, &detail.MessageID, &detail.ConversationID, &detail.EventType, &detail.Message, &detail.Data, &createdAt); err != nil {
-			return nil, 0, fmt.Errorf("扫描过程详情失败: %w", err)
+			return nil, 0, fmt.Errorf("failed to scan process details:  %w", err)
 		}
 
 		var parseErr error
@@ -2261,9 +2261,9 @@ func (db *DB) GetProcessDetailOffset(messageID, detailID string) (int, error) {
 		messageID, detailID,
 	).Scan(&createdAt, &rowID); err != nil {
 		if err == sql.ErrNoRows {
-			return 0, fmt.Errorf("过程详情不存在")
+			return 0, fmt.Errorf("process details do not exist")
 		}
-		return 0, fmt.Errorf("查询过程详情锚点失败: %w", err)
+		return 0, fmt.Errorf("failed to query process detail anchor:  %w", err)
 	}
 	var offset int
 	if err := db.QueryRow(
@@ -2284,7 +2284,7 @@ func (db *DB) GetProcessDetailsByConversation(conversationID string) (map[string
 		conversationID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询过程详情失败: %w", err)
+		return nil, fmt.Errorf("failed to query process details:  %w", err)
 	}
 	defer rows.Close()
 
@@ -2294,7 +2294,7 @@ func (db *DB) GetProcessDetailsByConversation(conversationID string) (map[string
 		var createdAt string
 
 		if err := rows.Scan(&detail.ID, &detail.MessageID, &detail.ConversationID, &detail.EventType, &detail.Message, &detail.Data, &createdAt); err != nil {
-			return nil, fmt.Errorf("扫描过程详情失败: %w", err)
+			return nil, fmt.Errorf("failed to scan process details:  %w", err)
 		}
 
 		// 尝试多种时间格式解析

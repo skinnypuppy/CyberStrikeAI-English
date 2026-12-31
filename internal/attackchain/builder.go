@@ -86,7 +86,7 @@ func (b *Builder) BuildChainFromConversation(ctx context.Context, conversationID
 	// 0. 首先检查是否有实际的工具执行记录
 	messages, err := b.db.GetMessages(conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("获取对话消息失败: %w", err)
+		return nil, fmt.Errorf("failed to get conversation message: %w", err)
 	}
 
 	// 摘要来自当前会话最新保存的完整轨迹，独立于图的缓存和当前轮次裁剪。
@@ -264,7 +264,7 @@ func (b *Builder) BuildChainFromConversation(ctx context.Context, conversationID
 	// 6. 调用AI生成攻击链（一次性，不做任何处理）
 	chainJSON, err := b.callAIForChainGeneration(ctx, prompt)
 	if err != nil {
-		return nil, fmt.Errorf("AI生成失败: %w", err)
+		return nil, fmt.Errorf("failed to AI generate: %w", err)
 	}
 
 	// 7. 解析JSON并生成节点/边ID（前端需要有效的ID）
@@ -845,7 +845,7 @@ func (b *Builder) saveChain(conversationID string, nodes []Node, edges []Edge) e
 func (b *Builder) LoadCachedChainIfPresent(conversationID string) (*Chain, error) {
 	nodes, err := b.db.LoadAttackChainNodes(conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("加载攻击链节点失败: %w", err)
+		return nil, fmt.Errorf("failed to load attack chain nodes:  %w", err)
 	}
 	if len(nodes) == 0 {
 		return nil, nil
@@ -857,12 +857,12 @@ func (b *Builder) LoadCachedChainIfPresent(conversationID string) (*Chain, error
 func (b *Builder) LoadChainFromDatabase(conversationID string) (*Chain, error) {
 	nodes, err := b.db.LoadAttackChainNodes(conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("加载攻击链节点失败: %w", err)
+		return nil, fmt.Errorf("failed to load attack chain nodes:  %w", err)
 	}
 
 	edges, err := b.db.LoadAttackChainEdges(conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("加载攻击链边失败: %w", err)
+		return nil, fmt.Errorf("failed to load attack chain edges:  %w", err)
 	}
 	// 数据库的空结果为 nil；API 保持数组，单节点无边的图也可正常展示摘要。
 	if nodes == nil {
@@ -882,7 +882,7 @@ func (b *Builder) LoadChainFromDatabase(conversationID string) (*Chain, error) {
 // callAIForChainGeneration 调用AI生成攻击链
 func (b *Builder) callAIForChainGeneration(ctx context.Context, prompt string) (string, error) {
 	if b.openAIConfig == nil {
-		return "", fmt.Errorf("OpenAI配置未初始化")
+		return "", fmt.Errorf("is not initialized")
 	}
 	content, err := multiagent.CompleteTextWithRuntime(ctx, b.agentRuntime, *b.openAIConfig, multiagent.SingleShot{
 		SystemPrompt: "You are a professional security testing analyst skilled at building attack chain graphs. Return the attack chain data strictly in JSON format.",
@@ -895,7 +895,7 @@ func (b *Builder) callAIForChainGeneration(ctx context.Context, prompt string) (
 		if strings.Contains(lower, "context") || strings.Contains(lower, "length") || strings.Contains(lower, "too long") {
 			return "", fmt.Errorf("context length exceeded")
 		}
-		return "", fmt.Errorf("请求失败: %w", err)
+		return "", fmt.Errorf("failed to request: %w", err)
 	}
 
 	// 尝试提取JSON（可能包含markdown代码块）
@@ -929,7 +929,7 @@ type ChainJSON struct {
 func (b *Builder) parseChainJSON(chainJSON string, evidence *toolEvidence) (*Chain, error) {
 	var chainData ChainJSON
 	if err := json.Unmarshal([]byte(chainJSON), &chainData); err != nil {
-		return nil, fmt.Errorf("解析JSON失败: %w", err)
+		return nil, fmt.Errorf("failed to parse JSON:  %w", err)
 	}
 
 	// 创建节点ID映射（AI返回的ID -> 新的UUID）

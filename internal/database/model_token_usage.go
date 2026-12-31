@@ -171,7 +171,7 @@ func (db *DB) UpsertModelTokenUsage(usage ModelTokenUsage) error {
 	}
 	var projectID sql.NullString
 	if err := db.QueryRow(`SELECT project_id FROM conversations WHERE id = ?`, usage.ConversationID).Scan(&projectID); err != nil && err != sql.ErrNoRows {
-		return fmt.Errorf("查询对话项目失败: %w", err)
+		return fmt.Errorf("failed to query conversation project:  %w", err)
 	}
 	projectValue := interface{}(nil)
 	if projectID.Valid && strings.TrimSpace(projectID.String) != "" {
@@ -207,7 +207,7 @@ ON CONFLICT(process_detail_id) DO UPDATE SET
 		createdAt, now,
 	)
 	if err != nil {
-		return fmt.Errorf("写入模型Token用量失败: %w", err)
+		return fmt.Errorf("failed to write model Token usage: %w", err)
 	}
 	return nil
 }
@@ -224,7 +224,7 @@ LEFT JOIN model_token_usage mtu ON mtu.process_detail_id = pd.id
 WHERE pd.event_type IN (?, ?)
 	AND (mtu.id IS NULL OR mtu.created_at != pd.created_at)`, modelTokenUsageEventType, "eino_usage_summary")
 	if err != nil {
-		return fmt.Errorf("查询历史模型Token用量失败: %w", err)
+		return fmt.Errorf("failed to query historical model token usage: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {

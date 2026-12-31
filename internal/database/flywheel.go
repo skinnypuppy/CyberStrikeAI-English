@@ -244,18 +244,18 @@ func normalizeJSONOrDefault(raw, fallback string) string {
 // UpsertFlywheelCandidate inserts a new candidate or refreshes an existing draft sharing the same dedupe_hash.
 func (db *DB) UpsertFlywheelCandidate(c *FlywheelCandidate) (*FlywheelCandidate, error) {
 	if db == nil || c == nil {
-		return nil, fmt.Errorf("candidate 不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	title := strings.TrimSpace(c.Title)
 	content := strings.TrimSpace(c.SanitizedContent)
 	if title == "" || content == "" {
-		return nil, fmt.Errorf("候选标题与脱敏正文不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	targetKind := strings.TrimSpace(c.TargetKind)
 	switch targetKind {
 	case FlywheelTargetKnowledge, FlywheelTargetSkill, FlywheelTargetLessonUpgrade:
 	default:
-		return nil, fmt.Errorf("不支持的 target_kind: %s", targetKind)
+		return nil, fmt.Errorf("unsupported  target_kind: %s", targetKind)
 	}
 	polarity := strings.TrimSpace(c.VerdictPolarity)
 	if polarity != "positive" && polarity != "negative" && polarity != "caution" {
@@ -515,7 +515,7 @@ func (db *DB) MarkFlywheelCandidateRejected(candidateID, reviewerUserID, note st
 
 func (db *DB) CreateFlywheelRevision(rev *FlywheelRevision) (*FlywheelRevision, error) {
 	if db == nil || rev == nil {
-		return nil, fmt.Errorf("revision 不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	if strings.TrimSpace(rev.ID) == "" {
 		rev.ID = uuid.NewString()
@@ -1047,7 +1047,7 @@ func (db *DB) ListFlywheelDatasets(limit int) ([]FlywheelDataset, error) {
 
 func (db *DB) CreateFlywheelEvalCase(c *FlywheelEvalCase) (*FlywheelEvalCase, error) {
 	if c == nil || strings.TrimSpace(c.Title) == "" || strings.TrimSpace(c.PromptText) == "" {
-		return nil, fmt.Errorf("评测用例标题与提示文本不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	if c.ExpectedVerdict != "confirmed" && c.ExpectedVerdict != "false_positive" {
 		return nil, fmt.Errorf("expected_verdict 必须是 confirmed 或 false_positive")
@@ -1146,7 +1146,7 @@ func (db *DB) DeleteFlywheelEvalCase(id string) error {
 
 func (db *DB) CreateFlywheelEvalRun(r *FlywheelEvalRun) (*FlywheelEvalRun, error) {
 	if r == nil {
-		return nil, fmt.Errorf("eval run 不能为空")
+		return nil, fmt.Errorf("is empty")
 	}
 	if strings.TrimSpace(r.ID) == "" {
 		r.ID = uuid.NewString()

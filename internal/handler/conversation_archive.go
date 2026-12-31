@@ -34,7 +34,7 @@ func (h *ConversationHandler) SetLedgerSummarizer(s ConversationLedgerSummarizer
 // honoring channel selection, configured failover channels, and transient retries.
 func (h *AgentHandler) SummarizeConversationLedger(ctx context.Context, conversationID, aiChannelID, systemPrompt, userPrompt string) (*project.ConversationLedgerDraft, error) {
 	if h == nil || h.config == nil {
-		return nil, fmt.Errorf("服务器模型配置尚未就绪")
+		return nil, fmt.Errorf("is not ready")
 	}
 	cfgSnapshot, _, err := h.configForAIChannel(strings.TrimSpace(aiChannelID))
 	if err != nil {
@@ -88,7 +88,7 @@ func (h *AgentHandler) SummarizeConversationLedger(ctx context.Context, conversa
 // GenerateFlywheelText runs a bounded single-shot completion via Pi Runtime for Data Flywheel distillation and offline evaluation.
 func (h *AgentHandler) GenerateFlywheelText(ctx context.Context, aiChannelID, systemPrompt, userPrompt string) (string, error) {
 	if h == nil || h.config == nil {
-		return "", fmt.Errorf("服务器模型配置尚未就绪")
+		return "", fmt.Errorf("is not ready")
 	}
 	var baseCfg *config.Config
 	if h.deepAssessmentRuntime != nil && h.deepAssessmentRuntime.snapshot != nil {
@@ -100,7 +100,7 @@ func (h *AgentHandler) GenerateFlywheelText(ctx context.Context, aiChannelID, sy
 	if baseCfg != nil {
 		oa, resolvedID, ok := baseCfg.ResolveAIChannel(strings.TrimSpace(aiChannelID))
 		if !ok {
-			return "", fmt.Errorf("AI 通道不存在: %s", resolvedID)
+			return "", fmt.Errorf("does not exist: %s", resolvedID)
 		}
 		cp := *baseCfg
 		cp.OpenAI = oa

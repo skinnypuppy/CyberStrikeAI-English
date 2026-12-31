@@ -109,7 +109,7 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 		case "guidance":
 			note := strings.TrimSpace(message)
 			if note == "" || utf8.RuneCountInString(note) > 8000 {
-				return fmt.Errorf("意图补充内容为空或过长")
+				return fmt.Errorf("too long")
 			}
 			st.Guidance = append(st.Guidance, note)
 		case "unblock":

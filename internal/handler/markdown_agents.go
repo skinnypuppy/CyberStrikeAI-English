@@ -38,11 +38,11 @@ func (h *MarkdownAgentsHandler) SetAudit(s *audit.Service) {
 func (h *MarkdownAgentsHandler) safeJoin(filename string) (string, error) {
 	filename = strings.TrimSpace(filename)
 	if filename == "" || !markdownAgentFilenameRe.MatchString(filename) {
-		return "", fmt.Errorf("非法文件名")
+		return "", fmt.Errorf("illegal file name")
 	}
 	clean := filepath.Clean(filename)
 	if clean != filename || strings.Contains(clean, "..") {
-		return "", fmt.Errorf("非法文件名")
+		return "", fmt.Errorf("illegal file name")
 	}
 	return filepath.Join(h.dir, clean), nil
 }

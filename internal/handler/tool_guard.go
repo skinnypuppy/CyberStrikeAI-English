@@ -68,7 +68,7 @@ func (h *ConfigHandler) UpdateToolGuard(c *gin.Context) {
 		Rules   *[]toolguard.Rule `json:"rules"`
 	}
 	if err := decodeToolGuardRequest(c, &req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的调用拦截配置: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid invocation interception config :" + err.Error()})
 		return
 	}
 	if req.Enabled == nil || req.Rules == nil {
@@ -98,7 +98,7 @@ func (h *ConfigHandler) UpdateToolGuard(c *gin.Context) {
 	// Commit the file first; a validation/write failure must leave the current
 	// effective policy and in-memory config intact.
 	if err := h.saveToolGuardConfig(cfg); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存调用拦截配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save call intercept configuration: " + err.Error()})
 		return
 	}
 	if err := h.toolGuard.Update(cfg); err != nil {

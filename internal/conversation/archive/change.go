@@ -27,7 +27,7 @@ func IDs(raw []string, archived, summarize bool) ([]string, error) {
 			continue
 		}
 		if len(ids) == limit {
-			return nil, fmt.Errorf("单次批量操作最多支持 %d 条对话", limit)
+			return nil, fmt.Errorf("a single batch operation supports at most %d conversations", limit)
 		}
 		seen[id] = true
 		ids = append(ids, id)

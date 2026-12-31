@@ -109,7 +109,7 @@ func (h *WorkflowHandler) ResumeRun(c *gin.Context) {
 	}
 	var req workflowResumeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	run, err := h.db.GetWorkflowRun(runID)

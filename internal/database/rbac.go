@@ -596,7 +596,7 @@ func (db *DB) ListAssignableRBACResources(resourceType, search string, limit int
 func (db *DB) ListAssignableRBACResourcesPage(resourceType, search string, limit, offset int) ([]RBACResourceOption, error) {
 	resourceType = strings.TrimSpace(resourceType)
 	if _, ok := rbacAssignableResourceTables[resourceType]; !ok {
-		return nil, fmt.Errorf("不支持的资源类型: %s", resourceType)
+		return nil, fmt.Errorf("unsupported resource type : %s", resourceType)
 	}
 	if limit <= 0 || limit > 100 {
 		limit = 50
@@ -674,7 +674,7 @@ func (db *DB) ListAssignableRBACResourcesPage(resourceType, search string, limit
 func (db *DB) CountAssignableRBACResources(resourceType, search string) (int, error) {
 	resourceType = strings.TrimSpace(resourceType)
 	if _, ok := rbacAssignableResourceTables[resourceType]; !ok {
-		return 0, fmt.Errorf("不支持的资源类型: %s", resourceType)
+		return 0, fmt.Errorf("unsupported resource type : %s", resourceType)
 	}
 	pattern := "%" + strings.ToLower(strings.NewReplacer(
 		`\`, `\\`, `%`, `\%`, `_`, `\_`,
@@ -752,7 +752,7 @@ func shortRBACResourceID(id string) string {
 func (db *DB) lookupRBACResourceOptionsByIDs(resourceType string, ids []string) (map[string]RBACResourceOption, error) {
 	resourceType = strings.TrimSpace(resourceType)
 	if _, ok := rbacAssignableResourceTables[resourceType]; !ok {
-		return nil, fmt.Errorf("不支持的资源类型: %s", resourceType)
+		return nil, fmt.Errorf("unsupported resource type : %s", resourceType)
 	}
 	unique := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))
@@ -860,7 +860,7 @@ func (db *DB) AssignResourcesToUser(userID, resourceType string, resourceIDs []s
 	}
 	table, ok := rbacAssignableResourceTables[resourceType]
 	if !ok {
-		return 0, fmt.Errorf("不支持的资源类型: %s", resourceType)
+		return 0, fmt.Errorf("unsupported resource type : %s", resourceType)
 	}
 
 	uniqueIDs := make([]string, 0, len(resourceIDs))
@@ -899,7 +899,7 @@ func (db *DB) AssignResourcesToUser(userID, resourceType string, resourceIDs []s
 			return 0, err
 		}
 		if exists == 0 {
-			return 0, fmt.Errorf("资源不存在: %s/%s", resourceType, resourceID)
+			return 0, fmt.Errorf("resource does not exist : %s/%s", resourceType, resourceID)
 		}
 	}
 
@@ -980,7 +980,7 @@ func (db *DB) AssignResourcesToUserAuto(userID string, resourceIDs []string) (in
 			}
 		}
 		if detected[resourceID] == "" {
-			return 0, nil, fmt.Errorf("资源不存在: %s", resourceID)
+			return 0, nil, fmt.Errorf("does not exist: %s", resourceID)
 		}
 	}
 

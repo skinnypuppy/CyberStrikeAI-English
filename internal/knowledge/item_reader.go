@@ -89,7 +89,7 @@ func (m *Manager) ReadItemWindow(ctx context.Context, id string, offsetRunes, ma
 		return nil, ErrKnowledgeItemNotFound
 	}
 	if err != nil {
-		return nil, fmt.Errorf("读取知识项失败: %w", err)
+		return nil, fmt.Errorf("failed to read the knowledge item: %w", err)
 	}
 	out.UpdatedAt = formatTime(parseKnowledgeTime(rawUpdated))
 	out.OffsetRunes = min(offsetRunes, out.TotalRunes)
@@ -169,7 +169,7 @@ func (m *Manager) QueryCatalog(ctx context.Context, q CatalogQuery) (*CatalogPag
 
 	rows, err := m.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("查询知识目录失败: %w", err)
+		return nil, fmt.Errorf("failed to query the knowledge catalog: %w", err)
 	}
 	defer rows.Close()
 
@@ -179,17 +179,17 @@ func (m *Manager) QueryCatalog(ctx context.Context, q CatalogQuery) (*CatalogPag
 		var item CatalogItem
 		var rawUpdated string
 		if err := rows.Scan(&item.ID, &item.Category, &item.Title, &rawUpdated, &item.TotalRunes, &total); err != nil {
-			return nil, fmt.Errorf("读取知识目录项失败: %w", err)
+			return nil, fmt.Errorf("failed to read the knowledge catalog entry: %w", err)
 		}
 		item.UpdatedAt = formatTime(parseKnowledgeTime(rawUpdated))
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("读取知识目录失败: %w", err)
+		return nil, fmt.Errorf("failed to read the knowledge catalog: %w", err)
 	}
 	if len(items) == 0 && offset > 0 {
 		if err := m.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM knowledge_base_items"+whereSQL, whereArgs...).Scan(&total); err != nil {
-			return nil, fmt.Errorf("统计知识目录总数失败: %w", err)
+			return nil, fmt.Errorf("failed to count the knowledge catalog: %w", err)
 		}
 	}
 	return &CatalogPage{Items: items, Total: total}, nil

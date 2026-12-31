@@ -229,7 +229,7 @@ func collectTierBuckets(cfg *config.Config) map[string][]rankedChannel {
 // ResolveCandidates computes the ordered primary + cross-tier sticky failover candidates.
 func ResolveCandidates(cfg *config.Config, opts ResolveOptions) ([]Candidate, error) {
 	if cfg == nil {
-		return nil, fmt.Errorf("配置不可用")
+		return nil, fmt.Errorf("configuration unavailable")
 	}
 	profile := config.NormalizeModelProfile(opts.Profile)
 	if profile == "" {
@@ -371,7 +371,7 @@ func ResolveCandidates(cfg *config.Config, opts ResolveOptions) ([]Candidate, er
 		appendCandidate("default", "default", "", cfg.OpenAI)
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("模型渠道不可用")
+		return nil, fmt.Errorf("model channel unavailable")
 	}
 	return out, nil
 }

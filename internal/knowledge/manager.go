@@ -50,12 +50,12 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 	m.filesMu.Lock()
 	defer m.filesMu.Unlock()
 	if m.basePath == "" {
-		return nil, fmt.Errorf("知识库路径未配置")
+		return nil, fmt.Errorf("knowledge base path not configured")
 	}
 
 	// 确保目录存在
 	if err := os.MkdirAll(m.basePath, 0755); err != nil {
-		return nil, fmt.Errorf("创建知识库目录失败: %w", err)
+		return nil, fmt.Errorf("failed to create the knowledge base directory: %w", err)
 	}
 
 	var itemsToIndex []string
@@ -69,7 +69,7 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 		}
 		started, beginErr := m.db.Begin()
 		if beginErr != nil {
-			return nil, fmt.Errorf("开启知识库扫描事务失败: %w", beginErr)
+			return nil, fmt.Errorf("failed to start the knowledge base scan transaction: %w", beginErr)
 		}
 		tx = started
 		pendingWrites = 0
@@ -84,7 +84,7 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 		tx = nil
 		pendingWrites = 0
 		if commitErr != nil {
-			return fmt.Errorf("提交知识库扫描事务失败: %w", commitErr)
+			return fmt.Errorf("failed to commit the knowledge base scan transaction: %w", commitErr)
 		}
 		return nil
 	}
@@ -155,7 +155,7 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 				id, category, title, path, contentStr, now, now,
 			)
 			if err != nil {
-				return fmt.Errorf("插入知识项失败: %w", err)
+				return fmt.Errorf("failed to insert the knowledge item: %w", err)
 			}
 			itemsToIndex = append(itemsToIndex, id)
 			if len(itemsToIndex) <= 20 {
@@ -181,7 +181,7 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 					category, title, contentStr, time.Now(), existingID,
 				)
 				if err != nil {
-					return fmt.Errorf("更新知识项失败: %w", err)
+					return fmt.Errorf("failed to update the knowledge item: %w", err)
 				}
 				if sameContent == 0 {
 					// 内容已更新的项需要重新索引
@@ -200,7 +200,7 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 				}
 			}
 		} else {
-			return fmt.Errorf("查询知识项失败: %w", err)
+			return fmt.Errorf("failed to query knowledge items: %w", err)
 		}
 
 		return nil
@@ -223,7 +223,7 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 func (m *Manager) GetCategories() ([]string, error) {
 	rows, err := m.db.Query("SELECT DISTINCT category FROM knowledge_base_items ORDER BY category")
 	if err != nil {
-		return nil, fmt.Errorf("查询分类失败: %w", err)
+		return nil, fmt.Errorf("failed to query category:  %w", err)
 	}
 	defer rows.Close()
 
@@ -231,7 +231,7 @@ func (m *Manager) GetCategories() ([]string, error) {
 	for rows.Next() {
 		var category string
 		if err := rows.Scan(&category); err != nil {
-			return nil, fmt.Errorf("扫描分类失败: %w", err)
+			return nil, fmt.Errorf("failed to scan category:  %w", err)
 		}
 		categories = append(categories, category)
 	}
@@ -244,7 +244,7 @@ func (m *Manager) GetStats() (int, int, error) {
 	// 获取分类总数
 	categories, err := m.GetCategories()
 	if err != nil {
-		return 0, 0, fmt.Errorf("获取分类失败: %w", err)
+		return 0, 0, fmt.Errorf("failed to get category:  %w", err)
 	}
 	totalCategories := len(categories)
 
@@ -252,7 +252,7 @@ func (m *Manager) GetStats() (int, int, error) {
 	var totalItems int
 	err = m.db.QueryRow("SELECT COUNT(*) FROM knowledge_base_items").Scan(&totalItems)
 	if err != nil {
-		return totalCategories, 0, fmt.Errorf("获取知识项总数失败: %w", err)
+		return totalCategories, 0, fmt.Errorf("failed to get the knowledge item count: %w", err)
 	}
 
 	return totalCategories, totalItems, nil
@@ -270,7 +270,7 @@ func (m *Manager) GetCategoriesWithItems(limit, offset int) ([]*CategoryWithItem
 		ORDER BY category
 	`)
 	if err != nil {
-		return nil, 0, fmt.Errorf("查询分类失败: %w", err)
+		return nil, 0, fmt.Errorf("failed to query category:  %w", err)
 	}
 	defer rows.Close()
 
@@ -283,7 +283,7 @@ func (m *Manager) GetCategoriesWithItems(limit, offset int) ([]*CategoryWithItem
 	for rows.Next() {
 		var info categoryInfo
 		if err := rows.Scan(&info.name, &info.itemCount); err != nil {
-			return nil, 0, fmt.Errorf("扫描分类失败: %w", err)
+			return nil, 0, fmt.Errorf("failed to scan category:  %w", err)
 		}
 		allCategories = append(allCategories, info)
 	}
@@ -313,7 +313,7 @@ func (m *Manager) GetCategoriesWithItems(limit, offset int) ([]*CategoryWithItem
 		// 获取该分类下的所有知识项
 		items, _, err := m.GetItemsSummary(catInfo.name, 0, 0)
 		if err != nil {
-			return nil, 0, fmt.Errorf("获取分类 %s 的知识项失败: %w", catInfo.name, err)
+			return nil, 0, fmt.Errorf("failed to get knowledge items for category %s: %w", catInfo.name, err)
 		}
 
 		result = append(result, &CategoryWithItems{
@@ -368,7 +368,7 @@ func (m *Manager) GetItemsWithOptions(category string, limit, offset int, includ
 
 	rows, err = m.db.Query(query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("查询知识项失败: %w", err)
+		return nil, fmt.Errorf("failed to query knowledge items: %w", err)
 	}
 	defer rows.Close()
 
@@ -379,11 +379,11 @@ func (m *Manager) GetItemsWithOptions(category string, limit, offset int, includ
 
 		if includeContent {
 			if err := rows.Scan(&item.ID, &item.Category, &item.Title, &item.FilePath, &item.Content, &createdAt, &updatedAt); err != nil {
-				return nil, fmt.Errorf("扫描知识项失败: %w", err)
+				return nil, fmt.Errorf("failed to scan knowledge items: %w", err)
 			}
 		} else {
 			if err := rows.Scan(&item.ID, &item.Category, &item.Title, &item.FilePath, &createdAt, &updatedAt); err != nil {
-				return nil, fmt.Errorf("扫描知识项失败: %w", err)
+				return nil, fmt.Errorf("failed to scan knowledge items: %w", err)
 			}
 			// 不包含内容时，Content为空字符串
 			item.Content = ""
@@ -400,7 +400,7 @@ func (m *Manager) GetItemsWithOptions(category string, limit, offset int, includ
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("读取知识项失败: %w", err)
+		return nil, fmt.Errorf("failed to read the knowledge item: %w", err)
 	}
 
 	return items, nil
@@ -418,7 +418,7 @@ func (m *Manager) GetItemsCount(category string) (int, error) {
 	}
 
 	if err != nil {
-		return 0, fmt.Errorf("查询知识项总数失败: %w", err)
+		return 0, fmt.Errorf("failed to count knowledge items: %w", err)
 	}
 
 	return count, nil
@@ -459,7 +459,7 @@ func (m *Manager) SearchItemsByKeyword(keyword string, category string) ([]*Know
 // SearchItemsSummary 按关键字搜索知识项摘要（支持数据库层分页与总数统计）。
 func (m *Manager) SearchItemsSummary(keyword, category string, limit, offset int) ([]*KnowledgeItemSummary, int, error) {
 	if keyword == "" {
-		return nil, 0, fmt.Errorf("搜索关键字不能为空")
+		return nil, 0, fmt.Errorf("is empty")
 	}
 
 	searchPattern := "%" + escapeSQLiteLike(keyword) + "%"
@@ -493,7 +493,7 @@ func (m *Manager) SearchItemsSummary(keyword, category string, limit, offset int
 
 	rows, err := m.db.Query(query, args...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("搜索知识项失败: %w", err)
+		return nil, 0, fmt.Errorf("failed to search knowledge items: %w", err)
 	}
 	defer rows.Close()
 
@@ -505,11 +505,11 @@ func (m *Manager) SearchItemsSummary(keyword, category string, limit, offset int
 
 		if limit > 0 {
 			if err := rows.Scan(&item.ID, &item.Category, &item.Title, &item.FilePath, &createdAt, &updatedAt, &total); err != nil {
-				return nil, 0, fmt.Errorf("扫描知识项失败: %w", err)
+				return nil, 0, fmt.Errorf("failed to scan knowledge items: %w", err)
 			}
 		} else {
 			if err := rows.Scan(&item.ID, &item.Category, &item.Title, &item.FilePath, &createdAt, &updatedAt); err != nil {
-				return nil, 0, fmt.Errorf("扫描知识项失败: %w", err)
+				return nil, 0, fmt.Errorf("failed to scan knowledge items: %w", err)
 			}
 		}
 
@@ -522,7 +522,7 @@ func (m *Manager) SearchItemsSummary(keyword, category string, limit, offset int
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("读取知识项失败: %w", err)
+		return nil, 0, fmt.Errorf("failed to read the knowledge item: %w", err)
 	}
 
 	if limit <= 0 {
@@ -530,7 +530,7 @@ func (m *Manager) SearchItemsSummary(keyword, category string, limit, offset int
 	} else if len(items) == 0 && offset > 0 {
 		// 当偏移量超出结果页时，补查一次真实总数以供前端修正页码。
 		if err := m.db.QueryRow("SELECT COUNT(*) FROM knowledge_base_items "+whereClause, whereArgs...).Scan(&total); err != nil {
-			return nil, 0, fmt.Errorf("查询搜索结果总数失败: %w", err)
+			return nil, 0, fmt.Errorf("failed to count search results: %w", err)
 		}
 	}
 
@@ -570,7 +570,7 @@ func (m *Manager) GetItemsSummary(category string, limit, offset int) ([]*Knowle
 
 	rows, err = m.db.Query(query, args...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("查询知识项失败: %w", err)
+		return nil, 0, fmt.Errorf("failed to query knowledge items: %w", err)
 	}
 	defer rows.Close()
 
@@ -580,7 +580,7 @@ func (m *Manager) GetItemsSummary(category string, limit, offset int) ([]*Knowle
 		var createdAt, updatedAt string
 
 		if err := rows.Scan(&item.ID, &item.Category, &item.Title, &item.FilePath, &createdAt, &updatedAt); err != nil {
-			return nil, 0, fmt.Errorf("扫描知识项失败: %w", err)
+			return nil, 0, fmt.Errorf("failed to scan knowledge items: %w", err)
 		}
 
 		item.CreatedAt = parseKnowledgeTime(createdAt)
@@ -593,7 +593,7 @@ func (m *Manager) GetItemsSummary(category string, limit, offset int) ([]*Knowle
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("读取知识项失败: %w", err)
+		return nil, 0, fmt.Errorf("failed to read the knowledge item: %w", err)
 	}
 
 	return items, total, nil
@@ -609,10 +609,10 @@ func (m *Manager) GetItem(id string) (*KnowledgeItem, error) {
 	).Scan(&item.ID, &item.Category, &item.Title, &item.FilePath, &item.Content, &createdAt, &updatedAt)
 
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("知识项不存在")
+		return nil, fmt.Errorf("knowledge item does not exist")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("查询知识项失败: %w", err)
+		return nil, fmt.Errorf("failed to query knowledge items: %w", err)
 	}
 
 	item.CreatedAt = parseKnowledgeTime(createdAt)
@@ -652,7 +652,7 @@ func (m *Manager) GetIndexStatus() (map[string]interface{}, error) {
 	var totalItems int
 	err := m.db.QueryRow("SELECT COUNT(*) FROM knowledge_base_items").Scan(&totalItems)
 	if err != nil {
-		return nil, fmt.Errorf("查询总知识项数失败: %w", err)
+		return nil, fmt.Errorf("failed to query total knowledge item count:  %w", err)
 	}
 
 	// 获取已索引的知识项数（有向量嵌入的）
@@ -662,7 +662,7 @@ func (m *Manager) GetIndexStatus() (map[string]interface{}, error) {
 		FROM knowledge_embeddings
 	`).Scan(&indexedItems)
 	if err != nil {
-		return nil, fmt.Errorf("查询已索引项数失败: %w", err)
+		return nil, fmt.Errorf("failed to count indexed items: %w", err)
 	}
 
 	// 计算进度百分比
@@ -712,7 +712,7 @@ func (m *Manager) GetRetrievalLogs(conversationID, messageID string, limit int) 
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("查询检索日志失败: %w", err)
+		return nil, fmt.Errorf("failed to query retrieval logs: %w", err)
 	}
 	defer rows.Close()
 
@@ -722,7 +722,7 @@ func (m *Manager) GetRetrievalLogs(conversationID, messageID string, limit int) 
 		var createdAt string
 		var itemsJSON sql.NullString
 		if err := rows.Scan(&log.ID, &log.ConversationID, &log.MessageID, &log.Query, &log.RiskType, &itemsJSON, &createdAt); err != nil {
-			return nil, fmt.Errorf("扫描检索日志失败: %w", err)
+			return nil, fmt.Errorf("failed to scan retrieval logs: %w", err)
 		}
 
 		// 解析时间 - 支持多种格式
@@ -769,16 +769,16 @@ func (m *Manager) GetRetrievalLogs(conversationID, messageID string, limit int) 
 func (m *Manager) DeleteRetrievalLog(id string) error {
 	result, err := m.db.Exec("DELETE FROM knowledge_retrieval_logs WHERE id = ?", id)
 	if err != nil {
-		return fmt.Errorf("删除检索日志失败: %w", err)
+		return fmt.Errorf("failed to delete retrieval logs: %w", err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return fmt.Errorf("获取删除行数失败: %w", err)
+		return fmt.Errorf("failed to get the deleted row count: %w", err)
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("检索日志不存在")
+		return fmt.Errorf("retrieval log does not exist")
 	}
 
 	return nil

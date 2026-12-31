@@ -35,13 +35,13 @@ func (h *ConfigHandler) resolveProbeHeaders(req TestOpenAIRequest) (map[string]s
 	case req.ChannelID != "":
 		ch, ok := h.config.AI.Channels[req.ChannelID]
 		if !ok {
-			return nil, fmt.Errorf("未知通道，无法恢复请求头凭据")
+			return nil, fmt.Errorf("unknown channel; cannot restore header credentials")
 		}
 		stored = ch.ToOpenAIConfig()
 		if req.CredentialScope == "hitlAudit" {
 			stored = h.config.Hitl.AuditModelEffective(stored)
 		} else if req.CredentialScope != "" && req.CredentialScope != "openai" {
-			return nil, fmt.Errorf("请求头凭据范围不匹配")
+			return nil, fmt.Errorf("does not match")
 		}
 	case req.CredentialScope == "hitlAudit":
 		stored = h.config.Hitl.AuditModelEffective(h.config.OpenAI)
@@ -51,7 +51,7 @@ func (h *ConfigHandler) resolveProbeHeaders(req TestOpenAIRequest) (map[string]s
 		return nil, fmt.Errorf("请指定通道或模型凭据范围以恢复请求头")
 	}
 	if !sameChannelHeaderIdentity(req.Provider, req.BaseURL, req.APIKey, stored.Provider, stored.BaseURL, stored.APIKey) {
-		return nil, fmt.Errorf("模型身份或地址已改变，请重新填写请求头凭据")
+		return nil, fmt.Errorf("the model identity or address changed; re-enter the header credentials")
 	}
 	out := make(map[string]string, len(req.Headers))
 	for name, value := range req.Headers {

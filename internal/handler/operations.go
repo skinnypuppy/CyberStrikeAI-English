@@ -452,7 +452,7 @@ func (h *OperationsHandler) Import(c *gin.Context) {
 		Response:        []byte(req.ResponseBody),
 	})
 	if err != nil {
-		c.JSON(500, gin.H{"error": "导入 HTTP 证据失败: " + err.Error()})
+		c.JSON(500, gin.H{"error": "failed to import HTTP evidence: " + err.Error()})
 		return
 	}
 	saved, err := h.Store.Get(c.Request.Context(), evID, false)

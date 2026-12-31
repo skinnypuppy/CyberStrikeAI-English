@@ -126,7 +126,7 @@ func (f *settingsFile) save(backup bool, verify func(*yaml.Node) error) error {
 				return err
 			}
 			if err := replaceSettings(f.path+".backup", f.original, 0600, nil); err != nil {
-				return fmt.Errorf("创建配置备份失败: %w", err)
+				return fmt.Errorf("failed to create configuration backup:  %w", err)
 			}
 		}
 		return f.checkOriginal()

@@ -207,7 +207,7 @@ func (h *AgentHandler) DeleteHITLLogs(c *gin.Context) {
 		All bool     `json:"all"`
 	}
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数无效: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "request parameter invalid :" + err.Error()})
 		return
 	}
 

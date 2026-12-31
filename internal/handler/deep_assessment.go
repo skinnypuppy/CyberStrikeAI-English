@@ -653,7 +653,7 @@ func (h *AgentHandler) ControlDeepAssessment(c *gin.Context) {
 		}
 		if step := t.Step(req.StepID); step != nil && step.Status == "cleanup_unconfirmed" {
 			if !req.CleanupConfirmed {
-				deepAssessmentError(c, fmt.Errorf("请先确认上次执行资源已停止"))
+				deepAssessmentError(c, fmt.Errorf("stopped"))
 				return
 			}
 		}
@@ -813,7 +813,7 @@ func (h *AgentHandler) ControlDeepAssessment(c *gin.Context) {
 			switch action {
 			case "guidance", "answer":
 				if strings.TrimSpace(req.Message) == "" || len(req.Message) > 8000 {
-					return fmt.Errorf("补充内容为空或过长")
+					return fmt.Errorf("too long")
 				}
 				if action == "answer" && t.Question == "" {
 					return deepassessment.ErrConflict
@@ -829,7 +829,7 @@ func (h *AgentHandler) ControlDeepAssessment(c *gin.Context) {
 			return nil
 		})
 	default:
-		err = fmt.Errorf("未知操作")
+		err = fmt.Errorf("unknown operation")
 	}
 	if err != nil {
 		deepAssessmentError(c, err)

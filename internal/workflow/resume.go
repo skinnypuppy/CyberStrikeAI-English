@@ -14,14 +14,14 @@ func ResumeWorkflowRun(ctx context.Context, args RunArgs, runID string, approved
 		return nil, err
 	}
 	if run == nil {
-		return nil, fmt.Errorf("工作流运行不存在")
+		return nil, fmt.Errorf("workflow run does not exist")
 	}
 	if run.Status != "awaiting_hitl" {
-		return nil, fmt.Errorf("工作流运行不在等待审批状态: %s", run.Status)
+		return nil, fmt.Errorf("the workflow run is not awaiting approval: %s", run.Status)
 	}
 	wf, err := args.DB.GetWorkflowDefinition(run.WorkflowID)
 	if err != nil || wf == nil {
-		return nil, fmt.Errorf("工作流定义不存在")
+		return nil, fmt.Errorf("workflow definition does not exist")
 	}
 	graph, err := parseGraph(wf.GraphJSON)
 	if err != nil {

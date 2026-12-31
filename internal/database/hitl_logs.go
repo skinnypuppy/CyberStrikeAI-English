@@ -32,7 +32,7 @@ func (db *DB) DeleteHitlInterruptLogsByIDs(ids []string) (int64, error) {
 	res, err := db.Exec(q, args...)
 	if err != nil {
 		db.logger.Error("批量删除人机协同审计日志失败", zap.Error(err), zap.Int("count", len(clean)))
-		return 0, fmt.Errorf("批量删除人机协同审计日志失败: %w", err)
+		return 0, fmt.Errorf("failed to batch delete HITL audit log: %w", err)
 	}
 	n, _ := res.RowsAffected()
 	return n, nil

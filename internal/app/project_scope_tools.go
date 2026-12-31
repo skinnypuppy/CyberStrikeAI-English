@@ -148,7 +148,7 @@ func registerProjectScopeTools(mcpServer *mcp.Server, db *database.DB, logger *z
 	mcpServer.RegisterTool(tool, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		boundID, err := resolveBoundProjectIDForTool(db, ctx)
 		if err != nil {
-			return textResult("错误: "+err.Error(), true), nil
+			return textResult("Error: "+err.Error(), true), nil
 		}
 		reqProject := strings.TrimSpace(strArg(args, "project_id"))
 
@@ -163,7 +163,7 @@ func registerProjectScopeTools(mcpServer *mcp.Server, db *database.DB, logger *z
 			view := buildProjectScopeToolView(ctx, db, proj, true, true)
 			encoded, mErr := json.MarshalIndent(view, "", "  ")
 			if mErr != nil {
-				return textResult("错误: "+mErr.Error(), true), nil
+				return textResult("Error: "+mErr.Error(), true), nil
 			}
 			return textResult(string(encoded), false), nil
 		}
@@ -184,14 +184,14 @@ func registerProjectScopeTools(mcpServer *mcp.Server, db *database.DB, logger *z
 				view := buildProjectScopeToolView(ctx, db, proj, false, true)
 				encoded, mErr := json.MarshalIndent(view, "", "  ")
 				if mErr != nil {
-					return textResult("错误: "+mErr.Error(), true), nil
+					return textResult("Error: "+mErr.Error(), true), nil
 				}
 				return textResult(string(encoded), false), nil
 			}
 			// Fallback: resolve exact project name among accessible projects.
 			candidates, listErr := db.ListProjectsForAccess("", reqProject, 50, 0, userID, scope)
 			if listErr != nil {
-				return textResult("错误: "+listErr.Error(), true), nil
+				return textResult("Error: "+listErr.Error(), true), nil
 			}
 			var exact []*database.Project
 			for _, p := range candidates {
@@ -203,7 +203,7 @@ func registerProjectScopeTools(mcpServer *mcp.Server, db *database.DB, logger *z
 				view := buildProjectScopeToolView(ctx, db, exact[0], false, true)
 				encoded, mErr := json.MarshalIndent(view, "", "  ")
 				if mErr != nil {
-					return textResult("错误: "+mErr.Error(), true), nil
+					return textResult("Error: "+mErr.Error(), true), nil
 				}
 				return textResult(string(encoded), false), nil
 			}
@@ -223,7 +223,7 @@ func registerProjectScopeTools(mcpServer *mcp.Server, db *database.DB, logger *z
 				"projects":              views,
 			}, "", "  ")
 			if mErr != nil {
-				return textResult("错误: "+mErr.Error(), true), nil
+				return textResult("Error: "+mErr.Error(), true), nil
 			}
 			return textResult(string(encoded), false), nil
 		}
@@ -248,7 +248,7 @@ func registerProjectScopeTools(mcpServer *mcp.Server, db *database.DB, logger *z
 			if logger != nil {
 				logger.Warn("列出项目测试范围失败", zap.Error(listErr))
 			}
-			return textResult("错误: "+listErr.Error(), true), nil
+			return textResult("Error: "+listErr.Error(), true), nil
 		}
 		total, _ := db.CountProjectsForAccess(statusFilter, search, userID, scope)
 		syncSingle := len(projects) == 1
@@ -264,7 +264,7 @@ func registerProjectScopeTools(mcpServer *mcp.Server, db *database.DB, logger *z
 			"projects":              views,
 		}, "", "  ")
 		if mErr != nil {
-			return textResult("错误: "+mErr.Error(), true), nil
+			return textResult("Error: "+mErr.Error(), true), nil
 		}
 		return textResult(string(encoded), false), nil
 	})

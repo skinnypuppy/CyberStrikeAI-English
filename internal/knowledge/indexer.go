@@ -49,7 +49,7 @@ func NewIndexer(ctx context.Context, db *sql.DB, embedder *Embedder, logger *zap
 		return nil, fmt.Errorf("embedder is nil")
 	}
 	if err := EnsureKnowledgeEmbeddingsSchema(db); err != nil {
-		return nil, fmt.Errorf("knowledge_embeddings 结构迁移: %w", err)
+		return nil, fmt.Errorf("knowledge_embeddings schema migration: %w", err)
 	}
 	if kcfg == nil {
 		kcfg = &config.KnowledgeConfig{}
@@ -90,7 +90,7 @@ func NewIndexer(ctx context.Context, db *sql.DB, embedder *Embedder, logger *zap
 // RecompileIndexChain 在配置或嵌入模型变更后重建 Agent 索引链（无需重启进程）。
 func (idx *Indexer) RecompileIndexChain(ctx context.Context) error {
 	if idx == nil || idx.db == nil || idx.embedder == nil {
-		return fmt.Errorf("indexer 未初始化")
+		return fmt.Errorf("is not initialized")
 	}
 	if err := EnsureKnowledgeEmbeddingsSchema(idx.db); err != nil {
 		return err
@@ -111,16 +111,16 @@ func (idx *Indexer) RecompileIndexChain(ctx context.Context) error {
 // IndexItem 索引单个知识项：先清空旧向量，再走 Compose 链（分块、嵌入、写入）。
 func (idx *Indexer) IndexItem(ctx context.Context, itemID string) error {
 	if idx.indexChain == nil {
-		return fmt.Errorf("索引链未初始化")
+		return fmt.Errorf("index chain not initialized")
 	}
 	if idx.embedder == nil {
-		return fmt.Errorf("嵌入器未初始化")
+		return fmt.Errorf("embedder not initialized")
 	}
 
 	var content, category, title, filePath string
 	err := idx.db.QueryRow("SELECT content, category, title, file_path FROM knowledge_base_items WHERE id = ?", itemID).Scan(&content, &category, &title, &filePath)
 	if err != nil {
-		return fmt.Errorf("获取知识项失败：%w", err)
+		return fmt.Errorf("failed to get the knowledge item: %w", err)
 	}
 
 	body := strings.TrimSpace(content)
@@ -172,7 +172,7 @@ func (idx *Indexer) HasIndex() (bool, error) {
 	var count int
 	err := idx.db.QueryRow("SELECT COUNT(*) FROM knowledge_embeddings").Scan(&count)
 	if err != nil {
-		return false, fmt.Errorf("检查索引失败：%w", err)
+		return false, fmt.Errorf("failed to check the index: %w", err)
 	}
 	return count > 0, nil
 }
@@ -182,7 +182,7 @@ func (idx *Indexer) beginIndexRun() error {
 	defer idx.rebuildMu.Unlock()
 
 	if idx.isRebuilding {
-		return fmt.Errorf("索引任务已在进行中")
+		return fmt.Errorf("an index task is already running")
 	}
 	idx.isRebuilding = true
 	idx.rebuildTotalItems = 0
@@ -252,7 +252,7 @@ func (idx *Indexer) runRebuildIndex(ctx context.Context) error {
 
 	rows, err := idx.db.QueryContext(ctx, "SELECT id FROM knowledge_base_items ORDER BY updated_at ASC, id ASC")
 	if err != nil {
-		return fmt.Errorf("查询知识项失败：%w", err)
+		return fmt.Errorf("failed to query knowledge items: %w", err)
 	}
 	defer rows.Close()
 
@@ -278,13 +278,13 @@ func (idx *Indexer) runIndexMissing(ctx context.Context) error {
 		ORDER BY i.updated_at ASC, i.id ASC
 	`)
 	if err != nil {
-		return fmt.Errorf("查询未索引知识项失败：%w", err)
+		return fmt.Errorf("failed to query unindexed knowledge items: %w", err)
 	}
 	defer rows.Close()
 
 	itemIDs, err := scanKnowledgeItemIDs(rows)
 	if err != nil {
-		return fmt.Errorf("扫描未索引知识项 ID 失败：%w", err)
+		return fmt.Errorf("failed to scan unindexed knowledge item IDs: %w", err)
 	}
 
 	idx.setIndexRunTotal(len(itemIDs))
@@ -298,12 +298,12 @@ func scanKnowledgeItemIDs(rows *sql.Rows) ([]string, error) {
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("扫描知识项 ID 失败：%w", err)
+			return nil, fmt.Errorf("failed to scan knowledge item IDs: %w", err)
 		}
 		itemIDs = append(itemIDs, id)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("扫描知识项 ID 失败：%w", err)
+		return nil, fmt.Errorf("failed to scan knowledge item IDs: %w", err)
 	}
 	return itemIDs, nil
 }
@@ -344,7 +344,7 @@ func (idx *Indexer) indexItemIDs(ctx context.Context, itemIDs []string, doneMess
 					zap.String("firstFailureItemId", firstFailureItemID),
 					zap.Error(firstFailureError),
 				)
-				return fmt.Errorf("连续索引失败次数过多：%v", firstFailureError)
+				return fmt.Errorf("too many consecutive indexing failures: %v", firstFailureError)
 			}
 
 			if failedCount > len(itemIDs)*3/10 && failedCount == len(itemIDs)*3/10+1 {

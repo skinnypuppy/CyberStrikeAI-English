@@ -85,7 +85,7 @@ func (s *Service) EnsureInitialBackfill(ctx context.Context) {
 // and sanitized candidate drafts into the Data Flywheel.
 func (s *Service) BackfillHistorical(ctx context.Context, opts BackfillOptions) (*BackfillResult, error) {
 	if s == nil || s.db == nil {
-		return nil, fmt.Errorf("飞轮服务尚未初始化")
+		return nil, fmt.Errorf("is not initialized")
 	}
 	s.backfillMu.Lock()
 	defer s.backfillMu.Unlock()

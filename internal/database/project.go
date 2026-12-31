@@ -26,7 +26,7 @@ func ValidateFactKey(key string) error {
 		return fmt.Errorf("fact_key 不允许首尾空白")
 	}
 	if key == "" {
-		return fmt.Errorf("fact_key 不能为空")
+		return fmt.Errorf("is empty")
 	}
 	if len(key) > 128 {
 		return fmt.Errorf("fact_key 过长（最多 128 字符）")
@@ -166,7 +166,7 @@ func (db *DB) CreateProject(p *Project) (*Project, error) {
 		p.ID, p.Name, p.Description, p.ScopeJSON, p.LessonsMode, p.Status, boolToInt(p.Pinned), p.CreatedAt, p.UpdatedAt, strings.TrimSpace(p.DefaultAgentProfile),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("创建项目失败: %w", err)
+		return nil, fmt.Errorf("failed to create project:  %w", err)
 	}
 	return p, nil
 }
@@ -198,7 +198,7 @@ func (db *DB) GetProject(id string) (*Project, error) {
 		if err == sql.ErrNoRows {
 			return nil, ErrProjectNotFound
 		}
-		return nil, fmt.Errorf("获取项目失败: %w", err)
+		return nil, fmt.Errorf("failed to get project:  %w", err)
 	}
 	p.Pinned = pinned != 0
 	p.CreatedAt = parseDBTime(createdAt)
@@ -212,7 +212,7 @@ func (db *DB) GetProjectName(id string) (string, error) {
 	err := db.QueryRow(`SELECT name FROM projects WHERE id = ?`, id).Scan(&name)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return "", fmt.Errorf("项目不存在")
+			return "", fmt.Errorf("project does not exist")
 		}
 		return "", fmt.Errorf("获取项目名称失败: %w", err)
 	}
@@ -271,7 +271,7 @@ func (db *DB) CountProjects(status, search string) (int, error) {
 	query, args = appendProjectListFilters(query, args, status, search)
 	var count int
 	if err := db.QueryRow(query, args...).Scan(&count); err != nil {
-		return 0, fmt.Errorf("统计项目失败: %w", err)
+		return 0, fmt.Errorf("failed to count project:  %w", err)
 	}
 	return count, nil
 }
@@ -283,7 +283,7 @@ func (db *DB) CountProjectsForAccess(status, search, userID, scope string) (int,
 	query, args = appendProjectAccessFilter(query, args, userID, scope)
 	var count int
 	if err := db.QueryRow(query, args...).Scan(&count); err != nil {
-		return 0, fmt.Errorf("统计项目失败: %w", err)
+		return 0, fmt.Errorf("failed to count project:  %w", err)
 	}
 	return count, nil
 }
@@ -302,7 +302,7 @@ func (db *DB) ListProjects(status, search string, limit, offset int) ([]*Project
 
 	rows, err := db.Query(query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("列出项目失败: %w", err)
+		return nil, fmt.Errorf("failed to list project: %w", err)
 	}
 	defer rows.Close()
 
@@ -339,7 +339,7 @@ func (db *DB) ListProjectsForAccess(status, search string, limit, offset int, us
 
 	rows, err := db.Query(query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("列出项目失败: %w", err)
+		return nil, fmt.Errorf("failed to list project: %w", err)
 	}
 	defer rows.Close()
 	var out []*Project
@@ -378,7 +378,7 @@ func (db *DB) UpdateProject(id string, update ProjectUpdate) (*Project, error) {
 		update.Name, update.Description, update.ScopeJSON, update.LessonsMode, update.Status, update.Pinned, trimmedStringPtr(update.DefaultAgentProfile), time.Now(), id,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("更新项目失败: %w", err)
+		return nil, fmt.Errorf("failed to update project:  %w", err)
 	}
 	count, err := result.RowsAffected()
 	if err != nil {
@@ -435,7 +435,7 @@ func (db *DB) GetConversationProjectID(conversationID string) (string, error) {
 	err := db.QueryRow(`SELECT project_id FROM conversations WHERE id = ?`, conversationID).Scan(&pid)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return "", fmt.Errorf("对话不存在")
+			return "", fmt.Errorf("conversation does not exist")
 		}
 		return "", err
 	}
@@ -470,7 +470,7 @@ func (db *DB) SetConversationProjectID(conversationID, projectID string) error {
 	oldProjectID = strings.TrimSpace(oldProjectID)
 
 	if _, err := tx.Exec(`UPDATE conversations SET project_id = ?, updated_at = ? WHERE id = ?`, val, time.Now(), conversationID); err != nil {
-		return fmt.Errorf("设置对话项目失败: %w", err)
+		return fmt.Errorf("failed to set conversation project: %w", err)
 	}
 	if oldProjectID != projectID {
 		if oldProjectID == "" && projectID != "" {
@@ -483,7 +483,7 @@ func (db *DB) SetConversationProjectID(conversationID, projectID string) error {
 		}
 		rows, err := tx.Query(`SELECT id FROM vulnerabilities WHERE conversation_id = ? AND COALESCE(project_id, '') = ?`, conversationID, oldProjectID)
 		if err != nil {
-			return fmt.Errorf("查询对话关联漏洞失败: %w", err)
+			return fmt.Errorf("failed to query conversation-linked vulnerabilities: %w", err)
 		}
 		var vulnIDs []string
 		for rows.Next() {
@@ -670,7 +670,7 @@ func (db *DB) UpsertProjectFact(f *ProjectFact) (*ProjectFact, error) {
 			nullIfEmpty(f.RelatedVulnerabilityID), f.UpdatedAt, f.ID,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("更新事实失败: %w", err)
+			return nil, fmt.Errorf("failed to update fact:  %w", err)
 		}
 		return f, nil
 	}
@@ -692,7 +692,7 @@ func (db *DB) UpsertProjectFact(f *ProjectFact) (*ProjectFact, error) {
 		f.CreatedAt, f.UpdatedAt,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("创建事实失败: %w", err)
+		return nil, fmt.Errorf("failed to create fact:  %w", err)
 	}
 	return f, nil
 }
@@ -725,7 +725,7 @@ func (db *DB) SaveProjectFact(f *ProjectFact, assetIDs, executionIDs []string, r
 		return nil, err
 	}
 	if f.Confidence == "confirmed" && existingConfidence != "confirmed" && strings.TrimSpace(f.ConfirmationNote) == "" {
-		return nil, fmt.Errorf("升级为已确认需要审核说明")
+		return nil, fmt.Errorf("promoting to confirmed requires review notes")
 	}
 	now := time.Now().UTC()
 	if err == nil {
@@ -772,7 +772,7 @@ func (db *DB) DeprecateProjectFact(projectID, factKey string) error {
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return fmt.Errorf("事实不存在")
+		return fmt.Errorf("fact does not exist")
 	}
 	return db.DeprecateProjectFactEdgesForKey(projectID, factKey)
 }
@@ -789,7 +789,7 @@ func (db *DB) RestoreProjectFact(projectID, factKey, confidence string) error {
 
 	existing, err := db.GetProjectFactByKey(projectID, factKey)
 	if err != nil {
-		return fmt.Errorf("事实不存在")
+		return fmt.Errorf("fact does not exist")
 	}
 	if strings.ToLower(strings.TrimSpace(existing.Confidence)) != "deprecated" {
 		return fmt.Errorf("事实未处于废弃状态")
@@ -838,7 +838,7 @@ func scanProjectFactRow(row *sql.Row) (*ProjectFact, error) {
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("事实不存在")
+			return nil, fmt.Errorf("fact does not exist")
 		}
 		return nil, err
 	}

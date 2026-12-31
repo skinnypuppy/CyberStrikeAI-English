@@ -56,12 +56,12 @@ func TestRobotStatusCommandPermission(t *testing.T) {
 
 func TestRobotBestPracticeCommandPermissions(t *testing.T) {
 	cases := map[string]string{
-		"task":       "chat:read",
-		"task":     "chat:read",
-		"rename 新title":  "chat:write",
-		"rename x": "chat:write",
-		"diagnostic":       "config:read",
-		"doctor":   "config:read",
+		"task":          "chat:read",
+		"task":          "chat:read",
+		"rename 新title": "chat:write",
+		"rename x":      "chat:write",
+		"diagnostic":    "config:read",
+		"doctor":        "config:read",
 	}
 	for command, want := range cases {
 		permission, recognized := robotCommandPermission(command)

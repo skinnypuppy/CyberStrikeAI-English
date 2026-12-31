@@ -89,7 +89,7 @@ func (db *DB) CreateBatchQueue(
 		queueID, title, role, agentMode, policy, scheduleMode, cronExpr, nextRunAtValue, 1, projectIDVal, concurrency, "pending", now, 0,
 	)
 	if err != nil {
-		return fmt.Errorf("创建批量任务队列失败: %w", err)
+		return fmt.Errorf("failed to create batch task queue:  %w", err)
 	}
 
 	// 插入任务
@@ -108,7 +108,7 @@ func (db *DB) CreateBatchQueue(
 			taskID, queueID, message, "pending",
 		)
 		if err != nil {
-			return fmt.Errorf("创建批量任务失败: %w", err)
+			return fmt.Errorf("failed to create batch task:  %w", err)
 		}
 	}
 
@@ -129,7 +129,7 @@ func (db *DB) GetBatchQueue(queueID string) (*BatchTaskQueueRow, error) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("查询批量任务队列失败: %w", err)
+		return nil, fmt.Errorf("failed to query batch task queue:  %w", err)
 	}
 
 	parsedTime, parseErr := time.Parse("2006-01-02 15:04:05", createdAt)
@@ -151,7 +151,7 @@ func (db *DB) GetAllBatchQueues() ([]*BatchTaskQueueRow, error) {
 		"SELECT " + batchQueueSelectColumns + " FROM batch_task_queues ORDER BY created_at DESC",
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询批量任务队列列表失败: %w", err)
+		return nil, fmt.Errorf("failed to query the batch task queue list: %w", err)
 	}
 	defer rows.Close()
 
@@ -160,7 +160,7 @@ func (db *DB) GetAllBatchQueues() ([]*BatchTaskQueueRow, error) {
 		var row BatchTaskQueueRow
 		var createdAt string
 		if err := rows.Scan(&row.ID, &row.Title, &row.Role, &row.AgentMode, &row.HITLPolicy, &row.ScheduleMode, &row.CronExpr, &row.NextRunAt, &row.ScheduleEnabled, &row.LastScheduleTriggerAt, &row.LastScheduleError, &row.LastRunError, &row.ProjectID, &row.Concurrency, &row.Status, &createdAt, &row.StartedAt, &row.CompletedAt, &row.CurrentIndex, &row.CollectionID, &row.AgentProfile); err != nil {
-			return nil, fmt.Errorf("扫描批量任务队列失败: %w", err)
+			return nil, fmt.Errorf("failed to scan batch task queue:  %w", err)
 		}
 		parsedTime, parseErr := time.Parse("2006-01-02 15:04:05", createdAt)
 		if parseErr != nil {
@@ -223,7 +223,7 @@ func (db *DB) ListBatchQueuesForAccess(limit, offset int, status, keyword, userI
 
 	rows, err := db.Query(query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("查询批量任务队列列表失败: %w", err)
+		return nil, fmt.Errorf("failed to query the batch task queue list: %w", err)
 	}
 	defer rows.Close()
 
@@ -232,7 +232,7 @@ func (db *DB) ListBatchQueuesForAccess(limit, offset int, status, keyword, userI
 		var row BatchTaskQueueRow
 		var createdAt string
 		if err := rows.Scan(&row.ID, &row.Title, &row.Role, &row.AgentMode, &row.HITLPolicy, &row.ScheduleMode, &row.CronExpr, &row.NextRunAt, &row.ScheduleEnabled, &row.LastScheduleTriggerAt, &row.LastScheduleError, &row.LastRunError, &row.ProjectID, &row.Concurrency, &row.Status, &createdAt, &row.StartedAt, &row.CompletedAt, &row.CurrentIndex, &row.CollectionID, &row.AgentProfile); err != nil {
-			return nil, fmt.Errorf("扫描批量任务队列失败: %w", err)
+			return nil, fmt.Errorf("failed to scan batch task queue:  %w", err)
 		}
 		parsedTime, parseErr := time.Parse("2006-01-02 15:04:05", createdAt)
 		if parseErr != nil {
@@ -306,7 +306,7 @@ func (db *DB) GetBatchTasks(queueID string) ([]*BatchTaskRow, error) {
 		queueID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("查询批量任务失败: %w", err)
+		return nil, fmt.Errorf("failed to query batch task:  %w", err)
 	}
 	defer rows.Close()
 
@@ -317,7 +317,7 @@ func (db *DB) GetBatchTasks(queueID string) ([]*BatchTaskRow, error) {
 			&task.ID, &task.QueueID, &task.Message, &task.ConversationID,
 			&task.Status, &task.StartedAt, &task.CompletedAt, &task.Error, &task.Result,
 		); err != nil {
-			return nil, fmt.Errorf("扫描批量任务失败: %w", err)
+			return nil, fmt.Errorf("failed to scan batch task:  %w", err)
 		}
 		tasks = append(tasks, &task)
 	}
@@ -348,7 +348,7 @@ func (db *DB) UpdateBatchQueueStatus(queueID, status string) error {
 	}
 
 	if err != nil {
-		return fmt.Errorf("更新批量任务队列状态失败: %w", err)
+		return fmt.Errorf("failed to update batch task queue status:  %w", err)
 	}
 	return nil
 }
@@ -404,7 +404,7 @@ func (db *DB) UpdateBatchTaskStatus(queueID, taskID, status string, conversation
 
 	_, err = db.Exec(sql, args...)
 	if err != nil {
-		return fmt.Errorf("更新批量任务状态失败: %w", err)
+		return fmt.Errorf("failed to update batch task status:  %w", err)
 	}
 	return nil
 }
@@ -416,7 +416,7 @@ func (db *DB) UpdateBatchQueueCurrentIndex(queueID string, currentIndex int) err
 		currentIndex, queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("更新批量任务队列当前索引失败: %w", err)
+		return fmt.Errorf("failed to update the batch queue current index: %w", err)
 	}
 	return nil
 }
@@ -432,7 +432,7 @@ func (db *DB) UpdateBatchQueueMetadata(queueID, title, role, agentMode string, c
 		title, role, agentMode, concurrency, queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("更新批量任务队列元数据失败: %w", err)
+		return fmt.Errorf("failed to update the batch queue metadata: %w", err)
 	}
 	return nil
 }
@@ -448,7 +448,7 @@ func (db *DB) UpdateBatchQueueSchedule(queueID, scheduleMode, cronExpr string, n
 		scheduleMode, cronExpr, nextRunAtValue, queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("更新批量任务调度配置失败: %w", err)
+		return fmt.Errorf("failed to update batch task schedule configuration: %w", err)
 	}
 	return nil
 }
@@ -464,7 +464,7 @@ func (db *DB) UpdateBatchQueueScheduleEnabled(queueID string, enabled bool) erro
 		v, queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("更新批量任务调度开关失败: %w", err)
+		return fmt.Errorf("failed to update the batch task schedule toggle: %w", err)
 	}
 	return nil
 }
@@ -524,7 +524,7 @@ func (db *DB) ResetBatchQueueForRerun(queueID string) error {
 		"pending", queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("重置批量任务队列状态失败: %w", err)
+		return fmt.Errorf("failed to reset batch task queue status:  %w", err)
 	}
 
 	_, err = tx.Exec(
@@ -532,7 +532,7 @@ func (db *DB) ResetBatchQueueForRerun(queueID string) error {
 		"pending", queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("重置批量任务状态失败: %w", err)
+		return fmt.Errorf("failed to reset batch task status:  %w", err)
 	}
 
 	return tx.Commit()
@@ -545,7 +545,7 @@ func (db *DB) UpdateBatchTaskMessage(queueID, taskID, message string) error {
 		message, queueID, taskID,
 	)
 	if err != nil {
-		return fmt.Errorf("更新批量任务消息失败: %w", err)
+		return fmt.Errorf("failed to update batch task message: %w", err)
 	}
 	return nil
 }
@@ -557,7 +557,7 @@ func (db *DB) AddBatchTask(queueID, taskID, message string) error {
 		taskID, queueID, message, "pending",
 	)
 	if err != nil {
-		return fmt.Errorf("添加批量任务失败: %w", err)
+		return fmt.Errorf("failed to add batch task: %w", err)
 	}
 	return nil
 }
@@ -588,7 +588,7 @@ func (db *DB) PrepareBatchSingleTaskRun(queueID, taskID string, taskIndex int, r
 			"pending", queueID, taskID,
 		)
 		if err != nil {
-			return fmt.Errorf("重置批量任务状态失败: %w", err)
+			return fmt.Errorf("failed to reset batch task status:  %w", err)
 		}
 	}
 
@@ -604,7 +604,7 @@ func (db *DB) PrepareBatchSingleTaskRun(queueID, taskID string, taskIndex int, r
 		)
 	}
 	if err != nil {
-		return fmt.Errorf("更新批量任务队列状态失败: %w", err)
+		return fmt.Errorf("failed to update batch task queue status:  %w", err)
 	}
 
 	return tx.Commit()
@@ -617,7 +617,7 @@ func (db *DB) DeleteBatchTask(queueID, taskID string) error {
 		queueID, taskID,
 	)
 	if err != nil {
-		return fmt.Errorf("删除批量任务失败: %w", err)
+		return fmt.Errorf("failed to delete batch task:  %w", err)
 	}
 	return nil
 }
@@ -633,13 +633,13 @@ func (db *DB) DeleteBatchQueue(queueID string) error {
 	// 删除任务（外键会自动级联删除）
 	_, err = tx.Exec("DELETE FROM batch_tasks WHERE queue_id = ?", queueID)
 	if err != nil {
-		return fmt.Errorf("删除批量任务失败: %w", err)
+		return fmt.Errorf("failed to delete batch task:  %w", err)
 	}
 
 	// 删除队列
 	_, err = tx.Exec("DELETE FROM batch_task_queues WHERE id = ?", queueID)
 	if err != nil {
-		return fmt.Errorf("删除批量任务队列失败: %w", err)
+		return fmt.Errorf("failed to delete batch task queue:  %w", err)
 	}
 
 	return tx.Commit()

@@ -76,13 +76,13 @@ func lunafoxRequest(ctx context.Context, client *http.Client, conn *Connection, 
 	if body != nil {
 		raw, err := json.Marshal(body)
 		if err != nil {
-			return nil, fmt.Errorf("编码 LunaFox 请求失败: %w", err)
+			return nil, fmt.Errorf("failed to encode the LunaFox request: %w", err)
 		}
 		reader = bytes.NewReader(raw)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, reader)
 	if err != nil {
-		return nil, fmt.Errorf("创建 LunaFox 请求失败: %w", err)
+		return nil, fmt.Errorf("failed to create the LunaFox request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "CyberStrikeAI-ASM/1.0")
@@ -94,15 +94,15 @@ func lunafoxRequest(ctx context.Context, client *http.Client, conn *Connection, 
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("请求 LunaFox 失败: %w", err)
+		return nil, fmt.Errorf("LunaFox request failed: %w", err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, lunafoxMaxResponseBytes+1))
 	if err != nil {
-		return nil, fmt.Errorf("读取 LunaFox 响应失败: %w", err)
+		return nil, fmt.Errorf("failed to read the LunaFox response: %w", err)
 	}
 	if len(raw) > lunafoxMaxResponseBytes {
-		return nil, fmt.Errorf("LunaFox 响应超过 %d 字节限制", lunafoxMaxResponseBytes)
+		return nil, fmt.Errorf("the LunaFox response exceeds the %d-byte limit", lunafoxMaxResponseBytes)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		detail := strings.TrimSpace(string(raw))
@@ -118,7 +118,7 @@ func lunafoxRequest(ctx context.Context, client *http.Client, conn *Connection, 
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	if err := decoder.Decode(&payload); err != nil {
-		return nil, fmt.Errorf("解析 LunaFox 响应失败: %w", err)
+		return nil, fmt.Errorf("failed to parse the LunaFox response: %w", err)
 	}
 	return payload, nil
 }
@@ -128,7 +128,7 @@ func (a *LunaFoxAdapter) session(ctx context.Context, conn *Connection) (*http.C
 	switch strings.ToLower(strings.TrimSpace(conn.Resource.AuthType)) {
 	case "", "password":
 		if strings.TrimSpace(conn.Resource.Username) == "" || conn.Secret == "" {
-			return nil, "", nil, fmt.Errorf("LunaFox 用户名或密码为空")
+			return nil, "", nil, fmt.Errorf("the LunaFox username or password is empty")
 		}
 		login, err := lunafoxRequest(ctx, client, conn, "", http.MethodPost, "/v1/sessions", nil, map[string]string{
 			"username": strings.TrimSpace(conn.Resource.Username),
@@ -140,7 +140,7 @@ func (a *LunaFoxAdapter) session(ctx context.Context, conn *Connection) (*http.C
 		loginObj := valueMap(login)
 		token := meaningfulString(mapValue(loginObj, "accessToken", "access_token", "token"))
 		if token == "" {
-			return nil, "", nil, fmt.Errorf("LunaFox 登录响应未包含 accessToken")
+			return nil, "", nil, fmt.Errorf("the LunaFox login response does not contain accessToken")
 		}
 		return client, token, login, nil
 	case "api_key":
@@ -149,11 +149,11 @@ func (a *LunaFoxAdapter) session(ctx context.Context, conn *Connection) (*http.C
 			raw = strings.TrimSpace(raw[7:])
 		}
 		if raw == "" {
-			return nil, "", nil, fmt.Errorf("LunaFox Bearer Token 为空")
+			return nil, "", nil, fmt.Errorf("the LunaFox bearer token is empty")
 		}
 		return client, raw, map[string]interface{}{"auth_type": "api_key"}, nil
 	default:
-		return nil, "", nil, fmt.Errorf("LunaFox 不支持的认证类型: %s", conn.Resource.AuthType)
+		return nil, "", nil, fmt.Errorf("LunaFox does not support this auth type: %s", conn.Resource.AuthType)
 	}
 }
 
@@ -193,7 +193,7 @@ func normalizeLunaFoxWorkflowID(value string) (string, string, error) {
 	trimmed = strings.TrimPrefix(trimmed, "scanWorkflows/")
 	trimmed = strings.TrimSuffix(trimmed, "/profile")
 	if !lunafoxWorkflowIDPattern.MatchString(trimmed) || trimmed == "all" {
-		return "", "", fmt.Errorf("LunaFox scan_workflow 格式无效: %s", value)
+		return "", "", fmt.Errorf("invalid LunaFox scan_workflow format: %s", value)
 	}
 	return trimmed, "scanWorkflows/" + trimmed, nil
 }
@@ -205,7 +205,7 @@ func normalizeLunaFoxAgentName(value string) (string, error) {
 	}
 	idPart := strings.TrimPrefix(trimmed, "agents/")
 	if !lunafoxScanIDPattern.MatchString(idPart) {
-		return "", fmt.Errorf("LunaFox agent 格式无效，应为 agents/{id} 或正整数 ID")
+		return "", fmt.Errorf("invalid LunaFox agent format; expected agents/{id} or a positive integer ID")
 	}
 	return "agents/" + idPart, nil
 }
@@ -214,7 +214,7 @@ func normalizeLunaFoxScanID(value string) (string, error) {
 	trimmed := strings.TrimSpace(value)
 	trimmed = strings.TrimPrefix(trimmed, "scans/")
 	if !lunafoxScanIDPattern.MatchString(trimmed) {
-		return "", fmt.Errorf("LunaFox 任务 ID 格式无效")
+		return "", fmt.Errorf("invalid LunaFox task ID format")
 	}
 	return trimmed, nil
 }
@@ -222,14 +222,14 @@ func normalizeLunaFoxScanID(value string) (string, error) {
 func splitLunaFoxTargets(value string) ([]string, error) {
 	parts := strings.FieldsFunc(value, func(r rune) bool { return r == ',' || r == ';' || unicode.IsSpace(r) })
 	if len(parts) == 0 || len(parts) > 5000 {
-		return nil, fmt.Errorf("LunaFox 目标数必须在 1 到 5000 之间")
+		return nil, fmt.Errorf("the LunaFox target count must be between 1 and 5000")
 	}
 	result := make([]string, 0, len(parts))
 	seen := make(map[string]struct{}, len(parts))
 	for _, target := range parts {
 		target = strings.TrimSpace(target)
 		if target == "" || len(target) > 2048 {
-			return nil, fmt.Errorf("LunaFox 目标为空或过长")
+			return nil, fmt.Errorf("the LunaFox target is empty or too long")
 		}
 		if _, exists := seen[target]; exists {
 			continue
@@ -401,7 +401,7 @@ func (a *LunaFoxAdapter) ListTaskOptions(ctx context.Context, conn *Connection, 
 	case "agents":
 		endpoint = "/v1/admin/agents"
 	default:
-		return nil, fmt.Errorf("LunaFox 不支持的动态选项类别: %s", filter.Kind)
+		return nil, fmt.Errorf("LunaFox does not support this dynamic option category: %s", filter.Kind)
 	}
 
 	query := lunafoxPaginationQuery(filter.Page, filter.PageSize)
@@ -521,7 +521,7 @@ func parseLunaFoxOptionalBool(options map[string]interface{}, keys ...string) (b
 			return false, false, err
 		}
 		if found && val != chosen {
-			return false, false, fmt.Errorf("LunaFox 选项 %s 与 %s 取值冲突", firstKey, key)
+			return false, false, fmt.Errorf("LunaFox options %s and %s conflict", firstKey, key)
 		}
 		chosen, found, firstKey = val, true, key
 	}
@@ -552,7 +552,7 @@ func parseLunaFoxCSVOrSlice(providerName, field string, options map[string]inter
 		parts = slice
 	}
 	if len(parts) > maxItems {
-		return nil, false, fmt.Errorf("%s 选项 %s 数量超过上限 (%d)", providerName, field, maxItems)
+		return nil, false, fmt.Errorf("the count of %s option %s exceeds the cap (%d)", providerName, field, maxItems)
 	}
 	return parts, true, nil
 }
@@ -600,11 +600,11 @@ func buildLunaFoxWorkflowConfiguration(
 	}
 	clonedConfig, err := deepCloneJSONMap(rawConfig)
 	if err != nil {
-		return nil, nil, fmt.Errorf("解析 LunaFox 工作流 Profile 失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to parse the LunaFox workflow profile: %w", err)
 	}
 	steps := valueMap(clonedConfig["steps"])
 	if len(steps) == 0 {
-		return nil, nil, fmt.Errorf("LunaFox 工作流 Profile 未返回有效 steps")
+		return nil, nil, fmt.Errorf("the LunaFox workflow profile returned no valid steps")
 	}
 
 	stepBindings := []struct {
@@ -632,7 +632,7 @@ func buildLunaFoxWorkflowConfiguration(
 		stepObj := valueMap(steps[binding.stepID])
 		if stepObj == nil {
 			if val {
-				return nil, nil, fmt.Errorf("当前 LunaFox 工作流不包含步骤 %s，无法启用该步骤", binding.stepID)
+				return nil, nil, fmt.Errorf("the current LunaFox workflow does not contain step %s; it cannot be enabled", binding.stepID)
 			}
 			continue
 		}
@@ -691,7 +691,7 @@ func buildLunaFoxWorkflowConfiguration(
 		if rawPorts != "" {
 			validated, portErr := validateXingRinPorts(rawPorts)
 			if portErr != nil {
-				return nil, nil, fmt.Errorf("LunaFox ports 格式无效: %w", portErr)
+				return nil, nil, fmt.Errorf("invalid LunaFox ports format: %w", portErr)
 			}
 			rawPorts = validated
 		}
@@ -710,7 +710,7 @@ func buildLunaFoxWorkflowConfiguration(
 		case 65535:
 			topPortsEnum = "full"
 		default:
-			return nil, nil, fmt.Errorf("LunaFox top_ports 仅支持 100、1000 或 65535（全端口）")
+			return nil, nil, fmt.Errorf("LunaFox top_ports supports only 100, 1000, or 65535 (all ports)")
 		}
 	}
 	portMode, err := taskOptionString("LunaFox", options, "port_mode", "", 32)
@@ -718,7 +718,7 @@ func buildLunaFoxWorkflowConfiguration(
 		return nil, nil, err
 	}
 	if portMode != "" && !optionStringIn(portMode, "top", "custom", "top-and-custom") {
-		return nil, nil, fmt.Errorf("LunaFox port_mode 仅支持 top、custom 或 top-and-custom")
+		return nil, nil, fmt.Errorf("LunaFox port_mode supports only top, custom, or top-and-custom")
 	}
 	if activeSec := getSection("port_scan", "naabu_active"); activeSec != nil {
 		if rawPorts != "" {
@@ -738,7 +738,7 @@ func buildLunaFoxWorkflowConfiguration(
 			activeSec["port-mode"] = "top"
 		}
 		if meaningfulString(activeSec["port-mode"]) == "custom" && strings.TrimSpace(meaningfulString(activeSec["ports"])) == "" {
-			return nil, nil, fmt.Errorf("LunaFox port_mode=custom 时必须提供有效的 ports")
+			return nil, nil, fmt.Errorf("valid ports are required when LunaFox port_mode=custom")
 		}
 	}
 
@@ -781,7 +781,7 @@ func buildLunaFoxWorkflowConfiguration(
 		for _, item := range severities {
 			s := strings.ToLower(strings.TrimSpace(item))
 			if !optionStringIn(s, "info", "low", "medium", "high", "critical") {
-				return nil, nil, fmt.Errorf("LunaFox nuclei_severity 包含无效等级: %s", item)
+				return nil, nil, fmt.Errorf("LunaFox nuclei_severity contains an invalid level: %s", item)
 			}
 			normalized = append(normalized, s)
 		}
@@ -794,7 +794,7 @@ func buildLunaFoxWorkflowConfiguration(
 	} else if specified {
 		for _, tag := range tags {
 			if !regexp.MustCompile(`^[A-Za-z0-9_,.-]+$`).MatchString(tag) {
-				return nil, nil, fmt.Errorf("LunaFox nuclei_tags 格式无效: %s", tag)
+				return nil, nil, fmt.Errorf("invalid LunaFox nuclei_tags format: %s", tag)
 			}
 		}
 		if sec := getSection("nuclei_vulnerability", "nuclei"); sec != nil {
@@ -806,7 +806,7 @@ func buildLunaFoxWorkflowConfiguration(
 	} else if specified && len(scanTargets) > 0 {
 		for _, st := range scanTargets {
 			if !optionStringIn(st, "website", "endpoint") {
-				return nil, nil, fmt.Errorf("LunaFox nuclei_scan_targets 仅支持 website 或 endpoint")
+				return nil, nil, fmt.Errorf("LunaFox nuclei_scan_targets supports only website or endpoint")
 			}
 		}
 		if sec := getSection("nuclei_vulnerability", "nuclei"); sec != nil {
@@ -849,13 +849,13 @@ func buildLunaFoxWorkflowConfiguration(
 			var loadErr error
 			wordlistLookup, loadErr = lunafoxWordlistCatalogMap(ctx, client, conn, token)
 			if loadErr != nil {
-				return "", fmt.Errorf("解析 LunaFox 字典资源失败: %w", loadErr)
+				return "", fmt.Errorf("failed to parse the LunaFox dictionary resource: %w", loadErr)
 			}
 		}
 		if resolved, ok := wordlistLookup[strings.ToLower(trimmed)]; ok {
 			return resolved, nil
 		}
-		return "", fmt.Errorf("LunaFox 上游未找到字典资源 %q，请先通过 asm_list_task_options(kind=wordlists) 查询可用字典", trimmed)
+		return "", fmt.Errorf("the LunaFox upstream did not find dictionary resource %q; query available dictionaries via asm_list_task_options(kind=wordlists) first", trimmed)
 	}
 
 	enabledSteps := make([]string, 0, len(steps))
@@ -939,7 +939,7 @@ func buildLunaFoxWorkflowConfiguration(
 	}
 
 	if len(enabledSteps) == 0 {
-		return nil, nil, fmt.Errorf("LunaFox 至少需要启用一个扫描步骤")
+		return nil, nil, fmt.Errorf("LunaFox requires at least one enabled scan step")
 	}
 	sort.Strings(enabledSteps)
 	return map[string]interface{}{"steps": finalSteps}, enabledSteps, nil
@@ -971,7 +971,7 @@ func enrichLunaFoxScanItem(raw interface{}) map[string]interface{} {
 func (a *LunaFoxAdapter) CreateTask(ctx context.Context, conn *Connection, req TaskRequest) (interface{}, error) {
 	target := strings.TrimSpace(req.Target)
 	if target == "" || len(target) > 10000 {
-		return nil, fmt.Errorf("任务目标不能为空且不能超过 10000 字符")
+		return nil, fmt.Errorf("the task target cannot be empty and cannot exceed 10000 characters")
 	}
 	targets, err := splitLunaFoxTargets(target)
 	if err != nil {
@@ -990,7 +990,7 @@ func (a *LunaFoxAdapter) CreateTask(ctx context.Context, conn *Connection, req T
 		return nil, err
 	}
 	if !optionStringIn(inputSource, "scanSnapshot", "targetInventory") {
-		return nil, fmt.Errorf("LunaFox input_source 仅支持 scanSnapshot 或 targetInventory")
+		return nil, fmt.Errorf("LunaFox input_source supports only scanSnapshot or targetInventory")
 	}
 	rawAgent, err := taskOptionString("LunaFox", req.Options, "agent", "", 64)
 	if err != nil {
@@ -1011,7 +1011,7 @@ func (a *LunaFoxAdapter) CreateTask(ctx context.Context, conn *Connection, req T
 	}
 	profileObj := valueMap(profileRaw)
 	if profileObj == nil {
-		return nil, fmt.Errorf("LunaFox 工作流 %s Profile 响应格式无效", wfResourceName)
+		return nil, fmt.Errorf("invalid LunaFox workflow %s profile response format", wfResourceName)
 	}
 	configuration, enabledSteps, err := buildLunaFoxWorkflowConfiguration(ctx, client, conn, token, profileObj, req.Options)
 	if err != nil {
@@ -1235,7 +1235,7 @@ func (a *LunaFoxAdapter) ListAssets(ctx context.Context, conn *Connection, filte
 	}
 	endpoint, ok := lunafoxAssetEndpoints[assetType]
 	if !ok {
-		return nil, fmt.Errorf("LunaFox 结果类型不支持: %s", assetType)
+		return nil, fmt.Errorf("LunaFox does not support this result type: %s", assetType)
 	}
 	if strings.TrimSpace(filter.TaskID) == "" {
 		return nil, fmt.Errorf("LunaFox 结果查询需要指定扫描任务 ID")

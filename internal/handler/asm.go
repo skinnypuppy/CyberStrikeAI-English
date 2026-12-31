@@ -117,7 +117,7 @@ func (h *ASMHandler) List(c *gin.Context) {
 func (h *ASMHandler) Create(c *gin.Context) {
 	var req asmResourceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	item, err := h.service.CreateResource(asm.CreateResourceInput{
@@ -138,7 +138,7 @@ func (h *ASMHandler) Create(c *gin.Context) {
 func (h *ASMHandler) Update(c *gin.Context) {
 	var req asmResourcePatchRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter :" + err.Error()})
 		return
 	}
 	item, err := h.service.UpdateResource(c.Param("id"), asm.UpdateResourceInput{
@@ -173,7 +173,7 @@ func (h *ASMHandler) Test(c *gin.Context) {
 	result, err := h.service.TestConnection(c.Request.Context(), id)
 	if err != nil {
 		if h.audit != nil {
-			h.audit.Record(c, audit.Entry{Category: "asm", Action: "test", Result: "failure", ResourceType: "asm_resource", ResourceID: id, Message: "ASM 连接测试失败", Detail: map[string]interface{}{"error": err.Error()}})
+			h.audit.Record(c, audit.Entry{Category: "asm", Action: "test", Result: "failure", ResourceType: "asm_resource", ResourceID: id, Message: "failed", Detail: map[string]interface{}{"error": err.Error()}})
 		}
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -208,7 +208,7 @@ func (h *ASMHandler) TaskOptions(c *gin.Context) {
 func (h *ASMHandler) CreateTask(c *gin.Context) {
 	var req asmTaskRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的任务参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid task parameter :" + err.Error()})
 		return
 	}
 	scopeProjectID := strings.TrimSpace(req.ProjectID)
@@ -247,7 +247,7 @@ func (h *ASMHandler) CreateTask(c *gin.Context) {
 	})
 	if err != nil {
 		if h.audit != nil {
-			h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_task", Result: "failure", ResourceType: "asm_resource", ResourceID: resourceID, Message: "手动创建 ASM 任务失败", Detail: map[string]interface{}{"error": err.Error()}})
+			h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_task", Result: "failure", ResourceType: "asm_resource", ResourceID: resourceID, Message: "failed", Detail: map[string]interface{}{"error": err.Error()}})
 		}
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -284,7 +284,7 @@ func (h *ASMHandler) validateTaskAgentTrigger(c *gin.Context, trigger *asmTaskAg
 		return nil
 	}
 	if h.db == nil || h.agentHandler == nil {
-		return fmt.Errorf("Agent 自动分析服务尚未就绪")
+		return fmt.Errorf("is not ready")
 	}
 	session, ok := security.CurrentSession(c)
 	if !ok || strings.TrimSpace(session.UserID) == "" {
@@ -307,16 +307,16 @@ func (h *ASMHandler) validateTaskAgentTrigger(c *gin.Context, trigger *asmTaskAg
 			return fmt.Errorf("当前系统未启用多代理，不能使用 %s 模式", mode)
 		}
 	default:
-		return fmt.Errorf("不支持的 Agent 模式: %s", trigger.AgentMode)
+		return fmt.Errorf("unsupported  Agent  mode : %s", trigger.AgentMode)
 	}
 	role := strings.TrimSpace(trigger.RoleName)
 	if role != "" && role != "default" {
 		if h.agentHandler.config == nil || h.agentHandler.config.Roles == nil {
-			return fmt.Errorf("角色 %s 不存在", role)
+			return fmt.Errorf("does not exist", role)
 		}
 		cfg, exists := h.agentHandler.config.Roles[role]
 		if !exists || !cfg.Enabled {
-			return fmt.Errorf("角色 %s 不存在或未启用", role)
+			return fmt.Errorf("not enabled", role)
 		}
 	}
 	reviewMode := strings.ToLower(strings.TrimSpace(trigger.ReviewMode))
@@ -337,7 +337,7 @@ func (h *ASMHandler) validateTaskAgentTrigger(c *gin.Context, trigger *asmTaskAg
 		return fmt.Errorf("审批等待时限必须在 0 到 86400 秒之间")
 	}
 	if len([]rune(strings.TrimSpace(trigger.Prompt))) > 8000 {
-		return fmt.Errorf("Agent 提示词不能超过 8000 个字符")
+		return fmt.Errorf("Agent  prompt cannot exceed 8000 characters")
 	}
 	return nil
 }
@@ -405,7 +405,7 @@ func (h *ASMHandler) provisionTaskCenterAgent(c *gin.Context, resourceID string,
 	})
 	if err != nil {
 		cleanup()
-		return result, fmt.Errorf("创建 Agent 联动失败: %w", err)
+		return result, fmt.Errorf("failed to create  Agent  linkage:  %w", err)
 	}
 	return linked, nil
 }
@@ -413,7 +413,7 @@ func (h *ASMHandler) provisionTaskCenterAgent(c *gin.Context, resourceID string,
 func (h *ASMHandler) CreateTemplate(c *gin.Context) {
 	var req asmTemplateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的模板参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid template parameter :" + err.Error()})
 		return
 	}
 	resourceID := strings.TrimSpace(c.Param("id"))
@@ -422,7 +422,7 @@ func (h *ASMHandler) CreateTemplate(c *gin.Context) {
 	})
 	if err != nil {
 		if h.audit != nil {
-			h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_template", Result: "failure", ResourceType: "asm_resource", ResourceID: resourceID, Message: "创建 ASM 扫描模板失败", Detail: map[string]interface{}{"name": req.Name, "preset_id": req.PresetID, "error": err.Error()}})
+			h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_template", Result: "failure", ResourceType: "asm_resource", ResourceID: resourceID, Message: "failed to create  ASM  scan template", Detail: map[string]interface{}{"name": req.Name, "preset_id": req.PresetID, "error": err.Error()}})
 		}
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -501,7 +501,7 @@ func (h *ASMHandler) StopTaskHistory(c *gin.Context) {
 	item, err := h.service.StopTaskHistory(c.Request.Context(), id)
 	if err != nil {
 		if h.audit != nil {
-			h.audit.Record(c, audit.Entry{Category: "asm", Action: "stop_task", Result: "failure", ResourceType: "asm_task", ResourceID: id, Message: "停止 ASM 任务失败", Detail: map[string]interface{}{"error": err.Error()}})
+			h.audit.Record(c, audit.Entry{Category: "asm", Action: "stop_task", Result: "failure", ResourceType: "asm_task", ResourceID: id, Message: "failed to stop  ASM  task", Detail: map[string]interface{}{"error": err.Error()}})
 		}
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error(), "task": item})
 		return

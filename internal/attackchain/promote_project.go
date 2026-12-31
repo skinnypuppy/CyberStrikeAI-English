@@ -25,7 +25,7 @@ type PromoteToProjectResult struct {
 // PromoteToProject 将对话攻击链沉淀为项目事实与边。
 func PromoteToProject(db *database.DB, projectID, conversationID string) (*PromoteToProjectResult, error) {
 	if db == nil {
-		return nil, fmt.Errorf("database 未初始化")
+		return nil, fmt.Errorf("is not initialized")
 	}
 	projectID = strings.TrimSpace(projectID)
 	conversationID = strings.TrimSpace(conversationID)
@@ -33,14 +33,14 @@ func PromoteToProject(db *database.DB, projectID, conversationID string) (*Promo
 		return nil, fmt.Errorf("project_id 与 conversation_id 必填")
 	}
 	if _, err := db.GetProject(projectID); err != nil {
-		return nil, fmt.Errorf("项目不存在")
+		return nil, fmt.Errorf("project does not exist")
 	}
 	conv, err := db.GetConversation(conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("对话不存在")
+		return nil, fmt.Errorf("conversation does not exist")
 	}
 	if pid := strings.TrimSpace(conv.ProjectID); pid != "" && pid != projectID {
-		return nil, fmt.Errorf("对话已绑定其他项目")
+		return nil, fmt.Errorf("the conversation is bound to another project")
 	}
 
 	nodes, err := db.LoadAttackChainNodes(conversationID)
