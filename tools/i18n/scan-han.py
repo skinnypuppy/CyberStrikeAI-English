@@ -65,7 +65,7 @@ def main():
     total = sum(len(v) for v in hits.values())
     for path, items in sorted(hits.items(), key=lambda kv: -len(kv[1])):
         print(f"{len(items):4}  {path}")
-        if args.verbose_flag if False else total < 80:
+        if total < 80:
             for li, lit in items[:6]: print(f"     L{li}: {lit[:90]}")
     print(f"total: {total} literal(s) in {len(hits)} file(s)")
     sys.exit(1 if total else 0)
