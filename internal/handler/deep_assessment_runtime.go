@@ -164,7 +164,7 @@ func (r *deepAssessmentRuntime) generate(ctx context.Context, t *deepassessment.
 	}
 	if t != nil {
 		if dir := t.PlaybookPlannerDirective(); dir != "" {
-			instruction += "\n\n【当前固化场景剧本核心准则】\n" + dir
+			instruction += "\n\n[Core principles of the current hardened scenario playbook]\n" + dir
 		}
 	}
 	submitted := false
@@ -203,7 +203,7 @@ func (r *deepAssessmentRuntime) generate(ctx context.Context, t *deepassessment.
 		var planWarnings []string
 		if p, ok := out.(*deepassessment.Proposal); ok {
 			if len(t.Steps) == 0 && len(p.Steps) == 0 && strings.TrimSpace(p.Question) == "" {
-				return agentruntime.ToolResult{}, fmt.Errorf("当前测评尚无任何探索意图（steps 为空）：若用户已提供明确目标，请至少规划 1 条初始测试意图（若暂无入库资产记录，asset_ids 传 [] 即可）；若确实缺少目标或决定性授权信息，请填写 question 向用户确认")
+				return agentruntime.ToolResult{}, fmt.Errorf("the current assessment has no exploration intents yet (steps is empty): if the user has provided a clear objective, plan at least 1 initial test intent (if there is no ingested asset record yet, pass asset_ids: []); if a target or decisive authorization information is truly missing, fill in question to confirm with the user 向用户confirm")
 			}
 			if err := r.validateIntentAssets(t, p.Steps); err != nil {
 				return agentruntime.ToolResult{}, err
@@ -241,15 +241,15 @@ func (r *deepAssessmentRuntime) generate(ctx context.Context, t *deepassessment.
 						unretired = append(unretired, diag.InterruptedIDs...)
 						extraUnretired := ""
 						if len(unretired) > 0 {
-							extraUnretired = fmt.Sprintf("；同时队列仍有未撤下的受阻/失败步骤 [%s]", strings.Join(unretired, ", "))
+							extraUnretired = fmt.Sprintf("; the queue also still holds unretired blocked/failed steps [%s]", strings.Join(unretired, ", "))
 						}
-						return agentruntime.ToolResult{}, fmt.Errorf("计划提交后没有任何可执行（ready=true）的步骤，且当前无运行中步骤：待执行步骤 [%s] 因前置非 completed 永远无法被调度（即使前置在受阻前已落库 fact，只要步骤状态非 completed 调度器就不会派发下游）%s。请在 submit_plan 中解开死锁：(1) 若前置所需事实已具备或有其他已完成前置，使用 rebind 原地更新对应 pending 步骤的 depends_on（例如 {\"rebind\":[{\"id\":\"s99\",\"depends_on\":[\"s95\",\"s97\"]}]}）；(2) 若需换路补齐前置，新增替代步骤并将下游 rebind 到新步骤；(3) 将已闭合/不再重试的 blocked 或 failed 步骤（以及废弃的 pending 链）放入 retire；(4) 若确实缺少外部凭据或用户授权无法继续，请填写 question", strings.Join(details, "、"), extraUnretired)
+						return agentruntime.ToolResult{}, fmt.Errorf("the submitted plan has no executable (ready=true) steps and none are running: pending steps [%s] can never be scheduled because their prerequisites are not completed (even if a prerequisite persisted facts before entering blocked/failed, the scheduler will not dispatch downstream while the step status is not completed) %s. Resolve the deadlock in submit_plan: (1) if the prerequisite facts are already available or other completed prerequisites exist, update the pending step's depends_on in place with rebind (e.g. {\"rebind\":[{\"id\":\"s99\",\"depends_on\":[\"s95\",\"s97\"]}]}); (2) if a different route is needed to satisfy prerequisites, add replacement steps and rebind downstream to the new steps; (3) put closed/no-longer-retried blocked or failed steps (and abandoned pending chains) into retire; (4) if external credentials or user authorization are genuinely missing and work cannot continue, fill in question", strings.Join(details, "、"), extraUnretired)
 					}
 					unretired := append(append([]string{}, diag.BlockedIDs...), diag.FailedIDs...)
 					unretired = append(unretired, diag.InterruptedIDs...)
 					if len(diag.DeadlockedPending) == 0 && len(diag.PausedIDs) == 0 && len(unretired) > 0 && deadlockRejections < 1 {
 						deadlockRejections++
-						return agentruntime.ToolResult{}, fmt.Errorf("当前没有任何可执行或运行中步骤，但队列中仍保留未撤下的受阻/失败步骤 [%s]，调度器在所有步骤均为 completed 或 retired 前不会进入独立验收（将挂起为「等待新进展」）。若这些受阻分支已有结论或决定放弃并希望进入验收收口，请将它们放入 retire 后重新调用 submit_plan；若需换路探索，请规划新步骤；若确实所有可行方向均受阻且无法验收，请填写 question 请求用户协助，或再次调用 submit_plan 确认挂起等待", strings.Join(unretired, ", "))
+						return agentruntime.ToolResult{}, fmt.Errorf("there are currently no executable or running steps, but the queue still holds unretired blocked/failed steps [%s]; the scheduler will not enter independent acceptance until all steps are completed or retired (it will hang as \"waiting for new progress\"). If these blocked branches already have conclusions or you decide to abandon them and want to reach the acceptance wrap-up, put them into retire and call submit_plan again; if a different route is needed, plan new steps; if every viable direction is truly blocked and acceptance is impossible, fill in question to ask the user for help, or call submit_plan again to confirm the wait", strings.Join(unretired, ", "))
 					}
 				}
 			}
@@ -292,7 +292,7 @@ func (r *deepAssessmentRuntime) generate(ctx context.Context, t *deepassessment.
 						}
 					}
 					if len(missingNums) > 0 {
-						return agentruntime.ToolResult{}, fmt.Errorf("验收项 %v 仍未关联证据（状态为缺证据）：若已验证满足，请先用 assessment_acceptance 工具或在 submit_review 的 acceptance 字段中绑定对应的 observed 事实 ID 或成功原始回执 ID；若尚未验证，请提交 complete=false 并在 missing 中说明缺口", missingNums)
+						return agentruntime.ToolResult{}, fmt.Errorf("acceptance item %v is still not linked to evidence (status: missing evidence): if verified as satisfied, first use the assessment_acceptance tool or the acceptance field of submit_review to bind the corresponding observed fact IDs or successful raw receipt IDs; if not yet verified, submit complete=false and describe the gap in missing", missingNums)
 					}
 				}
 			}
@@ -371,13 +371,13 @@ func (r *deepAssessmentRuntime) generate(ctx context.Context, t *deepassessment.
 	if err != nil {
 		var cte *multiagent.ControlTimeoutError
 		if errors.As(err, &cte) && cte.Kind == multiagent.ControlTimeoutMax && t.RetryCount >= 2 {
-			return fmt.Errorf("控制会话连续多轮超出单轮执行预算（%s）仍未调用 %s，请检查当前模型推理耗时或通过「运行配置热调优」切换更快的模型渠道", cte.Timeout, toolName)
+			return fmt.Errorf("the control session exceeded the per-round execution budget (%s) for multiple consecutive rounds without calling %s; check the current model inference time or switch to a faster model channel via runtime config hot-tuning", cte.Timeout, toolName)
 		}
 		return assessmentRuntimeError(err)
 	}
 	if result != nil && result.Status == "yielded" && !submitted {
 		if t.RetryCount >= 2 {
-			return fmt.Errorf("控制会话连续多轮耗尽回合仍未调用 %s，请检查当前模型渠道的工具调用兼容性", toolName)
+			return fmt.Errorf("the control session exhausted its rounds for multiple consecutive turns without calling %s; check the current model channel's tool-call compatibility", toolName)
 		}
 		return fmt.Errorf("%w: Pi control session saved its progress and will continue", deepassessment.ErrRetryable)
 	}
@@ -408,7 +408,7 @@ func decodeDeepAssessmentJSON(content string, out any) error {
 		return fmt.Errorf("invalid model structured output: %w", err)
 	}
 	if err := dec.Decode(new(any)); err != io.EOF {
-		return fmt.Errorf("模型返回了多余内容")
+		return fmt.Errorf("the model returned extra content")
 	}
 	value.Elem().Set(decoded.Elem())
 	return nil
@@ -659,7 +659,7 @@ var acceptanceTokenPattern = regexp.MustCompile(`[a-z0-9_./:-]{2,}|[\p{Han}]{2,}
 var acceptanceStopwords = map[string]bool{
 	"verify": true, "check": true, "test": true, "confirm": true, "ensure": true, "review": true,
 	"the": true, "and": true, "for": true, "with": true, "from": true, "that": true, "this": true,
-	"验证": true, "检查": true, "测试": true, "确认": true, "核对": true, "复核": true, "核查": true, "是否": true, "存在": true,
+	"验证": true, "检查": true, "测试": true, "确认": true, "核对": true, "复核": true, "校验": true, "是否": true, "存在": true,
 }
 
 func extractAcceptanceTokens(text string) []string {
@@ -810,7 +810,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 	if step.ConversationID != "" {
 		conv, err = h.db.GetConversation(step.ConversationID)
 		if err != nil || conv == nil {
-			return out, fmt.Errorf("原执行会话不可用；请检查会话记录后重新规划")
+			return out, fmt.Errorf("原执行会话不可用；请check会话记录后重新规划")
 		}
 	} else {
 		meta := audit.ConversationCreateMeta("deep_assessment")
@@ -999,7 +999,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 	if contextErr != nil {
 		return out, contextErr
 	}
-	const workerWrapupPrompt = "本分段执行窗口即将到达边界。禁止发起任何新的网络探测或命令执行！请立即将本分段已观察确认但尚未持久化的事实（assessment_fact，可通过 criteria 同步关联验收项）、验收证据（assessment_acceptance）、覆盖账本记录（record_coverage）、端点（assessment_endpoint）或可复现漏洞（record_vulnerability）写回数据库，然后调用 assessment_result 提交 continue（需续跑）、blocked 或 completed。"
+	const workerWrapupPrompt = "本分段执行窗口即将到达边界。禁止发起任何新的网络探测或命令执行！请立即将本分段已观察confirm但尚未持久化的事实（assessment_fact，可通过 criteria 同步关联验收项）、验收证据（assessment_acceptance）、覆盖账本记录（record_coverage）、端点（assessment_endpoint）或可复现漏洞（record_vulnerability）写回数据库，然后调用 assessment_result 提交 continue（需续跑）、blocked 或 completed。"
 	native := &agentruntime.NativeWorkflow{Receipts: receipts, ResumeRequired: resumeRequired, Context: workingContext, CompletionTool: "assessment_result", CheckpointTool: "assessment_checkpoint", SegmentSeconds: 900, WrapupPrompt: workerWrapupPrompt, WrapupTurns: 4}
 	if p.HasPermission("skills:read") && p.HasPermission("agent:local-execute") && cfg.SkillsDir != "" && !cfg.MultiAgent.Skills.Disable {
 		root, err := filepath.Abs(cfg.SkillsDir)
@@ -1296,7 +1296,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 		return out, nil
 	}
 	if out.Status == "completed" && count == 0 && !observed.Load() && !reusedEvidence.Load() {
-		return out, fmt.Errorf("没有成功工具结果或已完成步骤的复用证据，不能确认本步骤完成")
+		return out, fmt.Errorf("没有成功工具结果或已完成步骤的复用证据，不能confirm本步骤完成")
 	}
 	res.Response = out.Summary
 	decision := h.finalizeAgentRunForDelivery(conv.ID, assistant.ID, "deep_assessment", res, res.MCPExecutionIDs, multiagent.AggregatedReasoningFromTraceJSON(res.LastAgentTraceInput))
@@ -1430,7 +1430,7 @@ func (r *deepAssessmentRuntime) reviewEvidence(t *deepassessment.Task) (string, 
 		return "", err
 	}
 	if len(unknown) > 0 {
-		return "", fmt.Errorf("存在尚未核对的工具调用，不能验收完成")
+		return "", fmt.Errorf("exists尚未cross-check的工具调用，不能验收完成")
 	}
 	env := promptguard.NewEnvelope()
 	var b strings.Builder

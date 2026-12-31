@@ -117,7 +117,7 @@ func (a DiscoveryArtifact) Missing() []string {
 }
 
 var (
-	routeExhaustionClaimRe = regexp.MustCompile(`(?i)(\broute(?:\s+space)?\s+exhaust(?:ed|ion)?\b|\bexhaust(?:ed|ion)\s+(?:all\s+)?routes\b|\bno\s+(?:more\s+)?(?:api\s+)?routes\b|\bendpoint(?:\s+space)?\s+exhaust(?:ed|ion)?\b|\bwordlist\s+exhaust(?:ed|ion)?\b|\bsurface\s+exhaust(?:ed|ion)?\b|路由(?:空间)?已?穷尽|接口(?:空间)?已?穷尽|目录已?穷尽|所有(?:路由|接口|端点)均已(?:枚举|穷尽|探测完毕)|无更多(?:路由|接口|端点))`)
+	routeExhaustionClaimRe = regexp.MustCompile(`(?i)(\broute(?:\s+space)?\s+exhaust(?:ed|ion)?\b|\bexhaust(?:ed|ion)\s+(?:all\s+)?routes\b|\bno\s+(?:more\s+)?(?:api\s+)?routes\b|\bendpoint(?:\s+space)?\s+exhaust(?:ed|ion)?\b|\bwordlist\s+exhaust(?:ed|ion)?\b|\bsurface\s+exhaust(?:ed|ion)?\b|路由(?:空间)?已?穷尽|endpoint(?:空间)?已?穷尽|目录已?穷尽|所有(?:路由|endpoint|端点)均已(?:枚举|穷尽|probe完毕)|无更多(?:路由|endpoint|端点))`)
 	claimURLRe             = regexp.MustCompile(`(?i)\bhttps?://[^\s"'<>\])]+`)
 	claimHostTokenRe       = regexp.MustCompile(`(?i)\b([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+|localhost)(?::\d+)?\b`)
 	directionTokenRe       = regexp.MustCompile(`(?i)[a-z0-9_./:-]{3,}|[\p{Han}]{2,}`)
@@ -235,8 +235,8 @@ func normalizeDirectionKey(text string) string {
 	matches := directionTokenRe.FindAllString(text, 24)
 	stop := map[string]bool{
 		"http": true, "https": true, "test": true, "check": true, "verify": true, "probe": true, "try": true,
-		"测试": true, "验证": true, "尝试": true,
-		"检查": true, "探测": true, "继续": true, "针对": true, "接口": true, "存在": true,
+		"attempt":  true,
+		"continue": true, "targeting": true, "endpoint": true, "exists": true,
 	}
 	var kept []string
 	seen := map[string]bool{}
@@ -285,10 +285,10 @@ func (s *Store) SaveDiscoveryArtifact(taskID, stepID string, in DiscoveryArtifac
 	in.Wordlist = strings.Join(strings.Fields(in.Wordlist), " ")
 	in.EvidenceReceiptID = strings.TrimSpace(in.EvidenceReceiptID)
 	if in.Surface == "" || utf8.RuneCountInString(in.Surface) > 240 {
-		return nil, fmt.Errorf("surface 必填且不超过 240 字符")
+		return nil, fmt.Errorf("surface is required and cannot exceed 240 characters")
 	}
 	if in.EntriesTested < 0 {
-		return nil, fmt.Errorf("entries_tested 不能为负数")
+		return nil, fmt.Errorf("entries_tested cannot be negative")
 	}
 	in.Host = normalizeDiscoveryHost(in.Surface)
 	in.NestedPaths = cleanNonEmptyList(in.NestedPaths)
@@ -312,7 +312,7 @@ func (s *Store) SaveDiscoveryArtifact(taskID, stepID string, in DiscoveryArtifac
 		err = tx.QueryRow(`SELECT id FROM deep_assessment_calls WHERE task_id=? AND (id=? OR execution_id=?) AND status='completed' AND `+originalEvidenceTool+` LIMIT 1`,
 			taskID, in.EvidenceReceiptID, in.EvidenceReceiptID).Scan(&resolvedID)
 		if err != nil {
-			return nil, fmt.Errorf("evidence_receipt_id %q 不是本测评已完成的真实工具回执", in.EvidenceReceiptID)
+			return nil, fmt.Errorf("evidence_receipt_id %q is not a genuine completed tool receipt of this assessment", in.EvidenceReceiptID)
 		}
 		in.EvidenceReceiptID = resolvedID
 	}
@@ -395,7 +395,7 @@ func validateDiscoveryGate(items []DiscoveryArtifact, claimOrSurface string) err
 		}
 	}
 	if len(items) == 0 {
-		return fmt.Errorf("Discovery Gate 拦截：宣称路由/接口空间穷尽前必须先调用 assessment_record_discovery 完成五项发现质量核验（真实字典枚举>=%d条、嵌套路径、参数发现、HTTP方法矩阵、静态JS/文档审查）", MinDiscoveryWordlistEntries)
+		return fmt.Errorf("Discovery Gate: before claiming route/endpoint space exhaustion you must call assessment_record_discovery to complete the five discovery-quality checks (genuine dictionary enumeration >=%d entries, nested paths, parameter probing, HTTP method matrix, static JS/documentation review)", MinDiscoveryWordlistEntries)
 	}
 	if len(targetHosts) > 0 {
 		for _, host := range targetHosts {
@@ -414,9 +414,9 @@ func validateDiscoveryGate(items []DiscoveryArtifact, claimOrSurface string) err
 			}
 			if !matchedComplete {
 				if len(bestMissing) > 0 {
-					return fmt.Errorf("Discovery Gate 拦截：目标 %s 尚未完成路由穷尽五维核验，缺少：%s", host, strings.Join(bestMissing, "；"))
+					return fmt.Errorf("Discovery Gate: target %s has not completed the five-dimension route-exhaustion verification; missing: %s", host, strings.Join(bestMissing, "；"))
 				}
-				return fmt.Errorf("Discovery Gate 拦截：目标 %s 尚无 assessment_record_discovery 五维发现工件，不能宣称路由穷尽", host)
+				return fmt.Errorf("Discovery Gate: target %s has no assessment_record_discovery five-dimension discovery artifact; route exhaustion cannot be claimed", host)
 			}
 		}
 		return nil
@@ -426,7 +426,7 @@ func validateDiscoveryGate(items []DiscoveryArtifact, claimOrSurface string) err
 			return nil
 		}
 	}
-	return fmt.Errorf("Discovery Gate 拦截：当前尚无满足全部五项准则的发现工件（缺项示例：%s）", strings.Join(items[0].MissingChecks, "；"))
+	return fmt.Errorf("Discovery Gate: no discovery artifact currently satisfies all five criteria (missing example: %s)", strings.Join(items[0].MissingChecks, "；"))
 }
 
 func (s *Store) ValidateDiscoveryGateForSurface(taskID, surface string) error {
@@ -443,7 +443,7 @@ func (s *Store) UpsertHypothesis(taskID string, in HypothesisInput) (*Hypothesis
 		status = "open"
 	}
 	if status != "open" && status != "closed" {
-		return nil, fmt.Errorf("status 必须是 open 或 closed")
+		return nil, fmt.Errorf("status must be open or closed")
 	}
 	in.Hypothesis = strings.TrimSpace(in.Hypothesis)
 	in.Direction = strings.TrimSpace(in.Direction)
@@ -455,7 +455,7 @@ func (s *Store) UpsertHypothesis(taskID string, in HypothesisInput) (*Hypothesis
 		return nil, fmt.Errorf("hypothesis field exceeds length cap")
 	}
 	if status == "closed" && in.CloseReason == "" {
-		return nil, fmt.Errorf("关闭假设必须填写 close_reason")
+		return nil, fmt.Errorf("close_reason is required to close a hypothesis")
 	}
 
 	s.mu.Lock()
@@ -483,7 +483,7 @@ func (s *Store) UpsertHypothesis(taskID string, in HypothesisInput) (*Hypothesis
 			FROM deep_assessment_hypotheses WHERE task_id=? AND id=?`, taskID, id).
 			Scan(&h.ID, &h.TaskID, &h.Hypothesis, &h.Direction, &h.Status, &h.CloseReason, &h.NewEvidence, &h.ReopenReason, &h.UpdatedRound, &h.UpdatedAt)
 		if err != nil {
-			return nil, fmt.Errorf("does not exist", id)
+			return nil, fmt.Errorf("hypothesis %q does not exist", id)
 		}
 		claimCtx := in.CloseReason + " " + in.Hypothesis + " " + in.Direction + " " + h.Hypothesis + " " + h.Direction
 		if status == "closed" && IsRouteExhaustionClaim(claimCtx) {
@@ -497,7 +497,7 @@ func (s *Store) UpsertHypothesis(taskID string, in HypothesisInput) (*Hypothesis
 		}
 		if h.Status == "closed" && status == "open" {
 			if in.NewEvidence == "" || in.ReopenReason == "" {
-				return nil, fmt.Errorf("重新打开已关闭假设必须同时提供 new_evidence 与 reopen_reason")
+				return nil, fmt.Errorf("reopening a closed hypothesis requires both new_evidence and reopen_reason")
 			}
 			h.NewEvidence = in.NewEvidence
 			h.ReopenReason = in.ReopenReason
@@ -521,7 +521,7 @@ func (s *Store) UpsertHypothesis(taskID string, in HypothesisInput) (*Hypothesis
 		}
 	} else {
 		if in.Hypothesis == "" {
-			return nil, fmt.Errorf("新建假设必须提供 hypothesis")
+			return nil, fmt.Errorf("creating a hypothesis requires hypothesis")
 		}
 		claimCtx := in.CloseReason + " " + in.Hypothesis + " " + in.Direction
 		if status == "closed" && IsRouteExhaustionClaim(claimCtx) {
@@ -634,7 +634,7 @@ func (s *Store) CheckProposalHypotheses(taskID string, steps []Step) error {
 			continue
 		}
 		if strings.TrimSpace(st.NewEvidence) == "" || strings.TrimSpace(st.ReopenReason) == "" {
-			return fmt.Errorf("假设 %s 已关闭（原因：%s）：同方向变体步骤 %q 被拦截；若确有新突破，请在步骤中同时填写 new_evidence 与 reopen_reason，否则请换其他方向",
+			return fmt.Errorf("hypothesis %s is closed (reason: %s): a same-direction variant step %q was intercepted; if there is a genuine breakthrough, fill in new_evidence and reopen_reason in the step as well, otherwise switch to another direction",
 				matched.ID, matched.CloseReason, st.ID)
 		}
 		if _, reopenErr := s.UpsertHypothesis(taskID, HypothesisInput{
@@ -655,11 +655,11 @@ func (s *Store) RecordCapability(taskID, stepID string, in CapabilityInput) (*Ca
 		status = "held"
 	}
 	if status != "held" && status != "required" && status != "closed" {
-		return nil, fmt.Errorf("status 必须是 held、required 或 closed")
+		return nil, fmt.Errorf("status must be held, required, or closed")
 	}
 	confidence := strings.ToLower(strings.TrimSpace(in.Confidence))
 	if confidence != "observed" && confidence != "inferred" {
-		return nil, fmt.Errorf("confidence 必须是 observed 或 inferred")
+		return nil, fmt.Errorf("confidence must be observed or inferred")
 	}
 	in.Holder = strings.TrimSpace(in.Holder)
 	in.Verb = strings.TrimSpace(in.Verb)
@@ -668,7 +668,7 @@ func (s *Store) RecordCapability(taskID, stepID string, in CapabilityInput) (*Ca
 	in.EvidenceNote = strings.TrimSpace(in.EvidenceNote)
 	in.CloseReason = strings.TrimSpace(in.CloseReason)
 	if in.Holder == "" || in.Verb == "" || in.Object == "" || in.EvidenceNote == "" {
-		return nil, fmt.Errorf("holder、verb、object、evidence_note 均为必填")
+		return nil, fmt.Errorf("holder, verb, object, and evidence_note are all required")
 	}
 	if utf8.RuneCountInString(in.Holder) > 200 || utf8.RuneCountInString(in.Verb) > 200 ||
 		utf8.RuneCountInString(in.Object) > 400 || utf8.RuneCountInString(in.EvidenceNote) > 2000 ||
@@ -676,7 +676,7 @@ func (s *Store) RecordCapability(taskID, stepID string, in CapabilityInput) (*Ca
 		return nil, fmt.Errorf("capability ledger field exceeds length cap")
 	}
 	if status == "closed" && in.CloseReason == "" {
-		return nil, fmt.Errorf("status=closed 时必须填写 close_reason")
+		return nil, fmt.Errorf("close_reason is required when status=closed")
 	}
 
 	s.mu.Lock()
@@ -724,7 +724,7 @@ func (s *Store) RecordCapability(taskID, stepID string, in CapabilityInput) (*Ca
 			validProving = append(validProving, nodeID)
 			continue
 		}
-		return nil, fmt.Errorf("proving_id %q 不是本测评已验证的成功回执、observed 事实或关联漏洞", ref)
+		return nil, fmt.Errorf("proving_id %q is not a verified successful receipt, observed fact, or linked vulnerability of this assessment", ref)
 	}
 
 	verified := status == "held" && confidence == "observed" && len(validProving) > 0
@@ -869,7 +869,7 @@ func (s *Store) CheckProposalCapabilities(t *Task, steps []Step) ([]string, erro
 			if cp, closed := closedByID[cid]; closed {
 				msg := fmt.Sprintf("step %s's consumes references a closed/unreachable capability %s (%s %s: %s)", st.ID, cid, cp.Verb, cp.Object, cp.CloseReason)
 				if strict {
-					return nil, fmt.Errorf("Strict 能力门禁拦截：%s", msg)
+					return nil, fmt.Errorf("Strict capability gate: %s", msg)
 				}
 				warnings = append(warnings, msg)
 			}
@@ -877,7 +877,7 @@ func (s *Store) CheckProposalCapabilities(t *Task, steps []Step) ([]string, erro
 		if len(cleanNonEmptyList(st.Gains)) == 0 {
 			msg := fmt.Sprintf("step %s does not declare expected exploitation capability gains (currently in shadow-ledger guided mode)", st.ID)
 			if strict {
-				return nil, fmt.Errorf("Strict 能力门禁拦截：步骤 %s 必须声明至少一项预期获取的 gains 利用能力", st.ID)
+				return nil, fmt.Errorf("Strict capability gate: step %s must declare at least one expected gains exploitation capability", st.ID)
 			}
 			warnings = append(warnings, msg)
 		}

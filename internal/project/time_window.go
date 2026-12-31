@@ -129,13 +129,13 @@ func parseClockMinutes(raw string) (int, error) {
 	var h, m int
 	for _, ch := range parts[0] {
 		if ch < '0' || ch > '9' {
-			return 0, fmt.Errorf("invalid", raw)
+			return 0, fmt.Errorf("invalid time window expression %q", raw)
 		}
 		h = h*10 + int(ch-'0')
 	}
 	for _, ch := range parts[1] {
 		if ch < '0' || ch > '9' {
-			return 0, fmt.Errorf("invalid", raw)
+			return 0, fmt.Errorf("invalid time window expression %q", raw)
 		}
 		m = m*10 + int(ch-'0')
 	}

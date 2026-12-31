@@ -18,7 +18,7 @@ func TestRobotModeSwitch(t *testing.T) {
 	if got := h.getAgentMode("lark", "user-1"); got != "plan_execute" {
 		t.Fatalf("mode = %q, want plan_execute", got)
 	}
-	if got := h.cmdModes("lark", "user-1"); !strings.Contains(got, "currentmode: Plan-Execute") {
+	if got := h.cmdModes("lark", "user-1"); !strings.Contains(got, "Current mode: Plan-Execute") {
 		t.Fatalf("unexpected modes response: %s", got)
 	}
 }
@@ -26,7 +26,7 @@ func TestRobotModeSwitch(t *testing.T) {
 func TestRobotModeRejectsUnavailableMultiAgent(t *testing.T) {
 	h := NewRobotHandler(&config.Config{}, nil, nil, zap.NewNop())
 
-	if got := h.cmdSwitchMode("lark", "user-1", "deep"); !strings.Contains(got, "启用 Agent 多代理") {
+	if got := h.cmdSwitchMode("lark", "user-1", "deep"); !strings.Contains(got, "enable Agent multi-agent in system settings") {
 		t.Fatalf("unexpected rejection: %s", got)
 	}
 	if got := h.getAgentMode("lark", "user-1"); got != "single" {
@@ -56,12 +56,12 @@ func TestRobotStatusCommandPermission(t *testing.T) {
 
 func TestRobotBestPracticeCommandPermissions(t *testing.T) {
 	cases := map[string]string{
-		"task":          "chat:read",
-		"task":          "chat:read",
-		"rename 新title": "chat:write",
-		"rename x":      "chat:write",
-		"diagnostic":    "config:read",
-		"doctor":        "config:read",
+		"task":     "chat:read",
+		"status":   "chat:read",
+		"rename x": "chat:write",
+		"clear":    "chat:write",
+		"doctor":   "config:read",
+		"list":     "chat:read",
 	}
 	for command, want := range cases {
 		permission, recognized := robotCommandPermission(command)
@@ -74,10 +74,10 @@ func TestRobotBestPracticeCommandPermissions(t *testing.T) {
 func TestRobotConfirmationCanBeCancelled(t *testing.T) {
 	h := NewRobotHandler(&config.Config{}, nil, nil, zap.NewNop())
 	h.setPendingConfirmation("lark", "user-1", "delete_conversation", "conv-1")
-	if got := h.cmdCancelConfirmation("lark", "user-1"); got != "已cancel待confirm操作。" {
+	if got := h.cmdCancelConfirmation("lark", "user-1"); got != "Pending confirmation cancelled." {
 		t.Fatalf("unexpected cancel response: %s", got)
 	}
-	if got := h.cmdConfirm("lark", "user-1"); !strings.Contains(got, "没有待confirm操作") {
+	if got := h.cmdConfirm("lark", "user-1"); !strings.Contains(got, "No pending confirmation") {
 		t.Fatalf("confirmation survived cancellation: %s", got)
 	}
 }
@@ -92,10 +92,10 @@ func TestRobotDoctorSeparatesInternalToolsFromHTTPMCP(t *testing.T) {
 	}, nil, nil, zap.NewNop())
 
 	got := h.cmdDoctor()
-	if !strings.Contains(got, "内置 MCP 工具: 1/2 个enabled") {
+	if !strings.Contains(got, "Built-in MCP tools: 1/2 enabled") {
 		t.Fatalf("internal tool status missing: %s", got)
 	}
-	if !strings.Contains(got, "HTTP MCP service: 已off闭") {
+	if !strings.Contains(got, "HTTP MCP service: closed") {
 		t.Fatalf("HTTP MCP status missing: %s", got)
 	}
 }

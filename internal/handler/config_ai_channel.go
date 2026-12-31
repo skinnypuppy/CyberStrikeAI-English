@@ -74,7 +74,7 @@ func (u AIChannelUpdate) merge(cfg *config.Config) (*config.AIConfig, error) {
 		ai.EnsureDefaultFromOpenAI(cfg.OpenAI)
 		for existing := range ai.Channels {
 			if config.NormalizeAIChannelID(existing) == id {
-				return nil, fmt.Errorf("already exists", id)
+				return nil, fmt.Errorf("channel %q already exists", id)
 			}
 		}
 	} else if id == "" && len(ai.Channels) == 0 {

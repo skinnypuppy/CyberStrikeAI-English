@@ -349,7 +349,7 @@ func ParseFactLinkInputs(raw interface{}) (*ParsedFactLinks, error) {
 	for i, item := range items {
 		m, ok := item.(map[string]interface{})
 		if !ok {
-			return nil, fmt.Errorf("invalid", i)
+			return nil, fmt.Errorf("fact edge input %d is not a valid object", i)
 		}
 		from, _ := m["from"].(string)
 		edgeType, _ := m["type"].(string)
@@ -398,7 +398,7 @@ func ParseFactIncomingLinksText(text string) ([]database.ProjectFactEdgeFromInpu
 		edgeType = strings.TrimSpace(edgeType)
 		source = strings.TrimSpace(source)
 		if edgeType == "" || source == "" {
-			return nil, fmt.Errorf("is empty", i+1)
+			return nil, fmt.Errorf("fact edge input %d has an empty type or source", i+1)
 		}
 		out = append(out, database.ProjectFactEdgeFromInput{From: source, Type: edgeType})
 	}

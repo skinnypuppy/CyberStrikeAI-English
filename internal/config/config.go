@@ -829,7 +829,7 @@ func ValidateRobotAuthorization(c RobotAuthorizationConfig, path string) error {
 	case RobotAuthModeServiceAccount:
 		serviceUserID := strings.TrimSpace(c.ServiceUserID)
 		if serviceUserID == "" {
-			return fmt.Errorf("is empty", path)
+			return fmt.Errorf("%s.auth.service_user_id cannot be empty (config path: %s)", path, path)
 		}
 		if len(c.AllowedExternalUsers) == 0 {
 			return fmt.Errorf("%s.auth.allowed_external_users must configure at least one real sender", path)
@@ -841,7 +841,7 @@ func ValidateRobotAuthorization(c RobotAuthorizationConfig, path string) error {
 				return fmt.Errorf("%s.auth.allowed_external_users does not allow empty values or wildcards", path)
 			}
 			if seen[userID] {
-				return fmt.Errorf("%s.auth.allowed_external_users 包含重复用户", path)
+				return fmt.Errorf("%s.auth.allowed_external_users contains duplicate users", path)
 			}
 			seen[userID] = true
 		}

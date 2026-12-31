@@ -312,11 +312,11 @@ func (h *ASMHandler) validateTaskAgentTrigger(c *gin.Context, trigger *asmTaskAg
 	role := strings.TrimSpace(trigger.RoleName)
 	if role != "" && role != "default" {
 		if h.agentHandler.config == nil || h.agentHandler.config.Roles == nil {
-			return fmt.Errorf("does not exist", role)
+			return fmt.Errorf("role %q does not exist", role)
 		}
 		cfg, exists := h.agentHandler.config.Roles[role]
 		if !exists || !cfg.Enabled {
-			return fmt.Errorf("not enabled", role)
+			return fmt.Errorf("role %q is not enabled", role)
 		}
 	}
 	reviewMode := strings.ToLower(strings.TrimSpace(trigger.ReviewMode))

@@ -242,7 +242,7 @@ func xingrinSelectedEngines(payload interface{}, selected []int) ([]interface{},
 		}
 		name := strings.TrimSpace(fmt.Sprint(item["name"]))
 		if name == "" || name == "<nil>" {
-			return nil, nil, fmt.Errorf("invalid", id)
+			return nil, nil, fmt.Errorf("asset %s has no valid name", id)
 		}
 		ids, names = append(ids, item["id"]), append(names, name)
 		delete(wanted, id)

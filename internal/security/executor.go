@@ -141,7 +141,7 @@ func (e *Executor) ExecuteTool(ctx context.Context, toolName string, args map[st
 			zap.Int("totalTools", len(e.config.Tools)),
 			zap.Int("enabledTools", len(e.toolIndex)),
 		)
-		return nil, fmt.Errorf("not enabled", toolName)
+		return nil, fmt.Errorf("tool %q is not enabled", toolName)
 	}
 
 	e.logger.Debug("找到工具配置",

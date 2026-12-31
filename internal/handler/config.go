@@ -122,7 +122,7 @@ func (h *ConfigHandler) validateRobotServiceAccounts(robots config.RobotsConfig)
 	for platform, userID := range robots.ServiceAccountUserIDs() {
 		user, err := h.db.GetRBACUserByID(userID)
 		if err != nil {
-			return fmt.Errorf("does not exist", platform)
+			return fmt.Errorf("platform %q does not exist", platform)
 		}
 		if !user.Enabled {
 			return fmt.Errorf("robots.%s.auth.service_user_id 对应用户已禁用", platform)

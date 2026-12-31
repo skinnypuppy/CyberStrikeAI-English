@@ -86,7 +86,7 @@ func scopeSentryRequest(ctx context.Context, client *http.Client, conn *Connecti
 	if body != nil {
 		raw, err := json.Marshal(body)
 		if err != nil {
-			return nil, fmt.Errorf("编码 ScopeSentry 请求失败: %w", err)
+			return nil, fmt.Errorf("failed to encode the ScopeSentry request: %w", err)
 		}
 		reader = bytes.NewReader(raw)
 	}
@@ -113,7 +113,7 @@ func scopeSentryRequest(ctx context.Context, client *http.Client, conn *Connecti
 		return nil, fmt.Errorf("failed to read  ScopeSentry  response: %w", err)
 	}
 	if len(raw) > scopeSentryMaxResponseBytes {
-		return nil, fmt.Errorf("ScopeSentry 响应超过 %d 字节限制", scopeSentryMaxResponseBytes)
+		return nil, fmt.Errorf("the ScopeSentry response exceeds the %d-byte limit", scopeSentryMaxResponseBytes)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		detail := strings.TrimSpace(string(raw))
@@ -417,7 +417,7 @@ func scopeSentryTemplateCapabilitySummary(template map[string]interface{}, plugi
 func scopeSentryTemplateVerificationToken(template map[string]interface{}) (string, error) {
 	raw, err := json.Marshal(template)
 	if err != nil {
-		return "", fmt.Errorf("ScopeSentry 生成模板校验令牌失败: %w", err)
+		return "", fmt.Errorf("failed to generate the ScopeSentry template verification token: %w", err)
 	}
 	digest := sha256.Sum256(raw)
 	return fmt.Sprintf("sha256:%x", digest[:]), nil
@@ -442,7 +442,7 @@ func scopeSentryValidateTemplateExpectations(options map[string]interface{}, sum
 	}
 	actualPortScope := strings.TrimSpace(fmt.Sprint(summary["port_scope"]))
 	if requiredPortScope != "" && requiredPortScope != actualPortScope {
-		return fmt.Errorf("ScopeSentry 模板端口范围不符合要求: 要求 %s，实际 %s（%s）", requiredPortScope, actualPortScope, strings.TrimSpace(fmt.Sprint(summary["port_expression"])))
+		return fmt.Errorf("the ScopeSentry template port range does not meet the requirement: required %s, actual %s (%s)", requiredPortScope, actualPortScope, strings.TrimSpace(fmt.Sprint(summary["port_expression"])))
 	}
 	required, err := taskOptionStringSlice("ScopeSentry", options, "required_capabilities", nil, len(scopeSentryRequiredCapabilities), 64)
 	if err != nil {
@@ -457,21 +457,21 @@ func scopeSentryValidateTemplateExpectations(options map[string]interface{}, sum
 	for _, capability := range required {
 		capability = strings.ToLower(strings.TrimSpace(capability))
 		if _, exists := known[capability]; !exists {
-			return fmt.Errorf("ScopeSentry 不支持的能力断言: %s", capability)
+			return fmt.Errorf("ScopeSentry does not support this capability assertion: %s", capability)
 		}
 		if !capabilities[capability] {
 			missing = append(missing, capability)
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("ScopeSentry 模板未开启用户要求的能力: %s", strings.Join(missing, ", "))
+		return fmt.Errorf("the ScopeSentry template does not enable the user-required capability: %s", strings.Join(missing, ", "))
 	}
 	return nil
 }
 
 func (a *ScopeSentryAdapter) session(ctx context.Context, conn *Connection) (*http.Client, string, error) {
 	if conn.Resource.AuthType != "password" {
-		return nil, "", fmt.Errorf("ScopeSentry 当前仅支持用户名和密码认证")
+		return nil, "", fmt.Errorf("ScopeSentry currently supports only username and password authentication")
 	}
 	if strings.TrimSpace(conn.Resource.Username) == "" || conn.Secret == "" {
 		return nil, "", fmt.Errorf("is empty")
@@ -490,7 +490,7 @@ func (a *ScopeSentryAdapter) session(ctx context.Context, conn *Connection) (*ht
 		token = strings.TrimSpace(fmt.Sprint(data["accessToken"]))
 	}
 	if token == "" || token == "<nil>" {
-		return nil, "", fmt.Errorf("ScopeSentry 登录响应未包含 access_token")
+		return nil, "", fmt.Errorf("the ScopeSentry login response does not contain access_token")
 	}
 	return client, token, nil
 }
@@ -559,7 +559,7 @@ func scopeSentryPorts(value string) (string, error) {
 		for _, bound := range bounds {
 			port, err := strconv.Atoi(bound)
 			if err != nil || port < 1 || port > 65535 || (previous > 0 && port < previous) {
-				return "", fmt.Errorf("ScopeSentry ports 包含无效端口")
+				return "", fmt.Errorf("ScopeSentry ports contains an invalid port")
 			}
 			previous = port
 		}
@@ -577,7 +577,7 @@ func scopeSentryLowLoadOptions(options map[string]interface{}) (string, int, boo
 		return "", 0, false, false, false, false, err
 	}
 	if !portScan && !siteIdentify {
-		return "", 0, false, false, false, false, fmt.Errorf("ScopeSentry 至少需要启用 port_scan 或 site_identify")
+		return "", 0, false, false, false, false, fmt.Errorf("ScopeSentry requires at least one of port_scan or site_identify to be enabled")
 	}
 	ports, err := scopeSentryPorts(strings.TrimSpace(fmt.Sprint(options["ports"])))
 	if options["ports"] == nil {
@@ -670,11 +670,11 @@ var scopeSentryTemplateOptions = taskOptionAllowed(
 func scopeSentryCloneTemplate(source map[string]interface{}) (map[string]interface{}, error) {
 	raw, err := json.Marshal(source)
 	if err != nil {
-		return nil, fmt.Errorf("ScopeSentry 复制基模板失败: %w", err)
+		return nil, fmt.Errorf("failed to clone the ScopeSentry base template: %w", err)
 	}
 	var result map[string]interface{}
 	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, fmt.Errorf("ScopeSentry 复制基模板失败: %w", err)
+		return nil, fmt.Errorf("failed to clone the ScopeSentry base template: %w", err)
 	}
 	return result, nil
 }
@@ -710,7 +710,7 @@ func scopeSentryCapabilitySet(options map[string]interface{}) (map[string]bool, 
 		return nil, false, err
 	}
 	if configured && len(values) == 0 {
-		return nil, false, fmt.Errorf("ScopeSentry enabled_capabilities 至少需要一项能力")
+		return nil, false, fmt.Errorf("ScopeSentry enabled_capabilities requires at least one capability")
 	}
 	known := make(map[string]struct{}, len(scopeSentryRequiredCapabilities))
 	for _, capability := range scopeSentryRequiredCapabilities {
@@ -720,15 +720,15 @@ func scopeSentryCapabilitySet(options map[string]interface{}) (map[string]bool, 
 	for _, value := range values {
 		capability := strings.ToLower(strings.TrimSpace(value))
 		if _, exists := known[capability]; !exists {
-			return nil, false, fmt.Errorf("ScopeSentry 不支持的模板能力: %s", capability)
+			return nil, false, fmt.Errorf("ScopeSentry does not support this template capability: %s", capability)
 		}
 		result[capability] = true
 	}
 	if configured && result["service_fingerprint"] && !result["port_scan"] {
-		return nil, false, fmt.Errorf("ScopeSentry service_fingerprint 需要同时启用 port_scan")
+		return nil, false, fmt.Errorf("ScopeSentry service_fingerprint requires port_scan to be enabled too")
 	}
 	if configured && (result["site_capture"] || result["tls_probe"]) && !result["site_identify"] {
-		return nil, false, fmt.Errorf("ScopeSentry site_capture/tls_probe 需要同时启用 site_identify")
+		return nil, false, fmt.Errorf("ScopeSentry site_capture/tls_probe requires site_identify to be enabled too")
 	}
 	return result, configured, nil
 }
@@ -830,7 +830,7 @@ func scopeSentryEnableInstalledPlugins(template map[string]interface{}, options 
 		parameterLists[mapping.Module] = moduleParameterLists
 	}
 	if len(missingCapabilities) > 0 {
-		return nil, fmt.Errorf("ScopeSentry 上游未安装请求能力对应的插件: %s", strings.Join(missingCapabilities, ", "))
+		return nil, fmt.Errorf("the ScopeSentry upstream does not have the plugin required by the requested capability: %s", strings.Join(missingCapabilities, ", "))
 	}
 	template["Parameters"] = parameters
 	template["ParameterLists"] = parameterLists
@@ -876,7 +876,7 @@ func scopeSentryCustomizeTemplate(source map[string]interface{}, name string, op
 			return nil, portsErr
 		}
 		if !scopeSentrySelectionEnabled(result["PortScan"]) {
-			return nil, fmt.Errorf("ScopeSentry 设置 ports 前需要启用 port_scan")
+			return nil, fmt.Errorf("ScopeSentry requires port_scan to be enabled before setting ports")
 		}
 		scopeSentryUpdateModuleParameters(result, "PortScan", func(command string) string {
 			return scopeSentrySetParameter(command, "port", ports)
@@ -888,7 +888,7 @@ func scopeSentryCustomizeTemplate(source map[string]interface{}, name string, op
 			return nil, concurrencyErr
 		}
 		if !scopeSentrySelectionEnabled(result["PortScan"]) {
-			return nil, fmt.Errorf("ScopeSentry 设置 concurrency 前需要启用 port_scan")
+			return nil, fmt.Errorf("ScopeSentry requires port_scan to be enabled before setting concurrency")
 		}
 		scopeSentryUpdateModuleParameters(result, "PortScan", func(command string) string {
 			return scopeSentrySetParameter(command, "b", strconv.Itoa(concurrency))
@@ -908,7 +908,7 @@ func scopeSentryCustomizeTemplate(source map[string]interface{}, name string, op
 			}
 		}
 		if value && !siteEnabled {
-			return nil, fmt.Errorf("ScopeSentry 启用 %s 前需要启用 site_identify", field)
+			return nil, fmt.Errorf("ScopeSentry requires site_identify to be enabled before enabling %s", field)
 		}
 		if siteEnabled {
 			flag := map[string]string{"site_capture": "screenshot", "tls_probe": "tlsprobe"}[field]
@@ -924,7 +924,7 @@ func scopeSentryCustomizeTemplate(source map[string]interface{}, name string, op
 			return nil, pocErr
 		}
 		if len(pocIDs) > 0 && !scopeSentrySelectionEnabled(result["VulnerabilityScan"]) {
-			return nil, fmt.Errorf("ScopeSentry 选择 POC 前需要启用 vulnerability_scan")
+			return nil, fmt.Errorf("ScopeSentry requires vulnerability_scan to be enabled before selecting POCs")
 		}
 		selected := make([]interface{}, len(pocIDs))
 		for index, value := range pocIDs {
@@ -944,7 +944,7 @@ func scopeSentryCustomizeTemplate(source map[string]interface{}, name string, op
 			}
 		}
 		if len(missing) > 0 {
-			return nil, fmt.Errorf("ScopeSentry 基模板不包含请求的插件能力: %s", strings.Join(missing, ", "))
+			return nil, fmt.Errorf("the ScopeSentry base template does not include the requested plugin capability: %s", strings.Join(missing, ", "))
 		}
 	}
 	return result, nil
@@ -956,7 +956,7 @@ func (a *ScopeSentryAdapter) CreateTemplate(ctx context.Context, conn *Connectio
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" || len(name) > 150 || strings.ContainsAny(name, "\r\n") {
-		return nil, fmt.Errorf("ScopeSentry 模板名称必填、不能换行且不能超过 150 字符")
+		return nil, fmt.Errorf("the ScopeSentry template name is required, cannot contain newlines, and cannot exceed 150 characters")
 	}
 	client, token, err := a.session(ctx, conn)
 	if err != nil {
@@ -970,7 +970,7 @@ func (a *ScopeSentryAdapter) CreateTemplate(ctx context.Context, conn *Connectio
 	}
 	existingID, _ := scopeSentryTemplateByName(templates, name)
 	if existingID != "" && req.PresetID == "" {
-		return nil, fmt.Errorf("ScopeSentry 模板名称已存在: %s", name)
+		return nil, fmt.Errorf("the ScopeSentry template name already exists: %s", name)
 	}
 	baseID := strings.TrimSpace(req.BaseTemplateID)
 	saveID := ""
@@ -980,7 +980,7 @@ func (a *ScopeSentryAdapter) CreateTemplate(ctx context.Context, conn *Connectio
 	} else if baseID == "" {
 		baseID, _ = scopeSentryTemplateByName(templates, "default")
 		if baseID == "" {
-			return nil, fmt.Errorf("ScopeSentry 未找到 default 基模板")
+			return nil, fmt.Errorf("the ScopeSentry default base template was not found")
 		}
 	} else {
 		baseID, err = scopeSentryValidateObjectID(baseID, "base_template_id", false)
@@ -1008,7 +1008,7 @@ func (a *ScopeSentryAdapter) CreateTemplate(ctx context.Context, conn *Connectio
 		"pageIndex": 1, "pageSize": 200, "search": "",
 	})
 	if pluginErr != nil {
-		return nil, fmt.Errorf("读取 ScopeSentry 已安装插件失败: %w", pluginErr)
+		return nil, fmt.Errorf("failed to read the ScopeSentry installed plugins: %w", pluginErr)
 	}
 	var autoEnabled []map[string]interface{}
 	missingModules, missingErr := scopeSentryMissingCapabilityModules(source, req.Options, plugins)
@@ -1081,7 +1081,7 @@ func (a *ScopeSentryAdapter) CreateTemplate(ctx context.Context, conn *Connectio
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	return nil, fmt.Errorf("ScopeSentry 模板已保存但回查不到: %s", name)
+	return nil, fmt.Errorf("the ScopeSentry template was saved but cannot be found on re-query: %s", name)
 }
 
 func (a *ScopeSentryAdapter) ensureTemplate(ctx context.Context, client *http.Client, conn *Connection, token string, options map[string]interface{}) (string, error) {
@@ -1098,7 +1098,7 @@ func (a *ScopeSentryAdapter) ensureTemplate(ctx context.Context, client *http.Cl
 	existingID, _ := scopeSentryTemplateByName(templates, templateName)
 	defaultID, _ := scopeSentryTemplateByName(templates, "default")
 	if defaultID == "" {
-		return "", fmt.Errorf("ScopeSentry 未找到 default 扫描模板")
+		return "", fmt.Errorf("the ScopeSentry default scan template was not found")
 	}
 	detail, err := scopeSentryRequest(ctx, client, conn, token, http.MethodPost, "/api/task/template/detail", nil, map[string]string{"id": defaultID})
 	if err != nil {
@@ -1129,7 +1129,7 @@ func (a *ScopeSentryAdapter) ensureTemplate(ctx context.Context, client *http.Cl
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	return "", fmt.Errorf("ScopeSentry 专用低负载模板创建后不可见")
+	return "", fmt.Errorf("the dedicated ScopeSentry low-load template is invisible after creation")
 }
 
 var scopeSentryTaskOptions = taskOptionAllowed(
@@ -1146,7 +1146,7 @@ func scopeSentryValidateObjectID(value, field string, optional bool) (string, er
 		return "", nil
 	}
 	if !scopeSentryTaskIDPattern.MatchString(value) {
-		return "", fmt.Errorf("invalid", field)
+		return "", fmt.Errorf("invalid %s", field)
 	}
 	return strings.ToLower(value), nil
 }
@@ -1154,7 +1154,7 @@ func scopeSentryValidateObjectID(value, field string, optional bool) (string, er
 func scopeSentrySelectNodes(upstream interface{}, requested []string, allNodes bool) ([]string, error) {
 	available := scopeSentryOnlineNodes(upstream)
 	if len(available) == 0 {
-		return nil, fmt.Errorf("ScopeSentry 未返回在线扫描节点")
+		return nil, fmt.Errorf("ScopeSentry returned no online scan nodes")
 	}
 	if allNodes {
 		return available, nil
@@ -1181,26 +1181,26 @@ func scopeSentrySourceFilter(options map[string]interface{}) (map[string][]inter
 	}
 	object, ok := value.(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("ScopeSentry 任务选项 source_filter 必须是对象")
+		return nil, fmt.Errorf("the ScopeSentry task option source_filter must be an object")
 	}
 	if len(object) > 50 {
-		return nil, fmt.Errorf("ScopeSentry source_filter 字段过多")
+		return nil, fmt.Errorf("ScopeSentry source_filter has too many fields")
 	}
 	result := make(map[string][]interface{}, len(object))
 	keyPattern := regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]{0,99}$`)
 	for key, raw := range object {
 		if !keyPattern.MatchString(key) || strings.Contains(key, "..") {
-			return nil, fmt.Errorf("ScopeSentry source_filter 字段名无效: %s", key)
+			return nil, fmt.Errorf("invalid ScopeSentry source_filter field name: %s", key)
 		}
 		items, ok := raw.([]interface{})
 		if !ok || len(items) > 1000 {
-			return nil, fmt.Errorf("ScopeSentry source_filter.%s 必须是不超过 1000 项的数组", key)
+			return nil, fmt.Errorf("ScopeSentry source_filter.%s must be an array of at most 1000 items", key)
 		}
 		for _, item := range items {
 			switch item.(type) {
 			case string, bool, float64, json.Number:
 			default:
-				return nil, fmt.Errorf("ScopeSentry source_filter.%s 包含不支持的值类型", key)
+				return nil, fmt.Errorf("ScopeSentry source_filter.%s contains an unsupported value type", key)
 			}
 		}
 		result[key] = items
@@ -1232,7 +1232,7 @@ func (a *ScopeSentryAdapter) CreateTask(ctx context.Context, conn *Connection, r
 		"pageIndex": 1, "pageSize": 200, "search": "",
 	})
 	if err != nil {
-		return nil, fmt.Errorf("读取 ScopeSentry 已安装插件失败: %w", err)
+		return nil, fmt.Errorf("failed to read the ScopeSentry installed plugins: %w", err)
 	}
 	allNodes, err := taskOptionBool("ScopeSentry", req.Options, "all_nodes", false)
 	if err != nil {
@@ -1438,7 +1438,7 @@ func (a *ScopeSentryAdapter) GetTaskProfile(ctx context.Context, conn *Connectio
 		"pageIndex": 1, "pageSize": 200, "search": "",
 	})
 	if err != nil {
-		return nil, fmt.Errorf("读取 ScopeSentry 已安装插件失败: %w", err)
+		return nil, fmt.Errorf("failed to read the ScopeSentry installed plugins: %w", err)
 	}
 	availableCapabilities, unavailableCapabilities := scopeSentryAvailableCapabilities(plugins)
 	return map[string]interface{}{
@@ -1549,7 +1549,7 @@ func (a *ScopeSentryAdapter) ListTaskOptions(ctx context.Context, conn *Connecti
 			"pageIndex": 1, "pageSize": 200, "search": "",
 		})
 		if pluginErr != nil {
-			return nil, fmt.Errorf("读取 ScopeSentry 已安装插件失败: %w", pluginErr)
+			return nil, fmt.Errorf("failed to read the ScopeSentry installed plugins: %w", pluginErr)
 		}
 		summary, verificationToken, inspectionErr := scopeSentryTemplateInspection(payload, plugins)
 		if inspectionErr != nil {

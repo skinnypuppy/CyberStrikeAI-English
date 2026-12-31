@@ -437,7 +437,7 @@ func (s *Service) CreateResource(input CreateResourceInput) (ResourceView, error
 		return ResourceView{}, err
 	}
 	if _, ready := s.adapters[provider]; !ready {
-		return ResourceView{}, fmt.Errorf("not completed", providerDisplayName(provider))
+		return ResourceView{}, fmt.Errorf("not finished yet: %s", providerDisplayName(provider))
 	}
 	if len(input.Credential) > 8192 {
 		return ResourceView{}, fmt.Errorf("credential too long")
@@ -494,7 +494,7 @@ func (s *Service) UpdateResource(id string, input UpdateResourceInput) (Resource
 		return ResourceView{}, err
 	}
 	if _, ready := s.adapters[provider]; !ready {
-		return ResourceView{}, fmt.Errorf("not completed", providerDisplayName(provider))
+		return ResourceView{}, fmt.Errorf("not finished yet: %s", providerDisplayName(provider))
 	}
 	item.Name, item.Provider, item.BaseURL, item.Username, item.AuthType = name, provider, baseURL, username, authType
 	if input.VerifyTLS != nil {
@@ -536,7 +536,7 @@ func (s *Service) connection(id string, requireEnabled bool) (*Connection, Adapt
 	}
 	adapter, ok := s.adapters[normalizeProvider(item.Provider)]
 	if !ok {
-		return nil, nil, fmt.Errorf("not completed", providerDisplayName(item.Provider))
+		return nil, nil, fmt.Errorf("the %s adapter is not ready", providerDisplayName(item.Provider))
 	}
 	secret, err := s.cipher.decrypt(item.ID, item.SecretCiphertext)
 	if err != nil {

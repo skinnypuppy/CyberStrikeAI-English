@@ -98,7 +98,7 @@ func replaceProjectFactEvidence(tx *sql.Tx, factID, projectID string, assetIDs, 
 			var assetProject string
 			err := tx.QueryRow(`SELECT COALESCE(project_id,'') FROM assets WHERE id=?`, id).Scan(&assetProject)
 			if err == sql.ErrNoRows {
-				return fmt.Errorf("does not exist", id)
+				return fmt.Errorf("asset %q does not exist", id)
 			}
 			if err != nil {
 				return err
@@ -126,7 +126,7 @@ func replaceProjectFactEvidence(tx *sql.Tx, factID, projectID string, assetIDs, 
 			err := tx.QueryRow(`SELECT te.status, COALESCE(te.conversation_id,''), COALESCE(c.project_id,'')
 				FROM tool_executions te LEFT JOIN conversations c ON c.id=te.conversation_id WHERE te.id=?`, id).Scan(&status, &conversationID, &executionProject)
 			if err == sql.ErrNoRows {
-				return fmt.Errorf("does not exist", id)
+				return fmt.Errorf("tool execution record %q does not exist", id)
 			}
 			if err != nil {
 				return err
