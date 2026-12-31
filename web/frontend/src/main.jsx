@@ -19,7 +19,7 @@ import { I18nProvider, useI18n } from './lib/i18n';
 import { ThemeProvider } from './lib/theme';
 import './styles/app.css';
 
-const SEMI_LOCALES = { 'zh-CN': zhCN, 'en-US': enUS, 'ru-RU': ruRU, 'ar-SA': arSA };
+const SEMI_LOCALES = { 'en-US': enUS };
 
 function Shell() {
     const { lang } = useI18n();

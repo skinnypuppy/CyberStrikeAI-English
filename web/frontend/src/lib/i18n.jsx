@@ -5,14 +5,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { activateLocale, createTranslator } from './messages.js';
 
 export const LANGUAGES = [
-    { id: 'zh-CN', label: '简体中文' },
-    { id: 'en-US', label: 'English' },
-    { id: 'ru-RU', label: 'Русский' },
-    { id: 'ar-SA', label: 'العربية' }
+    { id: 'en-US', label: 'English' }
 ];
 
 const STORAGE_KEY = 'csai_lang';
-const DEFAULT_LANG = 'zh-CN';
+// English-only fork: en-US is the sole supported UI language and the
+// unconditional default, regardless of browser locale or stored preference.
+const DEFAULT_LANG = 'en-US';
 const RESOURCE_PREFIX = '/static/i18n';
 const cache = new Map();
 
@@ -21,11 +20,6 @@ function detectLanguage() {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored && LANGUAGES.some(item => item.id === stored)) return stored;
     } catch (error) { /* storage unavailable */ }
-    const nav = String(navigator.language || '').toLowerCase();
-    if (nav.startsWith('zh')) return 'zh-CN';
-    if (nav.startsWith('ru')) return 'ru-RU';
-    if (nav.startsWith('ar')) return 'ar-SA';
-    if (nav.startsWith('en')) return 'en-US';
     return DEFAULT_LANG;
 }
 

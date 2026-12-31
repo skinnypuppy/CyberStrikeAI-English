@@ -152,7 +152,7 @@ export default function Composer({
         const list = (Array.isArray(roles) ? roles : []).filter(item => item?.name);
         const named = list
             .filter(item => item.enabled !== false && item.name !== '默认')
-            .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+            .sort((a, b) => a.name.localeCompare(b.name));
         const fallback = list.find(item => item.name === '默认');
         const toOption = item => ({
             value: item.name === '默认' ? '' : item.name,

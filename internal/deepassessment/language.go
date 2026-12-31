@@ -183,12 +183,13 @@ var graphLabelSets = map[string]graphLabelSet{
 }
 
 // graphLabelsFor returns the host-written graph labels for a task language.
-// Unknown/empty languages fall back to the historical Chinese labels.
+// English-only fork: unknown/empty languages fall back to the English labels
+// (previously the historical Chinese labels).
 func graphLabelsFor(language string) graphLabelSet {
 	if set, ok := graphLabelSets[NormalizeLanguage(language)]; ok {
 		return set
 	}
-	return graphLabelSets[LanguageChinese]
+	return graphLabelSets[LanguageEnglish]
 }
 
 // These notices become observation titles, even when no model text is present.
