@@ -26,8 +26,8 @@ func testWorkflowDB(t *testing.T) *database.DB {
 func linearStartOutputGraph() string {
 	return `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
-    {"id": "out-1", "type": "output", "label": "输出", "position": {"x": 0, "y": 120}, "config": {"output_key": "result", "source_binding": {"from": "inputs", "field": "message"}}}
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "out-1", "type": "output", "label": "output", "position": {"x": 0, "y": 120}, "config": {"output_key": "result", "source_binding": {"from": "inputs", "field": "message"}}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "out-1"}
@@ -39,15 +39,15 @@ func linearStartOutputGraph() string {
 func conditionBranchGraph() string {
 	return `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
     {"id": "cond-1", "type": "condition", "label": "判断", "position": {"x": 0, "y": 80}, "config": {"expression": "{{inputs.message}} == yes"}},
-    {"id": "out-yes", "type": "output", "label": "是", "position": {"x": -80, "y": 160}, "config": {"output_key": "branch", "static_value": "yes"}},
-    {"id": "out-no", "type": "output", "label": "否", "position": {"x": 80, "y": 160}, "config": {"output_key": "branch", "static_value": "no"}}
+    {"id": "out-yes", "type": "output", "label": "yes", "position": {"x": -80, "y": 160}, "config": {"output_key": "branch", "static_value": "yes"}},
+    {"id": "out-no", "type": "output", "label": "no", "position": {"x": 80, "y": 160}, "config": {"output_key": "branch", "static_value": "no"}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "cond-1"},
-    {"id": "e2", "source": "cond-1", "target": "out-yes", "label": "是"},
-    {"id": "e3", "source": "cond-1", "target": "out-no", "label": "否"}
+    {"id": "e2", "source": "cond-1", "target": "out-yes", "label": "yes"},
+    {"id": "e3", "source": "cond-1", "target": "out-no", "label": "no"}
   ],
   "config": {"schema_version": 1}
 }`
@@ -69,9 +69,9 @@ func TestValidateGraphJSON_rejectsInvalidGraphs(t *testing.T) {
 			name: "start with incoming edge",
 			graph: `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
     {"id": "agent-1", "type": "agent", "label": "Agent", "position": {"x": 0, "y": 80}, "config": {"instruction": "noop"}},
-    {"id": "out-1", "type": "output", "label": "输出", "position": {"x": 0, "y": 160}, "config": {"output_key": "result"}}
+    {"id": "out-1", "type": "output", "label": "output", "position": {"x": 0, "y": 160}, "config": {"output_key": "result"}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "agent-1"},
@@ -79,15 +79,15 @@ func TestValidateGraphJSON_rejectsInvalidGraphs(t *testing.T) {
     {"id": "e3", "source": "agent-1", "target": "out-1"}
   ]
 }`,
-			wantErr: "开始节点",
+			wantErr: "on始节点",
 		},
 		{
 			name: "output with outgoing edge",
 			graph: `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
-    {"id": "out-1", "type": "output", "label": "输出", "position": {"x": 0, "y": 80}, "config": {"output_key": "result"}},
-    {"id": "end-1", "type": "end", "label": "结束", "position": {"x": 0, "y": 160}, "config": {}}
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "out-1", "type": "output", "label": "output", "position": {"x": 0, "y": 80}, "config": {"output_key": "result"}},
+    {"id": "end-1", "type": "end", "label": "end", "position": {"x": 0, "y": 160}, "config": {}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "out-1"},
@@ -100,9 +100,9 @@ func TestValidateGraphJSON_rejectsInvalidGraphs(t *testing.T) {
 			name: "tool without name",
 			graph: `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
     {"id": "tool-1", "type": "tool", "label": "工具", "position": {"x": 0, "y": 80}, "config": {}},
-    {"id": "out-1", "type": "output", "label": "输出", "position": {"x": 0, "y": 160}, "config": {"output_key": "result"}}
+    {"id": "out-1", "type": "output", "label": "output", "position": {"x": 0, "y": 160}, "config": {"output_key": "result"}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "tool-1"},
@@ -115,11 +115,11 @@ func TestValidateGraphJSON_rejectsInvalidGraphs(t *testing.T) {
 			name: "condition with too many branches",
 			graph: `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
     {"id": "cond-1", "type": "condition", "label": "判断", "position": {"x": 0, "y": 80}, "config": {"expression": "{{inputs.message}}"}},
-    {"id": "out-1", "type": "output", "label": "输出1", "position": {"x": -80, "y": 160}, "config": {"output_key": "a"}},
-    {"id": "out-2", "type": "output", "label": "输出2", "position": {"x": 0, "y": 160}, "config": {"output_key": "b"}},
-    {"id": "out-3", "type": "output", "label": "输出3", "position": {"x": 80, "y": 160}, "config": {"output_key": "c"}}
+    {"id": "out-1", "type": "output", "label": "output1", "position": {"x": -80, "y": 160}, "config": {"output_key": "a"}},
+    {"id": "out-2", "type": "output", "label": "output2", "position": {"x": 0, "y": 160}, "config": {"output_key": "b"}},
+    {"id": "out-3", "type": "output", "label": "output3", "position": {"x": 80, "y": 160}, "config": {"output_key": "c"}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "cond-1"},
@@ -134,8 +134,8 @@ func TestValidateGraphJSON_rejectsInvalidGraphs(t *testing.T) {
 			name: "orphan node",
 			graph: `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
-    {"id": "out-1", "type": "output", "label": "输出", "position": {"x": 0, "y": 80}, "config": {"output_key": "result"}},
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "out-1", "type": "output", "label": "output", "position": {"x": 0, "y": 80}, "config": {"output_key": "result"}},
     {"id": "agent-1", "type": "agent", "label": "孤岛", "position": {"x": 200, "y": 80}, "config": {"instruction": "noop"}}
   ],
   "edges": [
@@ -148,10 +148,10 @@ func TestValidateGraphJSON_rejectsInvalidGraphs(t *testing.T) {
 			name: "cycle",
 			graph: `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
     {"id": "agent-1", "type": "agent", "label": "Agent1", "position": {"x": 0, "y": 80}, "config": {"instruction": "noop", "output_key": "a1"}},
     {"id": "agent-2", "type": "agent", "label": "Agent2", "position": {"x": 0, "y": 160}, "config": {"instruction": "noop", "output_key": "a2"}},
-    {"id": "out-1", "type": "output", "label": "输出", "position": {"x": 0, "y": 240}, "config": {"output_key": "result"}}
+    {"id": "out-1", "type": "output", "label": "output", "position": {"x": 0, "y": 240}, "config": {"output_key": "result"}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "agent-1"},
@@ -166,14 +166,14 @@ func TestValidateGraphJSON_rejectsInvalidGraphs(t *testing.T) {
 			name: "output without key",
 			graph: `{
   "nodes": [
-    {"id": "start-1", "type": "start", "label": "开始", "position": {"x": 0, "y": 0}, "config": {}},
-    {"id": "out-1", "type": "output", "label": "输出", "position": {"x": 0, "y": 80}, "config": {}}
+    {"id": "start-1", "type": "start", "label": "on始", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "out-1", "type": "output", "label": "output", "position": {"x": 0, "y": 80}, "config": {}}
   ],
   "edges": [
     {"id": "e1", "source": "start-1", "target": "out-1"}
   ]
 }`,
-			wantErr: "输出变量名",
+			wantErr: "output变量名",
 		},
 	}
 

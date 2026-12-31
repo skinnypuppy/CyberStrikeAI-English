@@ -364,7 +364,7 @@ func TestVisionChannelReuseListModelsProbeAndDeleteGuard(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &visionResp); err != nil {
 		t.Fatalf("decode failed TestVision response: %v", err)
 	}
-	if visionResp.Success || !strings.Contains(visionResp.Error, "未正确读取测试图片") {
+	if visionResp.Success || !strings.Contains(visionResp.Error, "未正确读取test图片") {
 		t.Fatalf("expected text-only model failure on image probe, got %+v", visionResp)
 	}
 

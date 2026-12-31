@@ -56,19 +56,19 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 
 	upsertTool := mcp.Tool{
 		Name: builtin.ToolUpsertProjectFact,
-		Description: "写入或更新项目黑板事实，用于跨会话沉淀可复现上下文（非正式漏洞条目；可交付漏洞另用 record_vulnerability）。" +
-			"边渗透边记录：每确认新认知（端口/入口/凭据/可利用点）后立即调用，同 fact_key 覆盖更新，勿等会话结束。" +
-			"禁止仅写结论：summary 须含什么+在哪+如何验证；body 须含攻击链/请求响应/命令等复现细节。" +
-			"发现类建议 fact_key 为 finding|chain|exploit|poc/<slug>，category 对应 finding|chain|exploit|poc，body 按攻击链模板填写。" +
-			"脚本成果用 category=note、artifact/<slug>，body 记工作目录相对路径、依赖、调用方式与成功证据；测试结果用 category=note、test/<slug>，body 记已测条件、证据及复测触发条件，阴性结论勿用 deprecated。" +
-			"环境类用 target|auth|infra|business/<slug>。同 fact_key 覆盖更新。需当前对话已绑定项目。",
-		ShortDescription: "写入/更新项目事实（含攻击链 body）",
+		Description: "Write/update project blackboard facts for cross-session reproducible context (not formal vulnerability entries; for deliverable vulnerabilities use record_vulnerability)." +
+			"Record as you go: call immediately after each new confirmed insight (port/entry/credential/exploitable point), covering updates with the same fact_key; do not wait for the session to end." +
+			"Writing only conclusions is forbidden: the summary must state what + where + how to verify; the body must include reproduction details such as the attack chain, request/response, and commands." +
+			"for findings, a fact_key of finding|chain|exploit|poc/<slug> is recommended, with category set to finding|chain|exploit|poc, and the body filled per the attack chain template." +
+			"For script artifacts use category=note with artifact/<slug>, with the body recording the working-directory-relative path, dependencies, invocation, and success evidence; for test results use category=note with test/<slug>, with the body recording tested conditions, evidence, and retest trigger conditions - never use deprecated for negative conclusions." +
+			"for environment classes use target|auth|infra|business/<slug>. Covering updates with the same fact_key. Requires the current conversation to be bound to a project.",
+		ShortDescription: "write/update project facts (including the attack chain body)",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"fact_key": map[string]interface{}{
 					"type":        "string",
-					"description": "项目内唯一 key：target/primary_domain、finding/sqli-login、exploit/upload-rce 等",
+					"description": "unique key within the project: target/primary_domain, finding/sqli-login, exploit/upload-rce, etc.",
 				},
 				"category": map[string]interface{}{
 					"type":        "string",
@@ -77,39 +77,39 @@ func registerProjectFactTools(mcpServer *mcp.Server, db *database.DB, cfg *confi
 				},
 				"summary": map[string]interface{}{
 					"type":        "string",
-					"description": "索引用一行：结论 + 位置 + 触发/验证要点（勿仅写「存在 XSS」等空话）",
+					"description": "one line per index entry: conclusion + location + trigger/verification essentials (no empty phrases like 'XSS exists')",
 				},
 				"body": map[string]interface{}{
 					"type": "string",
-					"description": "完整可复现详情（仅 get_project_fact 返回）：须含攻击链步骤、原始 HTTP/命令、响应现象、证据与关联。" +
-						"发现/利用类首次写入必填；环境类建议含来源证据。攻击链类可参考模板章节：结论、目标与入口、攻击链、Exploit/POC、关键证据、关联、备注。" +
-						"更新已有 fact_key 时若省略或留空 body，将保留库中已有 body（可只改 summary）。",
+					"description": "Full reproducible details (returned only by get_project_fact): must include attack chain steps, raw HTTP/commands, response phenomena, evidence, and links." +
+						"Required on first write for discovery/exploitation classes; source evidence recommended for environment classes. Attack-chain classes may reference template sections: conclusion, objective and entry, attack chain, Exploit/POC, key evidence, links, notes." +
+						"When updating an existing fact_key, if body is omitted or empty, the existing body in the library is kept (only the summary may be changed).",
 				},
 				"confidence": map[string]interface{}{
 					"type":        "string",
-					"description": "confirmed | tentative | deprecated。升级为 confirmed 必须同时提供 confirmation_note。",
+					"description": "confirmed | tentative | deprecated. Upgrading to confirmed also requires confirmation_note.",
 					"enum":        []string{"confirmed", "tentative", "deprecated"},
 				},
 				"confirmation_note": map[string]interface{}{
 					"type":        "string",
-					"description": "把事实标为 confirmed 时的审核说明。省略则不能从其他可信度升级为已确认。",
+					"description": "Review notes when marking a fact as confirmed. If omitted, it cannot be upgraded to confirmed from a lower confidence.",
 				},
 				"pinned": map[string]interface{}{
 					"type":        "boolean",
-					"description": "是否优先出现在黑板索引",
+					"description": "whether to prioritize in the blackboard index",
 				},
 				"related_vulnerability_id": map[string]interface{}{
 					"type":        "string",
-					"description": "可选：关联的漏洞记录 ID",
+					"description": "optional: linked vulnerability record ID",
 				},
 				"asset_ids": map[string]interface{}{
 					"type":        "array",
-					"description": "可选：这条事实对应的资产 ID。传入后替换原关联；不传则保留。已确认且同时有成功工具回执时，计入资产观察覆盖。",
+					"description": "optional: the asset ID this fact corresponds to. Passing it replaces the existing link; omitting it keeps the current link. When confirmed with a successful tool receipt, it counts toward asset observation coverage.",
 					"items":       map[string]interface{}{"type": "string"},
 				},
 				"execution_ids": map[string]interface{}{
 					"type":        "array",
-					"description": "可选：支持这条事实的成功工具执行 ID（tool_executions.id）。传入后替换原关联；不传则保留。",
+					"description": "optional: the successful tool execution ID (tool_executions.id) supporting this fact. Passing it replaces the existing link; omitting it keeps the current link.",
 					"items":       map[string]interface{}{"type": "string"},
 				},
 				"links": map[string]interface{}{

@@ -15,7 +15,7 @@ func TestNativeSplitterPreservesUnicodeAndMakesProgressWithLargeOverlap(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Repeat("中文🙂 evidence。\n", 50)
+	text := strings.Repeat("medium文🙂 evidence。\n", 50)
 	docs, err := splitter.Transform(context.Background(), []*Document{{ID: "source", Content: text, MetaData: map[string]any{"source": "fixture"}}})
 	if err != nil {
 		t.Fatal(err)

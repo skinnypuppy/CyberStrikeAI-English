@@ -25,7 +25,7 @@ func (m *Manager) CreateItem(category, title, content string) (*KnowledgeItem, e
 
 func (m *Manager) UpdateItem(id, category, title, content string) (*KnowledgeItem, error) {
 	if id == "" {
-		return nil, errors.New("知识项不存在")
+		return nil, errors.New("knowledge item does not exist")
 	}
 	item := &KnowledgeItem{ID: id, Category: category, Title: title, Content: content, UpdatedAt: time.Now()}
 	if err := m.changeDocument(id, item); err != nil {
@@ -36,7 +36,7 @@ func (m *Manager) UpdateItem(id, category, title, content string) (*KnowledgeIte
 
 func (m *Manager) DeleteItem(id string) error {
 	if id == "" {
-		return errors.New("知识项不存在")
+		return errors.New("knowledge item does not exist")
 	}
 	return m.changeDocument(id, nil)
 }
@@ -47,7 +47,7 @@ func (m *Manager) changeDocument(id string, next *KnowledgeItem) error {
 	m.filesMu.Lock()
 	defer m.filesMu.Unlock()
 	if strings.TrimSpace(m.basePath) == "" {
-		return errors.New("知识库路径未配置")
+		return errors.New("knowledge base path not configured")
 	}
 	tx, err := m.db.Begin()
 	if err != nil {
@@ -85,7 +85,7 @@ func (m *Manager) changeDocument(id string, next *KnowledgeItem) error {
 		return fmt.Errorf("保存知识项失败: %w", err)
 	}
 	if n, err := result.RowsAffected(); err != nil || n != 1 {
-		return errors.New("知识项未保存，已保留原文件")
+		return errors.New("knowledge item not saved; original file kept")
 	}
 	if id != "" && next != nil {
 		if _, err := tx.Exec("DELETE FROM knowledge_embeddings WHERE item_id = ?", id); err != nil {
@@ -174,7 +174,7 @@ func documentNameFromBase(base, path string) (string, error) {
 	}
 	rel, err := filepath.Rel(base, full)
 	if err != nil || !filepath.IsLocal(rel) || rel == "." || !strings.EqualFold(filepath.Ext(rel), ".md") {
-		return "", errors.New("知识项文件路径无效")
+		return "", errors.New("invalid knowledge item file path")
 	}
 	return rel, nil
 }
@@ -205,7 +205,7 @@ func (m *Manager) checkReferences(tx *sql.Tx, change *documentChange, next *Know
 			continue
 		}
 		if change.name != "" && other == change.name {
-			return false, errors.New("知识项文件已被其他记录引用")
+			return false, errors.New("knowledge item file referenced by other records")
 		}
 		if change.old != "" && other == change.old {
 			shared = true
@@ -232,7 +232,7 @@ func (d *documentChange) apply(next *KnowledgeItem, previous sql.NullString) err
 	mode := os.FileMode(0644)
 	if d.original != nil {
 		if !d.original.Mode().IsRegular() {
-			return errors.New("知识项不是普通文件")
+			return errors.New("knowledge item is not a plain file")
 		}
 		// When a shared document is copied under a new name, retain its
 		// original permission bits even though it must stay in place.
@@ -241,7 +241,7 @@ func (d *documentChange) apply(next *KnowledgeItem, previous sql.NullString) err
 	if d.old != "" && d.original != nil {
 		current, err := d.root.Lstat(d.old)
 		if err != nil || !os.SameFile(d.original, current) {
-			return errors.New("文件已更改，请先刷新知识库")
+			return errors.New("file changed; refresh the knowledge base first")
 		}
 		if previous.Valid {
 			data, err := d.root.ReadFile(d.old)
@@ -249,7 +249,7 @@ func (d *documentChange) apply(next *KnowledgeItem, previous sql.NullString) err
 				return err
 			}
 			if string(data) != previous.String {
-				return errors.New("文件已更改，请先刷新知识库")
+				return errors.New("file changed; refresh the knowledge base first")
 			}
 		}
 		backup := filepath.Join(filepath.Dir(d.old), ".previous-"+uuid.NewString())
@@ -286,7 +286,7 @@ func (d *documentChange) undo() error {
 		}
 		if err == nil {
 			if !os.SameFile(info, d.created) {
-				return errors.New("文件已被替换，保留旧副本供复核")
+				return errors.New("file was replaced; the old copy is kept for review")
 			}
 			if err := d.root.Remove(d.name); err != nil {
 				return err
@@ -297,7 +297,7 @@ func (d *documentChange) undo() error {
 		return nil
 	}
 	if _, err := d.root.Lstat(d.old); !os.IsNotExist(err) {
-		return errors.New("原路径已占用，保留旧副本供复核")
+		return errors.New("original path occupied; old copy kept for review")
 	}
 	return d.root.Rename(d.saved, d.old)
 }

@@ -149,7 +149,7 @@ func tail(s string, n int) string {
 	if len(s) <= n {
 		return s
 	}
-	return "…（前文省略）\n" + s[len(s)-n:]
+	return "...(earlier text omitted)\n" + s[len(s)-n:]
 }
 
 // copyFile is used for the operator-owned content that an update puts aside and takes

@@ -33,7 +33,7 @@ func newDeepAssessmentLanguageTestRouter(t *testing.T) (*AgentHandler, *gin.Engi
 		t.Fatal(err)
 	}
 	cfg := &config.Config{}
-	cfg.Roles = map[string]config.RoleConfig{"默认": {Enabled: true}}
+	cfg.Roles = map[string]config.RoleConfig{"default": {Enabled: true}}
 	h := &AgentHandler{db: db, config: cfg, logger: zap.NewNop()}
 	if err := h.InitDeepAssessments(func() (*config.Config, error) { return cfg, nil }); err != nil {
 		t.Fatal(err)
@@ -189,7 +189,7 @@ func TestDeepAssessmentContextInjectsLanguageRequirement(t *testing.T) {
 	}
 	task.Language = ""
 	ctx := deepAssessmentContext(task)
-	if strings.Contains(ctx, "Output language requirement") || strings.Contains(ctx, "输出语言要求") {
+	if strings.Contains(ctx, "Output language requirement") || strings.Contains(ctx, "output语言要求") {
 		t.Fatalf("legacy task context must not gain a language requirement: %s", ctx)
 	}
 }
@@ -199,7 +199,7 @@ func TestDeepAssessmentReportLanguage(t *testing.T) {
 	router := assessmentFindingRouter(h, task.OwnerID, map[string]bool{"assessments:read": true, "asset:read": true})
 	router.GET("/api/deep-assessments/:id/report", h.DeepAssessmentReport)
 	const path = "/api/deep-assessments/task/report"
-	const note = "## 目标\n原始记录 %s"
+	const note = "## target\n原始记录 %s"
 	han := regexp.MustCompile(`\p{Han}`)
 	report := func(query string) string {
 		t.Helper()
@@ -209,7 +209,7 @@ func TestDeepAssessmentReportLanguage(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.Contains(report(""), "生成时间") {
+	if !strings.Contains(report(""), "generated at") {
 		t.Fatal("legacy report should default to Chinese")
 	}
 	if err := h.deepAssessments.Store.Change(task.ID, "", "", "", func(v *deepassessment.Task) error {
@@ -228,7 +228,7 @@ func TestDeepAssessmentReportLanguage(t *testing.T) {
 	}
 	for _, tc := range []struct{ query, heading string }{
 		{"", "## Objective"}, {"?lang=unsupported", "## Objective"}, {"?lang=en-GB", "## Objective"},
-		{"?lang=ru-RU", "## Цель"}, {"?lang=ar-SA", "## الهدف"}, {"?lang=zh-CN", "## 目标"},
+		{"?lang=ru-RU", "## Цель"}, {"?lang=ar-SA", "## الهدف"}, {"?lang=zh-CN", "## target"},
 	} {
 		body := report(tc.query)
 		for _, want := range []string{tc.heading + "\n" + task.Objective, note, "tab=overview", "step_id=step1", "Original"} {

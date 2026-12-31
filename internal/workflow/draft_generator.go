@@ -83,14 +83,14 @@ type draftToolHint struct {
 }
 
 var draftToolHints = []draftToolHint{
-	{Label: "子域名发现", Keywords: []string{"子域名", "subdomain", "subfinder", "amass"}, Tools: []string{"subfinder", "amass"}},
-	{Label: "端口扫描", Keywords: []string{"端口", "port", "nmap", "rustscan", "masscan"}, Tools: []string{"nmap", "rustscan", "masscan"}},
-	{Label: "漏洞扫描", Keywords: []string{"漏洞", "vuln", "漏洞扫描", "nuclei", "nikto", "zap"}, Tools: []string{"nuclei", "nikto", "zap"}},
-	{Label: "暴露面探测", Keywords: []string{"目录", "路径", "暴露页面", "dir", "ffuf", "gobuster", "feroxbuster"}, Tools: []string{"ffuf", "gobuster", "feroxbuster", "dirsearch"}},
-	{Label: "证书与域名线索收集", Keywords: []string{"证书", "certificate", "crt"}, Tools: []string{"subfinder"}},
-	{Label: "云配置审计", Keywords: []string{"云", "cloud", "配置审计", "prowler", "scout"}, Tools: []string{"prowler", "scout-suite"}},
-	{Label: "容器安全检查", Keywords: []string{"容器", "镜像", "k8s", "kubernetes", "trivy", "kube"}, Tools: []string{"trivy", "kube-bench", "kube-hunter"}},
-	{Label: "威胁情报收集", Keywords: []string{"情报", "威胁情报", "threat", "ioc", "virustotal", "shodan", "fofa"}, Tools: []string{"virustotal_search", "shodan_search", "fofa_search"}},
+	{Label: "subdomain discovery", Keywords: []string{"subdomain", "subdomain", "subfinder", "amass"}, Tools: []string{"subfinder", "amass"}},
+	{Label: "port scan", Keywords: []string{"port", "port", "nmap", "rustscan", "masscan"}, Tools: []string{"nmap", "rustscan", "masscan"}},
+	{Label: "vulnerability scan", Keywords: []string{"vulnerability", "vuln", "vulnerability scan", "nuclei", "nikto", "zap"}, Tools: []string{"nuclei", "nikto", "zap"}},
+	{Label: "exposure surface probing", Keywords: []string{"directory", "path", "exposed page", "dir", "ffuf", "gobuster", "feroxbuster"}, Tools: []string{"ffuf", "gobuster", "feroxbuster", "dirsearch"}},
+	{Label: "certificate and domain lead collection", Keywords: []string{"certificate", "certificate", "crt"}, Tools: []string{"subfinder"}},
+	{Label: "cloud configuration audit", Keywords: []string{"cloud", "cloud", "configuration audit", "prowler", "scout"}, Tools: []string{"prowler", "scout-suite"}},
+	{Label: "container security check", Keywords: []string{"container", "image", "k8s", "kubernetes", "trivy", "kube"}, Tools: []string{"trivy", "kube-bench", "kube-hunter"}},
+	{Label: "threat intelligence collection", Keywords: []string{"intelligence", "threat intelligence", "threat", "ioc", "virustotal", "shodan", "fofa"}, Tools: []string{"virustotal_search", "shodan_search", "fofa_search"}},
 }
 
 var highRiskDraftRE = regexp.MustCompile(`(?i)(隔离|封禁|加固|修复|执行|命令|脚本|删除|清理|阻断|封锁|攻击|利用|getshell|shell|payload|exploit|isolate|block|execute|script|delete|exploit|payload)`)
@@ -101,9 +101,9 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 		return nil, fmt.Errorf("工作流需求不能为空")
 	}
 	capabilities := detectDraftCapabilities(prompt, req.AvailableTools)
-	wantsApproval := containsAnyFold(prompt, "审批", "确认", "审核", "负责人", "人工", "review", "approve", "approval", "human")
-	wantsReport := containsAnyFold(prompt, "报告", "汇总", "输出", "通知", "任务", "工单", "report", "summary", "notify", "ticket")
-	wantsCondition := containsAnyFold(prompt, "如果", "发现", "存在", "高危", "新增", "失败", "通过", "否则", "if", "when", "high", "critical", "new", "fail")
+	wantsApproval := containsAnyFold(prompt, "approval", "confirm", "review", "owner", "manual", "review", "approve", "approval", "human")
+	wantsReport := containsAnyFold(prompt, "report", "summary", "output", "notification", "task", "ticket", "report", "summary", "notify", "ticket")
+	wantsCondition := containsAnyFold(prompt, "if", "finding", "exists", "high", "new", "failed", "passed", "otherwise", "if", "when", "high", "critical", "new", "fail")
 	highRisk := highRiskDraftRE.MatchString(prompt)
 
 	builder := &draftGraphBuilder{x: 120, y: 150}
@@ -111,7 +111,7 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 	riskWarnings := make([]string, 0)
 	missingFields := make([]string, 0)
 
-	start := builder.add("start", "开始", map[string]any{"input_keys": "message, conversationId, projectId, target"}, 0)
+	start := builder.add("start", "start", map[string]any{"input_keys": "message, conversationId, projectId, target"}, 0)
 	previous := start
 	for _, capability := range capabilities {
 		hasTool := strings.TrimSpace(capability.ToolName) != ""
@@ -127,14 +127,14 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 			id = builder.add("agent", capability.Label, map[string]any{
 				"agent_mode":              "single",
 				"input_binding":           map[string]any{"from": "previous", "field": "output"},
-				"instruction":             capability.Label + "。根据用户需求执行安全流程步骤，并输出结构化结果：" + prompt,
+				"instruction":             capability.Label + ": execute the security workflow steps per the user's needs and output structured results:" + prompt,
 				"output_key":              "agent_result",
 				"join_strategy":           "all_merge",
 				"missing_tool_candidates": strings.Join(capability.ToolCandidates, ", "),
 			}, 0)
 			if len(capability.ToolCandidates) > 0 {
-				assumptions = append(assumptions, capability.Label+" 未匹配到已启用工具，已生成 Agent 草稿节点。")
-				missingFields = append(missingFields, capability.Label+": 选择或启用对应 MCP 工具")
+				assumptions = append(assumptions, capability.Label+" No enabled tool matched; an Agent draft node was generated.")
+				missingFields = append(missingFields, capability.Label+": select or enable the corresponding MCP tool")
 			}
 		}
 		builder.connect(previous, id, "", nil)
@@ -144,10 +144,10 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 	openConditionID := ""
 	if wantsCondition {
 		expr := `{{previous.output}} != ""`
-		label := "是否满足触发条件"
+		label := "whether trigger conditions are met"
 		if highRisk {
-			expr = `{{previous.output}} contains "高危"`
-			label = "是否需要高风险处置"
+			expr = `{{previous.output}} contains "high"`
+			label = "whether high-risk disposition is needed"
 		}
 		condition := builder.add("condition", label, map[string]any{"expression": expr, "join_strategy": "all_merge"}, 0)
 		builder.connect(previous, condition, "", nil)
@@ -158,15 +158,15 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 			"static_value":   "",
 			"join_strategy":  "all_merge",
 		}, 130)
-		builder.connect(condition, report, "否", map[string]any{"condition": `{{previous.matched}} == "false"`, "branch": "false"})
+		builder.connect(condition, report, "no", map[string]any{"condition": `{{previous.matched}} == "false"`, "branch": "false"})
 		previous = condition
 	}
 
 	insertedHITL := false
 	if highRisk {
 		if !req.Options.AllowHighRisk || wantsApproval {
-			approval := builder.add("hitl", "人工审批", map[string]any{
-				"prompt":         "请确认是否允许继续执行高风险处置：" + prompt,
+			approval := builder.add("hitl", "manual approval", map[string]any{
+				"prompt":         "Please confirm whether to allow continuing the high-risk disposition:" + prompt,
 				"prompt_binding": map[string]any{"from": "previous", "field": "output"},
 				"reviewer":       "human",
 				"join_strategy":  "all_merge",
@@ -179,10 +179,10 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 			previous = approval
 			insertedHITL = true
 		}
-		action := builder.add("agent", "执行受控处置", map[string]any{
+		action := builder.add("agent", "execute controlled disposition", map[string]any{
 			"agent_mode":                  "single",
 			"input_binding":               map[string]any{"from": "previous", "field": "output"},
-			"instruction":                 "仅在授权范围内生成处置步骤草稿；实际执行前必须由人工确认。用户需求：" + prompt,
+			"instruction":                 "generate disposition step drafts within the authorized scope only; a human must confirm before actual execution. User requirement: " + prompt,
 			"output_key":                  "remediation_plan",
 			"join_strategy":               "all_merge",
 			"risk_level":                  "high",
@@ -194,13 +194,13 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 		}
 		previous = action
 		if insertedHITL {
-			riskWarnings = append(riskWarnings, "检测到高风险动作，已加入人工审批与 requires_human_confirmation 标记。")
+			riskWarnings = append(riskWarnings, "High-risk action detected; added to manual approval and flagged requires_human_confirmation.")
 		} else {
-			riskWarnings = append(riskWarnings, "检测到高风险动作，已保留为草稿并添加 requires_human_confirmation 标记。")
+			riskWarnings = append(riskWarnings, "High-risk action detected; kept as a draft and flagged requires_human_confirmation.")
 		}
 	} else if wantsApproval {
-		approval := builder.add("hitl", "人工审批", map[string]any{
-			"prompt":         "请审核工作流阶段结果：" + prompt,
+		approval := builder.add("hitl", "manual approval", map[string]any{
+			"prompt":         "Please review the workflow phase results:" + prompt,
 			"prompt_binding": map[string]any{"from": "previous", "field": "output"},
 			"reviewer":       "human",
 			"join_strategy":  "all_merge",
@@ -229,13 +229,13 @@ func GenerateDraftFromNaturalLanguage(ctx context.Context, req DraftRequest) (*D
 	if req.Options.IncludeObjective {
 		graph.Config["objective"] = prompt
 	}
-	if req.Options.AllowSchedule && containsAnyFold(prompt, "每天", "每周", "定时", "周期", "持续", "daily", "weekly", "schedule", "monitor") {
-		if containsAnyFold(prompt, "每天", "daily") {
+	if req.Options.AllowSchedule && containsAnyFold(prompt, "daily", "weekly", "scheduled", "cycle", "persistent", "daily", "weekly", "schedule", "monitor") {
+		if containsAnyFold(prompt, "daily", "daily") {
 			graph.Config["trigger_suggestion"] = "daily"
 		} else {
 			graph.Config["trigger_suggestion"] = "scheduled"
 		}
-		assumptions = append(assumptions, "已记录定时触发建议；保存后仍需在触发器或角色绑定处配置。")
+		assumptions = append(assumptions, "Scheduled trigger suggestion recorded; after saving, configure it at the trigger or role binding.")
 	}
 
 	raw, _ := json.Marshal(graph)
@@ -275,13 +275,13 @@ func GenerateDraftFromLLMWithRuntime(ctx context.Context, runtime config.AgentRu
 	systemPrompt := `你是 CyberStrikeAI 的工作流编排助手。你必须把用户的一句话需求转换为可保存的工作流草稿 JSON。
 只返回 JSON 对象，不要 Markdown，不要解释。JSON 必须符合：
 {
-  "meta": {"id":"kebab-case-id","name":"短名称","description":"用户需求","enabled":true},
+  "meta": {"id":"kebab-case-id","name":"short name","description":"user requirements","enabled":true},
 	"graph": {
-    "nodes": [{"id":"start-1","type":"start","label":"显示名","position":{"x":120,"y":150},"config":{}}],
+    "nodes": [{"id":"start-1","type":"start","label":"display name","position":{"x":120,"y":150},"config":{}}],
     "edges": [{"id":"edge-1","source":"start-1","target":"node-2","label":"","config":{}}],
-    "config": {"schema_version":1,"generated_by":"llm","source_prompt":"用户原文"}
+    "config": {"schema_version":1,"generated_by":"llm","source_prompt":"user's original text"}
   },
-  "capabilities": [{"label":"能力名","tool_name":"已匹配工具名","tool_candidates":["候选工具"]}],
+  "capabilities": [{"label":"capability name","tool_name":"matched tool name","tool_candidates":["candidate tools"]}],
   "audit": {"assumptions":[],"missing_fields":[],"risk_warnings":[]}
 }
 硬性规则：
@@ -299,7 +299,7 @@ func GenerateDraftFromLLMWithRuntime(ctx context.Context, runtime config.AgentRu
 - 高风险动作（执行脚本、隔离、封禁、删除、利用、payload、命令执行等）必须加入 hitl 审批，或在高风险节点 config 中标记 requires_human_confirmation:"true"、risk_level:"high"。
 - 不要生成会真实执行攻击的参数；工具参数使用 {{inputs.target}}、{{inputs.message}} 占位。
 - 所有节点 config 加 generated_by:"llm" 和 needs_review:"true"。`
-	userPrompt := fmt.Sprintf("用户需求：%s\n\n选项：%+v\n\n可用工具 JSON：%s", prompt, req.Options, string(toolJSON))
+	userPrompt := fmt.Sprintf("User requirement: %s\n\nOptions: %+v\n\nAvailable tools JSON: %s", prompt, req.Options, string(toolJSON))
 	extraFields := draftRequestExtraFields(oa)
 	oa.Reasoning.Mode = "off"
 	var fallbacks []config.OpenAIConfig
@@ -486,10 +486,10 @@ func normalizeLLMDraft(prompt string, req DraftRequest, env llmDraftEnvelope) *D
 	audit.HighRisk = highRisk
 	audit.NeedsHITL = graphHasNodeType(g, "hitl")
 	if highRisk && !audit.NeedsHITL && !graphHasConfirmation(g) {
-		audit.RiskWarnings = append(audit.RiskWarnings, "大模型生成包含高风险语义，请补充人工审批或确认标记后再运行。")
+		audit.RiskWarnings = append(audit.RiskWarnings, "The LLM output contains high-risk semantics; add manual approval or a confirmation flag before running.")
 	}
 	if len(audit.RiskWarnings) == 0 && highRisk {
-		audit.RiskWarnings = append(audit.RiskWarnings, "检测到高风险动作，已标记为需要重点审计。")
+		audit.RiskWarnings = append(audit.RiskWarnings, "High-risk action detected; flagged for focused auditing.")
 	}
 	meta := env.Meta
 	if strings.TrimSpace(meta.Description) == "" {
@@ -521,10 +521,10 @@ func normalizeLLMEdgeConfig(edge *graphEdge, nodeTypes map[string]string, condit
 	}
 	conditionBranchCounts[edge.Source]++
 	branch := "true"
-	label := "是"
+	label := "yes"
 	if conditionBranchCounts[edge.Source] > 1 {
 		branch = "false"
-		label = "否"
+		label = "no"
 	}
 	edge.Label = label
 	edge.Config["branch"] = branch
@@ -562,7 +562,7 @@ func normalizeLLMNodeConfig(prompt string, node *graphNode, enabledTools map[str
 		ensureJoinStrategy(node)
 	case "hitl":
 		if cfgString(node.Config, "prompt") == "" {
-			node.Config["prompt"] = "请审核工作流阶段结果：" + prompt
+			node.Config["prompt"] = "Please review the workflow phase results:" + prompt
 		}
 		if cfgString(node.Config, "reviewer") == "" {
 			node.Config["reviewer"] = "human"
@@ -586,7 +586,7 @@ func normalizeAgentDraftConfig(prompt string, node *graphNode, usedOutputKeys ma
 		node.Config["agent_mode"] = "single"
 	}
 	if cfgString(node.Config, "instruction") == "" {
-		node.Config["instruction"] = node.Label + "。根据用户需求执行安全流程步骤，并输出结构化结果：" + prompt
+		node.Config["instruction"] = node.Label + ": execute the security workflow steps per the user's needs and output structured results:" + prompt
 	}
 	if _, ok := parseFieldBinding(node.Config, "input_binding"); !ok {
 		node.Config["input_binding"] = map[string]any{"from": "previous", "field": "output"}
@@ -703,7 +703,7 @@ func detectDraftCapabilities(prompt string, tools []DraftTool) []DraftCapability
 		}
 	}
 	if len(capabilities) == 0 {
-		capabilities = append(capabilities, DraftCapability{Label: "节点能力", ToolCandidates: nil})
+		capabilities = append(capabilities, DraftCapability{Label: "node capabilities", ToolCandidates: nil})
 	}
 	return capabilities
 }
@@ -741,14 +741,14 @@ func containsAnyFold(text string, needles ...string) bool {
 
 func draftOutputLabel(wantsReport bool) string {
 	if wantsReport {
-		return "输出报告"
+		return "output report"
 	}
-	return "输出"
+	return "output"
 }
 
 func branchLabel(source, conditionID string) string {
 	if source == conditionID && conditionID != "" {
-		return "是"
+		return "yes"
 	}
 	return ""
 }

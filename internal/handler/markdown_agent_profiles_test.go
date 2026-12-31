@@ -45,7 +45,7 @@ func TestMarkdownAgentProfilesCoexistAndStayUnambiguous(t *testing.T) {
 		return w
 	}
 
-	// Issue #27：已有 orchestrator.md 时仍可新增第二个 Deep 主代理，并限定子代理。
+	// Issue #27：已有 orchestrator.md 时仍可new第二个 Deep 主代理，并限定子代理。
 	w := call(http.MethodPost, "/agents", map[string]any{
 		"filename": "web-orch.md", "name": "Web Orchestrator", "kind": "orchestrator", "mode": "deep",
 		"subagents": []string{"recon"}, "instruction": "coordinate web testing",
@@ -53,7 +53,7 @@ func TestMarkdownAgentProfilesCoexistAndStayUnambiguous(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("second deep orchestrator rejected: %d %s", w.Code, w.Body.String())
 	}
-	// 旧前端的 kind: plan_execute 必须成为主代理，而不是被当作子代理。
+	// 旧前端的 kind: plan_execute 必须成为主代理，而不yes被当作子代理。
 	w = call(http.MethodPost, "/agents", map[string]any{"filename": "planner.md", "name": "Planner", "kind": "plan_execute", "instruction": "plan"})
 	if w.Code != http.StatusOK {
 		t.Fatalf("plan_execute orchestrator rejected: %d %s", w.Code, w.Body.String())
@@ -62,14 +62,14 @@ func TestMarkdownAgentProfilesCoexistAndStayUnambiguous(t *testing.T) {
 	if !strings.Contains(string(planner), "kind: orchestrator") || !strings.Contains(string(planner), "mode: plan_execute") {
 		t.Fatalf("planner front matter: %s", planner)
 	}
-	// orchestrator.md 已是 Deep 默认，不能再声明第二个 Deep 默认。
+	// orchestrator.md 已yes Deep default，不能再声明第二个 Deep default。
 	w = call(http.MethodPut, "/agents/web-orch.md", map[string]any{
 		"name": "Web Orchestrator", "kind": "orchestrator", "mode": "deep", "default": true, "instruction": "x",
 	})
 	if w.Code != http.StatusConflict {
 		t.Fatalf("second deep default must conflict: %d %s", w.Code, w.Body.String())
 	}
-	// 固定文件名与 mode 冲突时拒绝原始 Markdown。
+	// 固定文件名与 mode 冲突时rejected原始 Markdown。
 	w = call(http.MethodPut, "/agents/"+agents.OrchestratorMarkdownFilename, map[string]any{
 		"name": "Main", "raw": "---\nname: Main\nmode: supervisor\n---\n\nmain\n",
 	})

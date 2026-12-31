@@ -225,21 +225,21 @@ func (h *FofaHandler) ParseNaturalLanguage(c *gin.Context) {
 	req.Text = strings.TrimSpace(req.Text)
 	provider := normalizeSpaceSearchProvider(req.Provider)
 	if provider == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "provider 不支持，可选：fofa、zoomeye、quake、shodan"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "provider not supported; options: fofa, zoomeye, quake, shodan"})
 		return
 	}
 	if req.Text == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "text 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "text cannot be empty"})
 		return
 	}
 
 	if h.cfg == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "系统配置未初始化"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "system configuration not initialized"})
 		return
 	}
 	if strings.TrimSpace(h.cfg.OpenAI.APIKey) == "" || strings.TrimSpace(h.cfg.OpenAI.Model) == "" {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "未配置 AI 模型：请在系统设置中填写 openai.api_key 与 openai.model（支持 OpenAI 兼容 API，如 DeepSeek）",
+			"error": "no AI model configured: fill in openai.api_key and openai.model in system settings (OpenAI-compatible APIs such as DeepSeek are supported)",
 			"need":  []string{"openai.api_key", "openai.model"},
 		})
 		return
@@ -253,7 +253,7 @@ FOFA 官方查询语法参考：
 - 常用字段：app、title、body、header、host、domain、ip、port、protocol、country、province、city、server、icp、cert、icon_hash、fid。
 - 字段示例：
   - app="Apache"
-  - title="后台管理"
+  - title="backend administration"
   - body="Powered by"
   - header="JSESSIONID"
   - domain="example.com"
@@ -266,7 +266,7 @@ FOFA 官方查询语法参考：
   - icon_hash="-247388890"
 - 组合示例：
   - app="Apache" && country="CN"
-  - title="login" || title="登录"
+  - title="login" || title="login"
   - (app="Apache" || app="nginx") && port="443"
   - domain="example.com" && !title="404"
   - cert="example.com" && port="443"
@@ -284,7 +284,7 @@ ZoomEye 查询语法参考：
 - 字段示例：
   - app="Apache"
   - service="ssh"
-  - title="登录"
+  - title="login"
   - domain="example.com"
   - hostname="example.com"
   - ip="1.1.1.1"
@@ -298,7 +298,7 @@ ZoomEye 查询语法参考：
   - iconhash="-247388890"
 - 组合示例：
   - app="nginx" && country="CN"
-  - service="http" && (title="login" || title="登录")
+  - service="http" && (title="login" || title="login")
   - domain="example.com" && !app="cloudflare"
   - port=443 && country="US"
   - app="Elasticsearch" && port=9200
@@ -318,19 +318,19 @@ Quake 查询语法参考：
   - port:443
   - service.name:"http"
   - service.name:"ssh"
-  - service.http.title:"登录"
+  - service.http.title:"login"
   - service.http.server:"nginx"
   - service.http.response.header:"JSESSIONID"
   - service.http.favicon.hash:"-247388890"
-  - country_cn:"中国"
-  - province_cn:"浙江"
-  - city_cn:"杭州"
+  - country_cn:"China"
+  - province_cn:"Zhejiang"
+  - city_cn:"Hangzhou"
 - 组合示例：
-  - service.name:"http" AND country_cn:"中国"
+  - service.name:"http" AND country_cn:"China"
   - (service.name:"http" OR service.name:"https") AND port:443
   - domain:"example.com" AND NOT service.http.title:"404"
   - service.http.title:"login" AND port:443
-  - service.name:"ssh" AND country_cn:"中国"
+  - service.name:"ssh" AND country_cn:"China"
 - 生成注意：
   - 用户说“中国/浙江/杭州”等中文地理位置时，Quake 优先使用 country_cn/province_cn/city_cn 并保留中文值。
   - 用户说“标题”映射为 service.http.title；说“Server/服务端软件”映射为 service.http.server；说“favicon/hash/icon”映射为 service.http.favicon.hash。
@@ -375,8 +375,8 @@ Shodan 官方查询语法参考：
 1) 只输出 JSON（不要 markdown、不要代码块、不要额外解释文本）
 2) JSON 结构必须是：
 {
-  "query": "string，%s 查询语法（可直接粘贴到 %s 或本系统查询框）",
-  "explanation": "string，可选，解释你如何映射字段/逻辑",
+  "query": "string; %s query syntax (can be pasted directly into %s or this system's query box)",
+  "explanation": "string, optional; explain how you mapped the fields/logic",
   "warnings": ["string"...] 可选，列出歧义/风险/需要人工确认的点
 }
 3) 如果用户输入本身已经是 %s 查询语法（或非常接近该语法的表达式），应当“原样返回”为 query：
@@ -397,7 +397,7 @@ Shodan 官方查询语法参考：
 - 只生成资产测绘/信息收集查询语法，不生成扫描、利用、爆破、绕过、命令执行或攻击步骤。
 `, engineName, engineName, engineName, engineName, engineName, syntaxNotes))
 
-	userPrompt := fmt.Sprintf("自然语言意图：%s", req.Text)
+	userPrompt := fmt.Sprintf("natural language intent: %s", req.Text)
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 90*time.Second)
 	defer cancel()
@@ -414,7 +414,7 @@ Shodan 官方查询语法参考：
 	if err != nil {
 		// Upstream bodies and endpoints can carry credentials; keep them in the log only.
 		h.logger.Warn("FOFA自然语言解析：LLM调用失败", zap.Error(err))
-		c.JSON(http.StatusBadGateway, gin.H{"error": "AI 解析失败，请检查模型配置或稍后重试"})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "AI parsing failed; check the model configuration or try again later"})
 		return
 	}
 
@@ -422,7 +422,7 @@ Shodan 官方查询语法参考：
 	if extractErr != nil {
 		snippet := trimSnippet(content, 1200)
 		c.JSON(http.StatusBadGateway, gin.H{
-			"error":   "AI 返回内容无法解析为 JSON，请稍后重试或换个描述方式",
+			"error":   "the AI response could not be parsed as JSON; try again or rephrase",
 			"snippet": snippet,
 		})
 		return
@@ -433,7 +433,7 @@ Shodan 官方查询语法参考：
 		// 直接回传一部分原文，方便排查，但避免太大
 		snippet := trimSnippet(content, 1200)
 		c.JSON(http.StatusBadGateway, gin.H{
-			"error":   "AI 返回内容无法解析为 JSON，请稍后重试或换个描述方式",
+			"error":   "the AI response could not be parsed as JSON; try again or rephrase",
 			"snippet": snippet,
 		})
 		return
@@ -442,7 +442,7 @@ Shodan 官方查询语法参考：
 	if parsed.Query == "" {
 		// query 允许为空（表示需求不明确），但前端需要明确提示
 		if len(parsed.Warnings) == 0 {
-			parsed.Warnings = []string{"需求信息不足，未能生成可用的 " + engineName + " 查询语法，请补充关键条件（如国家/端口/产品/域名等）。"}
+			parsed.Warnings = []string{"insufficient requirement information; could not generate a usable " + engineName + " query syntax; add key conditions (e.g. country/port/product/domain)."}
 		}
 	}
 
@@ -551,13 +551,13 @@ func (h *FofaHandler) Search(c *gin.Context) {
 	}
 	provider := normalizeSpaceSearchProvider(req.Provider)
 	if provider == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "provider 不支持，可选：fofa、zoomeye、quake、shodan"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "provider not supported; options: fofa, zoomeye, quake, shodan"})
 		return
 	}
 
 	req.Query = strings.TrimSpace(req.Query)
 	if req.Query == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "query 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "query cannot be empty"})
 		return
 	}
 	if req.Size <= 0 {
@@ -584,7 +584,7 @@ func (h *FofaHandler) Search(c *gin.Context) {
 	apiKey := h.resolveAPIKey(provider)
 	if apiKey == "" {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error":   "FOFA 未配置：请在系统设置的资产管理中填写 FOFA API Key，或设置环境变量 FOFA_API_KEY",
+			"error":   "FOFA not configured: fill in the FOFA API Key under asset management in system settings, or set the FOFA_API_KEY environment variable",
 			"need":    []string{"fofa.api_key"},
 			"env_key": []string{"FOFA_API_KEY"},
 		})
@@ -636,7 +636,7 @@ func (h *FofaHandler) Search(c *gin.Context) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("FOFA 返回非 2xx: %d", resp.StatusCode)})
+		c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("FOFA returned non-2xx: %d", resp.StatusCode)})
 		return
 	}
 
@@ -648,7 +648,7 @@ func (h *FofaHandler) Search(c *gin.Context) {
 	if apiResp.Error {
 		msg := strings.TrimSpace(apiResp.ErrMsg)
 		if msg == "" {
-			msg = "FOFA 返回错误"
+			msg = "FOFA returned an error"
 		}
 		c.JSON(http.StatusBadGateway, gin.H{"error": msg})
 		return
@@ -689,7 +689,7 @@ func (h *FofaHandler) searchExternalProvider(c *gin.Context, provider string, re
 			"shodan":  "SHODAN_API_KEY",
 		}[provider]
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error":   providerDisplayName(provider) + " 未配置：请在 config.yaml 中填写 api_key，或设置环境变量 " + envKey,
+			"error":   providerDisplayName(provider) + " not configured: fill in api_key in config.yaml, or set the environment variable " + envKey,
 			"need":    []string{provider + ".api_key"},
 			"env_key": []string{envKey},
 		})
@@ -731,7 +731,7 @@ func (h *FofaHandler) searchZoomEye(c *gin.Context, req fofaSearchRequest, apiKe
 		return
 	}
 	if zoomEyeRequestFailed(apiResp.Code, apiResp.Message) {
-		msg := firstNonEmptySpaceSearchValue(apiResp.Message, messageFromRawObject(apiResp.Data), "ZoomEye 返回错误")
+		msg := firstNonEmptySpaceSearchValue(apiResp.Message, messageFromRawObject(apiResp.Data), "ZoomEye returned an error")
 		c.JSON(http.StatusBadGateway, gin.H{"error": msg})
 		return
 	}
@@ -775,7 +775,7 @@ func (h *FofaHandler) searchQuake(c *gin.Context, req fofaSearchRequest, apiKey 
 		return
 	}
 	if !isZeroSpaceSearchCode(apiResp.Code) {
-		msg := firstNonEmptySpaceSearchValue(apiResp.Message, messageFromRawObject(apiResp.Data), "Quake 返回错误")
+		msg := firstNonEmptySpaceSearchValue(apiResp.Message, messageFromRawObject(apiResp.Data), "Quake returned an error")
 		c.JSON(http.StatusBadGateway, gin.H{"error": msg})
 		return
 	}
@@ -926,10 +926,10 @@ func extractRemoteAPIError(body []byte, statusCode int, label string) string {
 		}
 	}
 	if len(trimmed) > 0 && trimmed[0] == '<' {
-		return fmt.Sprintf("%s 返回了网页而不是 JSON（HTTP %d），请检查 Base URL 或网络是否被拦截", label, statusCode)
+		return fmt.Sprintf("%s returned a web page instead of JSON (HTTP %d); check the Base URL or whether the network is intercepted", label, statusCode)
 	}
 	if statusCode < 200 || statusCode >= 300 {
-		return fmt.Sprintf("%s 返回非 2xx: %d", label, statusCode)
+		return fmt.Sprintf("%s returned non-2xx: %d", label, statusCode)
 	}
 	return ""
 }
@@ -991,7 +991,7 @@ func (h *FofaHandler) searchShodan(c *gin.Context, req fofaSearchRequest, apiKey
 	shortfall := expectedCount - len(matches)
 	warning := ""
 	if shortfall > 0 {
-		warning = fmt.Sprintf("Shodan 统计总数为 %d，但本次分页实际只返回 %d/%d 条明细", apiResp.Total, len(matches), expectedCount)
+		warning = fmt.Sprintf("Shodan reports %d total, but this page actually returned %d/%d records", apiResp.Total, len(matches), expectedCount)
 	}
 	c.JSON(http.StatusOK, fofaSearchResponse{
 		Provider:      "shodan",
@@ -1074,7 +1074,7 @@ func (h *FofaHandler) doJSONRequest(c *gin.Context, method, endpoint, apiKey, he
 		return false
 	}
 	if err := json.Unmarshal(respBody, out); err != nil {
-		if msg := extractRemoteAPIError(respBody, resp.StatusCode, label); strings.Contains(msg, "网页") {
+		if msg := extractRemoteAPIError(respBody, resp.StatusCode, label); strings.Contains(msg, "page") {
 			c.JSON(http.StatusBadGateway, gin.H{"error": msg})
 			return false
 		}
@@ -1090,11 +1090,11 @@ func safeFofaRequestError(err error) (status int, message string, timeout bool) 
 		(errors.As(err, &netErr) && netErr.Timeout())
 	if timeout {
 		return http.StatusGatewayTimeout,
-			"FOFA 请求超时（60 秒）：请稍后重试，或减少返回数量和返回字段",
+			"FOFA request timed out (60s): retry later, or reduce the return count and fields",
 			true
 	}
 	return http.StatusBadGateway,
-		"无法连接 FOFA 服务，请检查服务器网络或代理配置",
+		"cannot connect to the FOFA service; check the server's network or proxy configuration",
 		false
 }
 

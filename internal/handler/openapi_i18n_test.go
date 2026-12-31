@@ -4,14 +4,14 @@ import "testing"
 
 func TestEnrichSpecWithI18nKeysForAssetImport(t *testing.T) {
 	responses := map[string]interface{}{
-		"200": map[string]interface{}{"description": "导入完成"},
-		"400": map[string]interface{}{"description": "数量或资产字段校验失败"},
-		"403": map[string]interface{}{"description": "缺少 asset:write 权限或无权访问指定项目"},
-		"500": map[string]interface{}{"description": "导入事务失败"},
+		"200": map[string]interface{}{"description": "import completed"},
+		"400": map[string]interface{}{"description": "数量或资产字段校验failed"},
+		"403": map[string]interface{}{"description": "缺少 asset:write permissions或none权访问指定project"},
+		"500": map[string]interface{}{"description": "导入事务failed"},
 	}
 	operation := map[string]interface{}{
-		"tags":      []string{"资产管理"},
-		"summary":   "批量导入资产",
+		"tags":      []string{"asset management"},
+		"summary":   "批量import assets",
 		"responses": responses,
 	}
 	spec := map[string]interface{}{

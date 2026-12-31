@@ -14,7 +14,7 @@ const (
 	DefaultProjectLimit = 100
 )
 
-var ErrProjectNotFound = errors.New("项目不存在")
+var ErrProjectNotFound = errors.New("project does not exist")
 
 type ChatReader interface {
 	ChatRows(filter conversation.ChatFilter, sortBy string, limit, offset int) ([]conversation.Summary, error)

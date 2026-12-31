@@ -22,7 +22,7 @@ func fileManager(t *testing.T) *Manager {
 }
 func newFileItem(t *testing.T, m *Manager, title string) *KnowledgeItem {
 	t.Helper()
-	row, err := m.CreateItem("notes", title, "中文 & <记录>")
+	row, err := m.CreateItem("notes", title, "medium文 & <记录>")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -45,11 +45,11 @@ func IsSparseFactBody(category, factKey, body string) bool {
 	}
 	lower := strings.ToLower(body)
 	// 至少应包含可复现线索：步骤/请求/命令/代码块 之一
-	hasSteps := strings.Contains(lower, "攻击链") || strings.Contains(lower, "## 攻击") ||
+	hasSteps := strings.Contains(lower, "attack chain") || strings.Contains(lower, "## Attack") ||
 		strings.Contains(lower, "## exploit") || strings.Contains(lower, "## poc")
 	hasHTTP := strings.Contains(lower, "```http") || strings.Contains(lower, "```bash") ||
 		strings.Contains(lower, "curl ") || strings.Contains(lower, "get ") || strings.Contains(lower, "post ")
-	hasReq := strings.Contains(lower, "请求") || strings.Contains(lower, "响应") || strings.Contains(lower, "payload")
+	hasReq := strings.Contains(lower, "request") || strings.Contains(lower, "response") || strings.Contains(lower, "payload")
 	// 无攻击链/POC/请求等结构线索，视为仅结论性描述（不论长短）
 	return !(hasSteps || hasHTTP || hasReq)
 }
@@ -120,7 +120,7 @@ func SparseBodyWarning(category, factKey string) string {
 		return ""
 	}
 	return fmt.Sprintf(
-		"\n\n⚠ 提示：category=%q / fact_key=%q 属于攻击链类事实，但 body 为空或过简。请补充完整攻击链与 POC（参考模板），便于后续审计复现。\n建议 body 骨架：\n%s",
+		"\n\n⚠ Note: category=%q / fact_key=%q is an attack-chain-class fact, but the body is empty or too brief. Add the complete attack chain and POC (see the template) to support later audit and reproduction.\nSuggested body skeleton:\n%s",
 		category, factKey, FactBodyTemplate(category, factKey),
 	)
 }

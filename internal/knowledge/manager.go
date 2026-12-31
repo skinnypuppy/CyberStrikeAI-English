@@ -114,7 +114,7 @@ func (m *Manager) ScanKnowledgeBase() ([]string, error) {
 
 		// 第一个目录名作为分类（风险类型）
 		parts := strings.Split(relPath, string(filepath.Separator))
-		category := "未分类"
+		category := "uncategorized"
 		if len(parts) > 1 {
 			category = parts[0]
 		}

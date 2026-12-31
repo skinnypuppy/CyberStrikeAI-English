@@ -52,11 +52,11 @@ func TestExtractSurfaceDoesNotWidenToSiblingDomains(t *testing.T) {
 }
 
 func TestDeclaredTargetsAndExclusions(t *testing.T) {
-	declared := ExtractDeclaredTargets("评估 https://app.example.com/login 和 api.example.com，不要把说明文字当目标")
+	declared := ExtractDeclaredTargets("评估 https://app.example.com/login 和 api.example.com，do not把description文字当target")
 	if surfaceHit(t, declared, "app.example.com", "", 443, "https") == nil || surfaceHit(t, declared, "api.example.com", "", 0, "") == nil {
 		t.Fatal(declared)
 	}
-	excluded := ExcludedTargets("评估 https://app.example.com", "排除 payments.example.com 和 198.51.100.9")
+	excluded := ExcludedTargets("评估 https://app.example.com", "exclude payments.example.com 和 198.51.100.9")
 	hits, _ := ExtractSurface("https://app.example.com/a\nhttps://pay.payments.example.com/b\nhttp://198.51.100.9/c\nhttps://api.example.com/d", []ScopeSeed{{Domain: "example.com"}, {IP: "198.51.100.9"}})
 	kept := WithoutExcluded(hits, excluded)
 	if surfaceHit(t, kept, "app.example.com", "", 443, "https") == nil || surfaceHit(t, kept, "api.example.com", "", 443, "https") == nil {
@@ -71,13 +71,13 @@ func TestDeclaredTargetsAndExclusions(t *testing.T) {
 		t.Fatal("repeated objective was treated as an exclusion")
 	}
 
-	chineseURL := ExtractDeclaredTargets("对https://hb.icbc.com.cn/icbc/spac/spac.do的授信打分卡接口做未授权访问与越权测试等渗透测试，并给出可复现证据")
+	chineseURL := ExtractDeclaredTargets("对https://hb.icbc.com.cn/icbc/spac/spac.do的授信打分卡endpoint做unauthorized访问与privilege escalationtest等渗透test，并给出可reproduceevidence")
 	spac := surfaceHit(t, chineseURL, "hb.icbc.com.cn", "", 443, "https")
 	if spac == nil || !surfaceHasEndpoint(spac, "GET", "/icbc/spac/spac.do") || len(spac.Endpoints) != 1 {
 		t.Fatalf("Chinese URL boundary failed: %+v", chineseURL)
 	}
 
-	inlineHostPath := ExtractDeclaredTargets("对 hb.icbc.com.cn:8080 /icbc/hbfh/onlinebank/cspn 这套 H5 网点服务通，按 critical/high/medium/low 分级")
+	inlineHostPath := ExtractDeclaredTargets("对 hb.icbc.com.cn:8080 /icbc/hbfh/onlinebank/cspn 这套 H5 网点service通，按 critical/high/medium/low 分级")
 	cspn := surfaceHit(t, inlineHostPath, "hb.icbc.com.cn", "", 8080, "")
 	if cspn == nil || !surfaceHasEndpoint(cspn, "GET", "/icbc/hbfh/onlinebank/cspn") || len(cspn.Endpoints) != 1 {
 		t.Fatalf("inline host+path extraction failed: %+v", inlineHostPath)

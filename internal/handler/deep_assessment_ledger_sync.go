@@ -22,7 +22,7 @@ type syncDeepAssessmentLedgerRequest struct {
 // deep assessment into shared project test/* ledger facts, and optionally archives its step conversations.
 func (h *AgentHandler) SyncDeepAssessmentProjectLedger(c *gin.Context) {
 	if h == nil || h.deepAssessments == nil || h.deepAssessments.Store == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "深度测评服务未启用"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "deep assessment service not enabled"})
 		return
 	}
 	id := strings.TrimSpace(c.Param("id"))
@@ -45,13 +45,13 @@ func (h *AgentHandler) SyncDeepAssessmentProjectLedger(c *gin.Context) {
 	}
 	live := h.deepAssessments.Live(id)
 	if live.Active || live.Workers > 0 || deepassessment.Active(task.Status) {
-		c.JSON(http.StatusConflict, gin.H{"error": "请先等待或暂停深度测评执行收尾后再同步账本与归档步骤会话"})
+		c.JSON(http.StatusConflict, gin.H{"error": "wait for or pause the deep assessment's execution wrap-up before syncing the ledger and archiving step sessions"})
 		return
 	}
 	for _, st := range task.Steps {
 		switch st.Status {
 		case "running", "pausing", "uncertain", "cleanup_unconfirmed":
-			c.JSON(http.StatusConflict, gin.H{"error": "存在运行中或待核对清理的步骤会话，请先处理后再归档"})
+			c.JSON(http.StatusConflict, gin.H{"error": "step sessions are running or pending cleanup checks; resolve them before archiving"})
 			return
 		}
 	}
@@ -61,12 +61,12 @@ func (h *AgentHandler) SyncDeepAssessmentProjectLedger(c *gin.Context) {
 	if syncLedger && projectID != "" {
 		if hasSession && (!security.SessionHasPermission(c, "project:write") ||
 			!h.db.UserCanAccessResource(session.UserID, session.ScopeFor("project:write"), "project", projectID)) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "缺少绑定项目的写入权限（project:write）"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "missing the bound project's write permission (project:write)"})
 			return
 		}
 	}
 	if archiveChats && hasSession && !security.SessionHasPermission(c, "chat:write") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "归档步骤会话需要对话写入权限（chat:write）"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "archiving step sessions requires conversation write permission (chat:write)"})
 		return
 	}
 
@@ -194,7 +194,7 @@ func (h *AgentHandler) SyncDeepAssessmentProjectLedger(c *gin.Context) {
 	}
 
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "deep_assessment_sync_ledger", "同步深度测评账本并归档步骤会话", "deep_assessment", task.ID, map[string]any{
+		h.audit.RecordOK(c, "task", "deep_assessment_sync_ledger", "sync the deep assessment ledger and archive step sessions", "deep_assessment", task.ID, map[string]any{
 			"project_id":             projectID,
 			"facts_created":          res.FactsCreated,
 			"facts_updated":          res.FactsUpdated,

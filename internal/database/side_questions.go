@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-var ErrSideQuestionBusy = errors.New("当前会话已有正在执行的旁路提问，请等待完成或先停止")
-var ErrSideQuestionIdempotencyConflict = errors.New("client_request_id 已绑定不同的旁路问题")
+var ErrSideQuestionBusy = errors.New("this session already has a side question running; wait for completion or stop it first")
+var ErrSideQuestionIdempotencyConflict = errors.New("client_request_id is bound to a different side question")
 
 type SideQuestionSession struct {
 	ScopeKey        string    `json:"scope_key"`

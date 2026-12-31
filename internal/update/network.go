@@ -311,12 +311,12 @@ func formatRemoteAccessError(action, remoteURL, proxyURL string, err error) stri
 
 	var base string
 	if proxyURL != "" {
-		base = fmt.Sprintf("%s %s（通过代理 %s）：%s", action, remoteURL, redactedProxy, detail)
+		base = fmt.Sprintf("%s %s (via proxy %s): %s", action, remoteURL, redactedProxy, detail)
 	} else {
 		base = fmt.Sprintf("%s %s：%s", action, remoteURL, detail)
 	}
 	if hint := diagnoseRemoteAccessHint(remoteURL, proxyURL, detail); hint != "" {
-		return base + "（提示：" + hint + "）"
+		return base + "(hint: " + hint + "）"
 	}
 	return base
 }
@@ -326,7 +326,7 @@ func diagnoseRemoteAccessHint(remoteURL, proxyURL, detail string) string {
 	remoteLower := strings.ToLower(strings.TrimSpace(remoteURL))
 
 	if strings.Contains(lower, "permission denied (publickey)") || strings.Contains(lower, "host key verification failed") {
-		return "SSH 密钥认证或主机指纹校验失败，请确认运行服务的系统用户已配置对应 SSH 密钥与 known_hosts，或改用 HTTPS / 镜像加速源"
+		return "SSH key authentication or host fingerprint verification failed; confirm the service's system user has the SSH key and known_hosts configured, or switch to HTTPS / a mirror source"
 	}
 
 	if proxyURL != "" {
@@ -335,20 +335,20 @@ func diagnoseRemoteAccessHint(remoteURL, proxyURL, detail string) string {
 		}
 		if strings.Contains(strings.ToLower(proxyURL), "127.0.0.1") || strings.Contains(strings.ToLower(proxyURL), "localhost") {
 			if strings.Contains(lower, "failed to connect") || strings.Contains(lower, "connection refused") || strings.Contains(lower, "couldn't connect") {
-				return "无法连接本机代理端口；若服务端运行在虚拟机或 WSL 内而代理在宿主机，请开启代理的「允许局域网连接」并填写宿主机局域网 IP 而非 127.0.0.1"
+				return "cannot connect to the local proxy port; if the server runs inside a VM or WSL while the proxy runs on the host, enable the proxy's 'allow LAN connections' and use the host's LAN IP instead of 127.0.0.1"
 			}
 		}
 		if isNetworkTransportFailure(lower) {
-			return "通过当前更新代理访问远端失败，请检查代理节点在服务端机器内是否可达且能正常连通目标仓库，或直接将「更新源仓库地址」换为可用的镜像加速源"
+			return "accessing the remote through the current update proxy failed; check whether the proxy node is reachable from the server machine and can reach the target repository, or change the 'update source repository URL' to a usable mirror source"
 		}
 		return ""
 	}
 
 	if isNetworkTransportFailure(lower) {
 		if strings.Contains(remoteLower, "github.com") {
-			return "当前服务端直连 GitHub 的 TLS 握手被中断或网络不可达；可在「更新源 → 更新代理」中填写代理地址（虚拟机/WSL 请填宿主机局域网 IP），或将「更新源仓库地址」改为可用的 GitHub 镜像加速源 / SSH 地址后重试"
+			return "the server's direct TLS handshake with GitHub was interrupted or the network is unreachable; fill in a proxy address under 'Update source -> Update proxy' (use the host's LAN IP inside a VM/WSL), or change the 'update source repository URL' to a usable GitHub mirror / SSH address and retry"
 		}
-		return "远端网络连接或 TLS 握手异常；若需走代理访问，可在「更新源 → 更新代理」中填写代理地址后重试"
+		return "remote network connection or TLS handshake anomaly; if proxy access is needed, fill in a proxy address under 'Update source -> Update proxy' and retry"
 	}
 	return ""
 }

@@ -18,7 +18,7 @@ const (
 	ProjectStatusArchived = "archived"
 )
 
-var ErrProjectNotFound = errors.New("项目不存在")
+var ErrProjectNotFound = errors.New("project does not exist")
 
 // ValidateFactKey 校验事实 key（项目内唯一标识）。
 func ValidateFactKey(key string) error {

@@ -51,7 +51,7 @@ func (h *AgentHandler) tryContinueOnAgentEmptyResponse(
 	h.persistAgentAgentTraceForResume(conversationID, result)
 
 	backoff := multiagent.EmptyResponseContinueBackoff(*attempt-1, mw)
-	waitMsg := fmt.Sprintf("会话已结束但未捕获到助手正文，%d 秒后第 %d/%d 次自动续跑…",
+	waitMsg := fmt.Sprintf("the session ended but no assistant body was captured; auto-continuing %d/%d in %d seconds...",
 		int(backoff.Seconds()), *attempt, maxAttempts)
 	if progressCallback != nil {
 		progressCallback("agent_empty_response_continue", waitMsg, map[string]interface{}{
@@ -70,7 +70,7 @@ func (h *AgentHandler) tryContinueOnAgentEmptyResponse(
 
 	h.applyAgentTraceResumeSegment(conversationID, result, curHistory, curFinalMessage, "")
 	if progressCallback != nil {
-		progressCallback("agent_empty_response_continue", "已恢复上下文，正在续跑…", map[string]interface{}{
+		progressCallback("agent_empty_response_continue", "context restored; resuming...", map[string]interface{}{
 			"conversationId":   conversationID,
 			"source":           "pi",
 			"attempt":          *attempt,

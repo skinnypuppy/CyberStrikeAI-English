@@ -154,7 +154,7 @@ func resolveLatestStableTag(ctx context.Context, root, source, proxy string) (st
 	if len(tags) == 0 {
 		return "", &Error{
 			Reason:  "no_stable_tags",
-			Message: fmt.Sprintf("更新源仓库 %s 尚未发布正式版标签（vX.Y.Z）；如需跟随分支最新开发提交，请在「更新源」将更新通道切换为「Beta 版」", source),
+			Message: fmt.Sprintf("the update source repository %s has not published a release tag (vX.Y.Z); to follow the branch's latest development commits, switch the update channel to 'Beta' in 'Update source'", source),
 		}
 	}
 	return tags[0], nil

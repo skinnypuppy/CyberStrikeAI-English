@@ -702,9 +702,9 @@ func (r *piRun) run(ctx context.Context, message string) (*RunResult, error) {
 			if json.Unmarshal(e.Data, &data) == nil && data.Result != nil {
 				key, err := savePiContextCheckpoint(r.db, r.cfg.Project, r.projectID, r.conversationID, r.agentID, data.Result.Summary, data.SessionFile, data.EntryID)
 				if err != nil {
-					progress("progress", "保存项目续接记录失败；Pi 会话记录仍保留", map[string]any{"kind": "context_checkpoint_error"})
+					progress("progress", "failed to save the project continuation record; the Pi session transcript is retained", map[string]any{"kind": "context_checkpoint_error"})
 				} else if key != "" {
-					progress("context_checkpoint", "已保存项目续接记录", map[string]any{"factKey": key, "sessionFile": data.SessionFile, "sessionEntryId": data.EntryID})
+					progress("context_checkpoint", "project continuation record saved", map[string]any{"factKey": key, "sessionFile": data.SessionFile, "sessionEntryId": data.EntryID})
 				}
 			}
 		}
@@ -775,7 +775,7 @@ func (r *piRun) run(ctx context.Context, message string) (*RunResult, error) {
 			}
 			if json.Unmarshal(e.Data, &retry) == nil {
 				code, detail := piModelTransportFailure(retry.ErrorMessage)
-				message := fmt.Sprintf("模型请求将在 %s 后重试（%d/%d）。", time.Duration(retry.DelayMS)*time.Millisecond, retry.Attempt, retry.MaxAttempts)
+				message := fmt.Sprintf("The model request will retry in %s (%d/%d).", time.Duration(retry.DelayMS)*time.Millisecond, retry.Attempt, retry.MaxAttempts)
 				if detail != "" {
 					message += detail + "。"
 				}
@@ -809,7 +809,7 @@ func (r *piRun) run(ctx context.Context, message string) (*RunResult, error) {
 			if target == "" {
 				target = fmt.Sprintf("#%d", fo.Channel)
 			}
-			msg := fmt.Sprintf("🔀 当前模型通道请求异常，已自动切换至备用模型通道 %s。", target)
+			msg := fmt.Sprintf("The current model channel misbehaved; automatically switched to the fallback channel %s.", target)
 			progress("pi_model_failover", msg, map[string]any{
 				"model":       fo.Model,
 				"channel":     fo.Channel,
@@ -884,7 +884,7 @@ func (r *piRun) run(ctx context.Context, message string) (*RunResult, error) {
 			}
 			return seg, err
 		}, func(attempt, maxAttempts int) {
-			progress("agent_output_truncated_continue", fmt.Sprintf("模型输出达到长度上限，正在第 %d/%d 次自动续写…", attempt, maxAttempts), map[string]any{
+			progress("agent_output_truncated_continue", fmt.Sprintf("model output hit the length limit; auto-continuing %d/%d...", attempt, maxAttempts), map[string]any{
 				"attempt":          attempt,
 				"maxAttempts":      maxAttempts,
 				"completionReason": ReasonModelOutputTruncated,

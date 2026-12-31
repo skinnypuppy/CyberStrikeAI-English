@@ -118,7 +118,7 @@ func (h *KnowledgeHandler) GetItems(c *gin.Context) {
 		for _, item := range items {
 			cat := item.Category
 			if cat == "" {
-				cat = "未分类"
+				cat = "uncategorized"
 			}
 			groupedByCategory[cat] = append(groupedByCategory[cat], item)
 		}
@@ -335,15 +335,15 @@ func (h *KnowledgeHandler) DeleteItem(c *gin.Context) {
 	}
 
 	if h.audit != nil {
-		h.audit.RecordOK(c, "knowledge", "item_delete", "删除知识项", "knowledge_item", id, nil)
+		h.audit.RecordOK(c, "knowledge", "item_delete", "delete knowledge item", "knowledge_item", id, nil)
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "删除成功"})
+	c.JSON(http.StatusOK, gin.H{"message": "deleted successfully"})
 }
 
 // StartIndex 构建知识库向量索引。默认仅补齐尚无向量的知识项；mode=full 时全量重建。
 func (h *KnowledgeHandler) StartIndex(c *gin.Context) {
 	if err := h.indexer.TryBeginIndexRun(); err != nil {
-		c.JSON(http.StatusConflict, gin.H{"error": "已有索引任务正在进行，请等待完成"})
+		c.JSON(http.StatusConflict, gin.H{"error": "an index task is already running; wait for it to finish"})
 		return
 	}
 
@@ -353,18 +353,18 @@ func (h *KnowledgeHandler) StartIndex(c *gin.Context) {
 	}
 	if mode != "full" && mode != "missing" {
 		h.indexer.FinishIndexRun()
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的 mode 参数，可选值：missing、full"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid mode parameter; allowed values: missing, full"})
 		return
 	}
 
 	fullRebuild := mode == "full"
-	message := "索引构建已开始，将在后台进行"
+	message := "index build started; it will run in the background"
 	auditAction := "index_build"
-	auditDetail := "构建知识库索引"
+	auditDetail := "build knowledge base index"
 	if fullRebuild {
-		message = "全量索引重建已开始，将在后台进行"
+		message = "full index rebuild started; it will run in the background"
 		auditAction = "index_rebuild_full"
-		auditDetail = "全量重建知识库索引"
+		auditDetail = "fully rebuild knowledge base index"
 	}
 
 	go func() {
@@ -401,7 +401,7 @@ func (h *KnowledgeHandler) ScanKnowledgeBase(c *gin.Context) {
 	}
 
 	if len(itemsToIndex) == 0 {
-		c.JSON(http.StatusOK, gin.H{"message": "扫描完成，没有需要索引的新项或更新项"})
+		c.JSON(http.StatusOK, gin.H{"message": "scan complete; no new or updated items to index"})
 		return
 	}
 
@@ -460,7 +460,7 @@ func (h *KnowledgeHandler) ScanKnowledgeBase(c *gin.Context) {
 	}()
 
 	c.JSON(http.StatusOK, gin.H{
-		"message":        fmt.Sprintf("扫描完成，开始索引 %d 个新添加或更新的知识项", len(itemsToIndex)),
+		"message":        fmt.Sprintf("scan complete; indexing %d newly added or updated knowledge items", len(itemsToIndex)),
 		"items_to_index": len(itemsToIndex),
 	})
 }
@@ -497,7 +497,7 @@ func (h *KnowledgeHandler) DeleteRetrievalLog(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "删除成功"})
+	c.JSON(http.StatusOK, gin.H{"message": "deleted successfully"})
 }
 
 // GetIndexStatus 获取索引状态

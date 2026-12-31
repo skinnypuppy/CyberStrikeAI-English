@@ -12,7 +12,7 @@ import (
 
 func (h *AgentHandler) DeepAssessmentSurfaceItems(c *gin.Context) {
 	if !security.SessionHasPermission(c, "asset:read") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "缺少攻击面图访问权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "missing attack surface graph access permission"})
 		return
 	}
 	store := h.deepAssessments.Store
@@ -42,7 +42,7 @@ func (h *AgentHandler) DeepAssessmentSurfaceItems(c *gin.Context) {
 	decoder := json.NewDecoder(c.Request.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil || decoder.Decode(new(any)) != io.EOF {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "线索只接受类型、脱敏摘要、发现位置和关联事实"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "leads accept only type, sanitized summary, discovery location, and linked facts"})
 		return
 	}
 	item, err := store.SaveSurfaceItem(taskID, c.Param("itemId"), input.Revision, input.SurfaceItemInput)
@@ -51,7 +51,7 @@ func (h *AgentHandler) DeepAssessmentSurfaceItems(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "deep_assessment_surface_item", "保存攻击面线索", "deep_assessment", taskID,
+		h.audit.RecordOK(c, "task", "deep_assessment_surface_item", "save attack surface lead", "deep_assessment", taskID,
 			gin.H{"item_id": item.ID, "kind": item.Kind, "revision": item.Revision})
 	}
 	c.JSON(http.StatusOK, item)

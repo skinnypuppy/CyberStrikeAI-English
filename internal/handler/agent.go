@@ -261,7 +261,7 @@ func (h *AgentHandler) stopASMAgentContinuation(conversationID string) {
 	if h == nil || h.db == nil || strings.TrimSpace(conversationID) == "" {
 		return
 	}
-	count, err := h.db.StopASMAgentContinuationsForConversation(conversationID, "用户主动停止来源 Agent 对话，不再自动恢复")
+	count, err := h.db.StopASMAgentContinuationsForConversation(conversationID, "the user stopped the source agent conversation; no automatic recovery")
 	if err != nil {
 		if h.logger != nil {
 			h.logger.Warn("停止 ASM Agent 联动失败", zap.String("conversationId", conversationID), zap.Error(err))
@@ -291,7 +291,7 @@ func (h *AgentHandler) cancelRunningMCPToolsForConversation(conversationID strin
 	if h == nil || h.agent == nil {
 		return
 	}
-	n := h.agent.CancelRunningMCPToolsForConversation(conversationID, "会话已结束，自动终止仍在运行的工具")
+	n := h.agent.CancelRunningMCPToolsForConversation(conversationID, "the session ended; still-running tools terminated automatically")
 	if n > 0 && h.logger != nil {
 		h.logger.Info("已终止会话仍在运行的 MCP 工具", zap.String("conversationId", conversationID), zap.Int("count", n))
 	}
@@ -710,12 +710,12 @@ func appendAttachmentsToMessage(msg string, attachments []ChatAttachment, savedP
 	}
 	var b strings.Builder
 	b.WriteString(msg)
-	b.WriteString("\n\n[用户上传的文件]\n")
+	b.WriteString("\n\n[user-uploaded file]\n")
 	for i, a := range attachments {
 		if i < len(savedPaths) && savedPaths[i] != "" {
 			b.WriteString(fmt.Sprintf("- %s: %s\n", a.FileName, savedPaths[i]))
 		} else {
-			b.WriteString(fmt.Sprintf("- %s: （路径未知，可能保存失败）\n", a.FileName))
+			b.WriteString(fmt.Sprintf("- %s: (path unknown; may have failed to save)\n", a.FileName))
 		}
 	}
 	return b.String()
@@ -793,7 +793,7 @@ func (h *AgentHandler) finalizeRobotAgentError(ctx context.Context, assistantMes
 	if shouldPersistAgentAgentTraceAfterRunError(ctx) {
 		h.persistAgentAgentTraceForResume(conversationID, resultMA)
 	}
-	errMsg := "执行失败: " + multiagent.ClientRunErrorMessage(errMA)
+	errMsg := "execution failed: " + multiagent.ClientRunErrorMessage(errMA)
 	if assistantMessageID != "" {
 		_, _ = h.db.Exec("UPDATE messages SET content = ?, updated_at = ? WHERE id = ?", errMsg, time.Now(), assistantMessageID)
 		_ = h.db.AddProcessDetail(assistantMessageID, conversationID, "error", errMsg, nil)
@@ -959,7 +959,7 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 
 	finalMessage := message
 	var roleTools []string
-	if role != "" && role != "默认" && h.config.Roles != nil {
+	if role != "" && role != "default" && h.config.Roles != nil {
 		if r, exists := h.config.Roles[role]; exists && r.Enabled {
 			if r.UserPrompt != "" {
 				finalMessage = r.UserPrompt + "\n\n" + message
@@ -973,7 +973,7 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 	}
 
 	// 与 Agent 流式对话一致：先创建助手消息占位，用 progressCallback 写过程详情（不发送 SSE）
-	assistantMsg, err := h.db.AddMessage(conversationID, "assistant", "处理中...", nil)
+	assistantMsg, err := h.db.AddMessage(conversationID, "assistant", "processing...", nil)
 	if err != nil {
 		h.logger.Warn("机器人：创建助手消息占位失败", zap.Error(err))
 	}
@@ -1069,9 +1069,9 @@ func isInternalAgentDiagnosticProgress(eventType, message string, data interface
 		return true
 	case "progress":
 		msg := strings.TrimSpace(message)
-		if msg == "Agent TurnLoop 常驻多轮 runtime 已接管本轮会话。" ||
-			msg == "Agent TurnLoop 已在安全点切换到用户补充后的下一轮。" ||
-			msg == "已将用户补充推入 Agent TurnLoop，正在等待安全点切换…" {
+		if msg == "The Agent TurnLoop resident multi-round runtime has taken over this session." ||
+			msg == "The agent TurnLoop switched to the user-augmented next round at a safe point." ||
+			msg == "User additions pushed into the Agent TurnLoop; waiting for a safe point to switch..." {
 			return true
 		}
 		m, ok := data.(map[string]interface{})
@@ -1424,8 +1424,8 @@ func (h *AgentHandler) createProgressCallback(runCtx context.Context, cancelRun 
 					if query == "" {
 						if result, ok := dataMap["result"].(string); ok && result != "" {
 							// 尝试从结果中提取查询内容（如果结果包含"未找到与查询 'xxx' 相关的知识"）
-							if strings.Contains(result, "未找到与查询 '") {
-								start := strings.Index(result, "未找到与查询 '") + len("未找到与查询 '")
+							if strings.Contains(result, "not found for query '") {
+								start := strings.Index(result, "not found for query '") + len("not found for query '")
 								end := strings.Index(result[start:], "'")
 								if end > 0 {
 									query = result[start : start+end]
@@ -1434,7 +1434,7 @@ func (h *AgentHandler) createProgressCallback(runCtx context.Context, cancelRun 
 						}
 						// 如果还是为空，使用默认值
 						if query == "" {
-							query = "未知查询"
+							query = "unknown query"
 						}
 					}
 
@@ -1466,7 +1466,7 @@ func (h *AgentHandler) createProgressCallback(runCtx context.Context, cancelRun 
 						}
 
 						// 如果没有从元数据中提取到，但结果包含"找到 X 条"，至少标记为有结果
-						if len(retrievedItems) == 0 && strings.Contains(result, "找到") && !strings.Contains(result, "未找到") {
+						if len(retrievedItems) == 0 && strings.Contains(result, "found") && !strings.Contains(result, "not found") {
 							// 有结果，但无法准确提取ID，使用特殊标记
 							retrievedItems = []string{"_has_results"}
 						}
@@ -1486,7 +1486,7 @@ func (h *AgentHandler) createProgressCallback(runCtx context.Context, cancelRun 
 							"riskType": riskType,
 							"toolName": toolName,
 						}
-						if err := h.db.AddProcessDetail(assistantMessageID, conversationID, "knowledge_retrieval", fmt.Sprintf("检索知识: %s", query), retrievalData); err != nil {
+						if err := h.db.AddProcessDetail(assistantMessageID, conversationID, "knowledge_retrieval", fmt.Sprintf("retrieve knowledge: %s", query), retrievalData); err != nil {
 							h.logger.Warn("保存知识检索详情失败", zap.Error(err))
 						}
 					}
@@ -1758,7 +1758,7 @@ func (h *AgentHandler) cancelToolContinueAfter(conversationID, preferredExecID, 
 				"status":              "tool_abort_requested",
 				"conversationId":      conversationID,
 				"executionId":         execID,
-				"message":             "已请求终止当前工具调用；工具返回后本轮推理将继续（与 MCP 监控页终止一致）。",
+				"message":             "Termination of the current tool call requested; this round's reasoning continues after the tool returns (same as terminating from the MCP monitoring page).",
 				"continueAfter":       true,
 				"interruptWithNote":   note != "",
 				"continueWithoutTool": false,
@@ -1769,7 +1769,7 @@ func (h *AgentHandler) cancelToolContinueAfter(conversationID, preferredExecID, 
 				"status":              "tool_abort_requested",
 				"conversationId":      conversationID,
 				"executionId":         execID,
-				"message":             "已请求终止当前 execute 命令；命令返回后本轮推理将继续。",
+				"message":             "Termination of the current execute command requested; this round's reasoning continues after the command returns.",
 				"continueAfter":       true,
 				"interruptWithNote":   note != "",
 				"continueWithoutTool": false,
@@ -1781,7 +1781,7 @@ func (h *AgentHandler) cancelToolContinueAfter(conversationID, preferredExecID, 
 		return true, gin.H{
 			"status":              "tool_abort_requested",
 			"conversationId":      conversationID,
-			"message":             "已请求终止当前 execute 命令；命令返回后本轮推理将继续。",
+			"message":             "Termination of the current execute command requested; this round's reasoning continues after the command returns.",
 			"continueAfter":       true,
 			"interruptWithNote":   note != "",
 			"continueWithoutTool": false,
@@ -1804,13 +1804,13 @@ func (h *AgentHandler) CancelAgentLoop(c *gin.Context) {
 		return
 	}
 	if !h.agentConversationAllowed(c, req.ConversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
 	if req.ContinueAfter {
 		if h.tasks.GetTask(req.ConversationID) == nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "未找到正在执行的任务"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "no running task found"})
 			return
 		}
 		note := strings.TrimSpace(req.Reason)
@@ -1826,7 +1826,7 @@ func (h *AgentHandler) CancelAgentLoop(c *gin.Context) {
 			return
 		}
 		if activeExec != "" {
-			c.JSON(http.StatusNotFound, gin.H{"error": "未找到进行中的工具执行或该调用已结束"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "no running tool execution found, or the call already ended"})
 			return
 		}
 		// 无进行中的 MCP 工具（模型纯推理/流式输出阶段）：取消当前上下文并由 Agent 流式处理器合并用户补充后自动续跑。
@@ -1838,7 +1838,7 @@ func (h *AgentHandler) CancelAgentLoop(c *gin.Context) {
 			return
 		}
 		if !ok {
-			c.JSON(http.StatusNotFound, gin.H{"error": "未找到正在执行的任务"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "no running task found"})
 			return
 		}
 		h.logger.Info("对话页中断并继续（无 MCP 工具，将自动续跑）",
@@ -1848,7 +1848,7 @@ func (h *AgentHandler) CancelAgentLoop(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"status":              "interrupt_continue_scheduled",
 			"conversationId":      req.ConversationID,
-			"message":             "已请求暂停当前推理；用户补充将合并到上下文并自动继续执行（无需整轮停止）。",
+			"message":             "Pausing the current reasoning requested; user additions will merge into the context and execution auto-continues (no full-round stop needed).",
 			"continueAfter":       true,
 			"interruptWithNote":   note != "",
 			"continueWithoutTool": true,
@@ -1857,7 +1857,7 @@ func (h *AgentHandler) CancelAgentLoop(c *gin.Context) {
 	}
 
 	var cause error = ErrTaskCancelled
-	msg := "已提交取消请求，任务将在当前步骤完成后停止。"
+	msg := "Cancellation submitted; the task will stop after the current step completes."
 	h.stopASMAgentContinuation(req.ConversationID)
 	h.cancelRunningMCPToolsForConversation(req.ConversationID)
 	h.tasks.AbortActiveAgentExecute(req.ConversationID, "")
@@ -1871,7 +1871,7 @@ func (h *AgentHandler) CancelAgentLoop(c *gin.Context) {
 	}
 
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "未找到正在执行的任务"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "no running task found"})
 		return
 	}
 
@@ -1892,7 +1892,7 @@ func (h *AgentHandler) SubscribeAgentTaskEvents(c *gin.Context) {
 		return
 	}
 	if !h.agentConversationAllowed(c, conversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	if h.taskEventBus == nil {
@@ -2050,7 +2050,7 @@ func (h *AgentHandler) CreateBatchQueue(c *gin.Context) {
 	}
 
 	if len(req.Tasks) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "任务列表不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "task list cannot be empty"})
 		return
 	}
 
@@ -2063,23 +2063,23 @@ func (h *AgentHandler) CreateBatchQueue(c *gin.Context) {
 	}
 
 	if len(validTasks) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "没有有效的任务"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "no valid tasks"})
 		return
 	}
 	if session, ok := security.CurrentSession(c); ok && h.db != nil && session.Scope != database.RBACScopeAll && strings.TrimSpace(req.ProjectID) != "" {
 		if !h.db.UserCanAccessResource(session.UserID, session.Scope, "project", strings.TrimSpace(req.ProjectID)) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权在该项目下创建批量任务"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to create batch tasks under this project"})
 			return
 		}
 	}
 	if strings.TrimSpace(req.CollectionID) != "" {
 		collection, err := h.db.GetAssetCollection(strings.TrimSpace(req.CollectionID))
 		if err != nil || collection.ProjectID != strings.TrimSpace(req.ProjectID) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "资产集合不存在，或不属于所选项目"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "asset collection does not exist or does not belong to the selected project"})
 			return
 		}
 		if collection.MemberCount > 5000 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "资产集合超过 5000 个成员，请先缩小范围"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the asset collection exceeds 5000 members; narrow the scope first"})
 			return
 		}
 	}
@@ -2099,7 +2099,7 @@ func (h *AgentHandler) CreateBatchQueue(c *gin.Context) {
 	var nextRunAt *time.Time
 	if scheduleMode == "cron" {
 		if cronExpr == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "启用 Cron 调度时，调度表达式不能为空"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the schedule expression cannot be empty when cron scheduling is enabled"})
 			return
 		}
 		schedule, err := h.batchCronParser.Parse(cronExpr)
@@ -2136,7 +2136,7 @@ func (h *AgentHandler) CreateBatchQueue(c *gin.Context) {
 	if req.ExecuteNow {
 		ok, err := h.startBatchQueueExecution(queue.ID, false)
 		if !ok {
-			c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 			return
 		}
 		if err != nil {
@@ -2149,7 +2149,7 @@ func (h *AgentHandler) CreateBatchQueue(c *gin.Context) {
 		}
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "create_queue", "创建批量任务队列", "batch_queue", queue.ID, map[string]interface{}{
+		h.audit.RecordOK(c, "task", "create_queue", "create batch task queue", "batch_queue", queue.ID, map[string]interface{}{
 			"task_count": len(validTasks), "started": started,
 		})
 	}
@@ -2165,7 +2165,7 @@ func (h *AgentHandler) GetBatchQueue(c *gin.Context) {
 	queueID := c.Param("queueId")
 	queue, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"queue": queue})
@@ -2259,13 +2259,13 @@ func (h *AgentHandler) StartBatchQueue(c *gin.Context) {
 		return
 	}
 	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "start_queue", "启动批量任务队列", "batch_queue", queueID, nil)
+		h.audit.RecordOK(c, "task", "start_queue", "start batch task queue", "batch_queue", queueID, nil)
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "批量任务已开始执行", "queueId": queueID})
+	c.JSON(http.StatusOK, gin.H{"message": "batch task started", "queueId": queueID})
 }
 
 // RerunBatchQueue 重跑批量任务队列（重置所有子任务后重新执行）
@@ -2273,15 +2273,15 @@ func (h *AgentHandler) RerunBatchQueue(c *gin.Context) {
 	queueID := c.Param("queueId")
 	queue, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	if queue.Status != "completed" && queue.Status != "cancelled" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "仅已完成或已取消的队列可以重跑"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "only completed or cancelled queues can be rerun"})
 		return
 	}
 	if !h.batchTaskManager.ResetQueueForRerun(queueID) {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "重置队列失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to reset queue"})
 		return
 	}
 	h.batchTaskManager.ClearSingleRunTask(queueID)
@@ -2291,13 +2291,13 @@ func (h *AgentHandler) RerunBatchQueue(c *gin.Context) {
 		return
 	}
 	if !ok {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "启动失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to start"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "rerun_queue", "重跑批量任务队列", "batch_queue", queueID, nil)
+		h.audit.RecordOK(c, "task", "rerun_queue", "rerun batch task queue", "batch_queue", queueID, nil)
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "批量任务已重新开始执行", "queueId": queueID})
+	c.JSON(http.StatusOK, gin.H{"message": "batch task restarted", "queueId": queueID})
 }
 
 // PauseBatchQueue 暂停批量任务队列
@@ -2305,13 +2305,13 @@ func (h *AgentHandler) PauseBatchQueue(c *gin.Context) {
 	queueID := c.Param("queueId")
 	success := h.batchTaskManager.PauseQueue(queueID)
 	if !success {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在或无法暂停"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist or cannot be paused"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "pause_queue", "暂停批量任务队列", "batch_queue", queueID, nil)
+		h.audit.RecordOK(c, "task", "pause_queue", "pause batch task queue", "batch_queue", queueID, nil)
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "批量任务已暂停"})
+	c.JSON(http.StatusOK, gin.H{"message": "batch task paused"})
 }
 
 // UpdateBatchQueueMetadata 修改批量任务队列的标题、角色和代理模式
@@ -2363,12 +2363,12 @@ func (h *AgentHandler) UpdateBatchQueueSchedule(c *gin.Context) {
 	queueID := c.Param("queueId")
 	queue, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	// 仅在非 running 状态下允许修改调度
 	if queue.Status == "running" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "队列正在运行中，无法修改调度配置"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the queue is running; the schedule configuration cannot be modified"})
 		return
 	}
 	var req struct {
@@ -2385,7 +2385,7 @@ func (h *AgentHandler) UpdateBatchQueueSchedule(c *gin.Context) {
 	var nextRunAt *time.Time
 	if scheduleMode == "cron" {
 		if cronExpr == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "启用 Cron 调度时，调度表达式不能为空"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the schedule expression cannot be empty when cron scheduling is enabled"})
 			return
 		}
 		schedule, err := h.batchCronParser.Parse(cronExpr)
@@ -2412,7 +2412,7 @@ func (h *AgentHandler) SetBatchQueueScheduleEnabled(c *gin.Context) {
 	queueID := c.Param("queueId")
 	existing, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	var req struct {
@@ -2432,7 +2432,7 @@ func (h *AgentHandler) SetBatchQueueScheduleEnabled(c *gin.Context) {
 		}
 	}
 	if !h.batchTaskManager.SetScheduleEnabled(queueID, req.ScheduleEnabled) {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	queue, _ := h.batchTaskManager.GetBatchQueue(queueID)
@@ -2445,11 +2445,11 @@ func (h *AgentHandler) DeleteBatchQueue(c *gin.Context) {
 	if err := h.batchTaskManager.DeleteQueue(queueID); err != nil {
 		switch {
 		case errors.Is(err, ErrBatchQueueNotFound):
-			c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		case errors.Is(err, ErrBatchQueueExecutorActive):
-			c.JSON(http.StatusConflict, gin.H{"error": "队列执行器仍在运行，请稍后再删除"})
+			c.JSON(http.StatusConflict, gin.H{"error": "the queue executor is still running; try deleting later"})
 		case errors.Is(err, ErrBatchQueueStillRunning):
-			c.JSON(http.StatusConflict, gin.H{"error": "队列正在运行中，无法删除"})
+			c.JSON(http.StatusConflict, gin.H{"error": "queue is running; cannot delete"})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		}
@@ -2462,10 +2462,10 @@ func (h *AgentHandler) DeleteBatchQueue(c *gin.Context) {
 			Result:       "success",
 			ResourceType: "batch_queue",
 			ResourceID:   queueID,
-			Message:      "删除批量任务队列",
+			Message:      "delete batch task queue",
 		})
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "批量任务队列已删除"})
+	c.JSON(http.StatusOK, gin.H{"message": "batch task queue deleted"})
 }
 
 // UpdateBatchTask 更新批量任务消息
@@ -2482,7 +2482,7 @@ func (h *AgentHandler) UpdateBatchTask(c *gin.Context) {
 	}
 
 	if req.Message == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "任务消息不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "task message cannot be empty"})
 		return
 	}
 
@@ -2495,10 +2495,10 @@ func (h *AgentHandler) UpdateBatchTask(c *gin.Context) {
 	// 返回更新后的队列信息
 	queue, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "任务已更新", "queue": queue})
+	c.JSON(http.StatusOK, gin.H{"message": "task updated", "queue": queue})
 }
 
 // AddBatchTask 添加任务到批量任务队列
@@ -2514,7 +2514,7 @@ func (h *AgentHandler) AddBatchTask(c *gin.Context) {
 	}
 
 	if req.Message == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "任务消息不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "task message cannot be empty"})
 		return
 	}
 
@@ -2527,10 +2527,10 @@ func (h *AgentHandler) AddBatchTask(c *gin.Context) {
 	// 返回更新后的队列信息
 	queue, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "任务已添加", "task": task, "queue": queue})
+	c.JSON(http.StatusOK, gin.H{"message": "task added", "task": task, "queue": queue})
 }
 
 // RunSingleBatchTask 单条执行指定子任务（可覆盖已成功项），完成后暂停队列
@@ -2550,7 +2550,7 @@ func (h *AgentHandler) RunSingleBatchTask(c *gin.Context) {
 	}
 
 	autoStarted := true
-	autoStartMsg := "已开始单条执行"
+	autoStartMsg := "single-item execution started"
 	ok, startErr := h.startBatchQueueExecution(queueID, false)
 	if startErr != nil {
 		h.batchTaskManager.ClearSingleRunTask(queueID)
@@ -2559,16 +2559,16 @@ func (h *AgentHandler) RunSingleBatchTask(c *gin.Context) {
 	} else if !ok {
 		h.batchTaskManager.ClearSingleRunTask(queueID)
 		autoStarted = false
-		autoStartMsg = "任务已准备就绪，但队列不存在"
+		autoStartMsg = "task is ready but the queue does not exist"
 	}
 
 	queue, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "run_single_batch_task", "单条执行批量子任务", "batch_task", taskID, map[string]interface{}{
+		h.audit.RecordOK(c, "task", "run_single_batch_task", "execute batch subtask individually", "batch_task", taskID, map[string]interface{}{
 			"batch_queue_id": queueID,
 			"auto_started":   autoStarted,
 		})
@@ -2594,15 +2594,15 @@ func (h *AgentHandler) DeleteBatchTask(c *gin.Context) {
 	// 返回更新后的队列信息
 	queue, exists := h.batchTaskManager.GetBatchQueue(queueID)
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "队列不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "queue does not exist"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "task", "delete_batch_task", "删除批量子任务", "batch_task", taskID, map[string]interface{}{
+		h.audit.RecordOK(c, "task", "delete_batch_task", "delete batch subtask", "batch_task", taskID, map[string]interface{}{
 			"batch_queue_id": queueID,
 		})
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "任务已删除", "queue": queue})
+	c.JSON(http.StatusOK, gin.H{"message": "task deleted", "queue": queue})
 }
 
 func (h *AgentHandler) nextBatchQueueRunAt(cronExpr string, from time.Time) (*time.Time, error) {

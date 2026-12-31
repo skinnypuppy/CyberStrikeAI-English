@@ -52,11 +52,11 @@ func (c *Client) Analyze(ctx context.Context, img ImagePayload, question string)
 func buildVisionPrompt(question string) string {
 	q := strings.TrimSpace(question)
 	if q == "" {
-		q = "请对图片做通用描述，侧重授权安全测试场景（可见文本、表单、按钮、验证码、错误信息、技术栈线索）。"
+		q = "Give a generic description of the image focused on authorized security testing scenarios (visible text, forms, buttons, captchas, error messages, tech stack hints)."
 	}
 	extra := ""
 	if looksLikeCaptchaQuestion(q) {
-		extra = "\n若为验证码：仅输出你辨认出的字符序列，不要空格、标点、解释；看不清则明确说无法识别。"
+		extra = "\nFor captchas: output only the character sequence you can read, with no spaces, punctuation, or explanations; state clearly if it is unreadable."
 	}
 	return `你是授权安全测试助手。请根据图片回答用户问题，只描述你能从图中确认的内容，不要编造。
 用户问题：` + q + extra
@@ -64,10 +64,10 @@ func buildVisionPrompt(question string) string {
 
 func looksLikeCaptchaQuestion(q string) bool {
 	s := strings.ToLower(q)
-	for _, kw := range []string{"验证码", "captcha", "verification code", "verify code", "vcode", "图形码"} {
+	for _, kw := range []string{"captcha", "captcha", "verification code", "verify code", "vcode", "captcha"} {
 		if strings.Contains(s, kw) {
 			return true
 		}
 	}
-	return strings.Contains(s, "只输出") && (strings.Contains(s, "字符") || strings.Contains(s, "character"))
+	return strings.Contains(s, "output only") && (strings.Contains(s, "characters") || strings.Contains(s, "character"))
 }

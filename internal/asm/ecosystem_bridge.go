@@ -1015,22 +1015,22 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 		if title == "" {
 			cname := firstNonEmpty(row, "cname", "value", "service")
 			if cname != "" {
-				title = "子域名接管风险 (" + cname + ")"
+				title = "subdomain takeover risk (" + cname + ")"
 			} else {
-				title = "子域名接管风险"
+				title = "subdomain takeover risk"
 			}
 		}
 	case "fileleak":
 		if title == "" {
-			title = "敏感文件/目录泄露: " + truncateStr(firstNonEmpty(row, "title", "url", "path"), 80)
+			title = "sensitive file/directory exposure: " + truncateStr(firstNonEmpty(row, "title", "url", "path"), 80)
 		}
 	case "sensitive":
 		if title == "" {
 			ruleName := firstNonEmpty(row, "name", "sid", "rule", "type", "color")
 			if ruleName != "" {
-				title = "页面/接口敏感信息暴露 (" + ruleName + ")"
+				title = "sensitive information exposure on pages/endpoints (" + ruleName + ")"
 			} else {
-				title = "页面/接口敏感信息暴露"
+				title = "sensitive information exposure on pages/endpoints"
 			}
 		}
 	}
@@ -1039,7 +1039,7 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 		return nil
 	}
 	if title == "" {
-		title = fmt.Sprintf("[%s] %s 风险发现", providerDisplayName(task.Provider), resultType)
+		title = fmt.Sprintf("[%s] %s risk finding", providerDisplayName(task.Provider), resultType)
 	}
 	if target == "" {
 		target = task.Target
@@ -1077,7 +1077,7 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 		}
 	}
 	if len(descParts) == 0 {
-		descParts = append(descParts, fmt.Sprintf("由外部 ASM 平台 %s（任务：%s）检出的 %s 风险记录。", providerDisplayName(task.Provider), firstNonEmptyStr(task.Name, task.ID), vulnType))
+		descParts = append(descParts, fmt.Sprintf("%s risk records detected by the external ASM platform %s (task: %s).", providerDisplayName(task.Provider), firstNonEmptyStr(task.Name, task.ID), vulnType))
 	}
 
 	evidenceParts := make([]string, 0, 6)
@@ -1098,15 +1098,15 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 	}
 
 	curlCmd := firstNonEmpty(row, "curl_command", "curl")
-	repro := fmt.Sprintf("1. 访问或针对目标 `%s` 复核 ASM 任务 `%s` (%s) 检出的触发点。\n2. 结合证据中的请求包/匹配特征进行安全无害化验证。", target, firstNonEmptyStr(task.Name, task.ID), providerDisplayName(task.Provider))
+	repro := fmt.Sprintf("1. Access or target `%s` to re-verify the trigger points identified by ASM task `%s` (%s).\n2. Perform safe, non-destructive verification using the request packets/matching features in the evidence.", target, firstNonEmptyStr(task.Name, task.ID), providerDisplayName(task.Provider))
 	if curlCmd != "" {
-		repro += "\n3. 参考复现命令：\n```\n" + truncateStr(curlCmd, 1500) + "\n```"
+		repro += "\n3. Reference reproduction commands:\n```\n" + truncateStr(curlCmd, 1500) + "\n```"
 	}
 
 	remediation := firstNonEmptyStr(
 		firstNonEmpty(row, "remediation", "solution", "suggestion", "reference"),
 		firstNonEmpty(detailMap, "remediation", "solution", "suggestion"),
-		"结合具体组件版本、访问控制与输入校验修复该安全隐患，修复后在漏洞管理中发起一键复测确认关闭。",
+		"Fix the issue based on the specific component version, access control, and input validation; afterwards start a one-click retest in vulnerability management to confirm closure.",
 	)
 
 	return &database.Vulnerability{
@@ -1120,12 +1120,12 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 		Status:          "open",
 		Type:            truncateStr(vulnType, 120),
 		Target:          truncateStr(target, 500),
-		Preconditions:   "外部网络可达（来自 ASM 扫描结果导入，建议结合人工或 Agent 复测确认）",
+		Preconditions:   "externally reachable (imported from ASM scan results; recommend confirming via manual or agent retesting)",
 		ReproSteps:      repro,
 		Evidence:        strings.Join(evidenceParts, "\n\n"),
-		Impact:          fmt.Sprintf("目标 `%s` 存在 %s（等级：%s）潜在安全风险。", target, title, severity),
+		Impact:          fmt.Sprintf("Target `%s` has potential security risk %s (severity: %s).", target, title, severity),
 		Recommendation:  truncateStr(remediation, 2000),
-		RetestNotes:     "修复后可通过漏洞详情抽屉点击「一键复测」验证同一触发路径是否已阻断或修复。",
+		RetestNotes:     "After remediation, click 'One-Click Retest' in the vulnerability details drawer to verify the same trigger path is blocked or fixed.",
 	}
 }
 
@@ -1144,15 +1144,15 @@ func normalizeVulnSeverity(raw, resultType string) string {
 		return "info"
 	}
 	switch {
-	case strings.Contains(s, "crit") || strings.Contains(s, "严重"):
+	case strings.Contains(s, "crit") || strings.Contains(s, "critical"):
 		return "critical"
-	case strings.Contains(s, "high") || strings.Contains(s, "高"):
+	case strings.Contains(s, "high") || strings.Contains(s, "high"):
 		return "high"
-	case strings.Contains(s, "med") || strings.Contains(s, "中"):
+	case strings.Contains(s, "med") || strings.Contains(s, "medium"):
 		return "medium"
-	case strings.Contains(s, "low") || strings.Contains(s, "低"):
+	case strings.Contains(s, "low") || strings.Contains(s, "low"):
 		return "low"
-	case strings.Contains(s, "info") || strings.Contains(s, "信息"):
+	case strings.Contains(s, "info") || strings.Contains(s, "info"):
 		return "info"
 	}
 	switch resultType {

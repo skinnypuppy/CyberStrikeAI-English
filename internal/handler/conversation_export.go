@@ -55,7 +55,7 @@ func (h *ConversationHandler) ExportConversation(c *gin.Context) {
 	}
 	session, ok := security.CurrentSession(c)
 	if !ok || !h.db.UserCanAccessResource(session.UserID, session.Scope, "conversation", id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该对话"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this conversation"})
 		return
 	}
 	format := strings.ToLower(strings.TrimSpace(c.DefaultQuery("format", "md")))
@@ -98,11 +98,11 @@ func (h *ConversationHandler) ExportConversation(c *gin.Context) {
 
 func (h *ConversationHandler) exportError(c *gin.Context, err error) {
 	if errors.Is(err, sql.ErrNoRows) {
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 	h.logger.Error("导出对话失败", zap.Error(err))
-	c.JSON(http.StatusInternalServerError, gin.H{"error": "对话导出失败"})
+	c.JSON(http.StatusInternalServerError, gin.H{"error": "conversation export failed"})
 }
 
 // bufio.Writer retains the first write error until Flush. Check it before

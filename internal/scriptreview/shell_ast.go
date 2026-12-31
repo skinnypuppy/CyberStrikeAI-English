@@ -48,7 +48,7 @@ func splitSafeCdChain(command string) (cdDirs []string, tail string, tailOffset 
 				if c == quote {
 					quote = 0
 				} else if quote == '"' && (c == '$' || c == '`') {
-					return nil, "", 0, errors.New("动态 Shell 展开不能静态审查")
+					return nil, "", 0, errors.New("dynamic shell expansion cannot be statically reviewed")
 				}
 				continue
 			}
@@ -61,11 +61,11 @@ func splitSafeCdChain(command string) (cdDirs []string, tail string, tailOffset 
 				break
 			}
 			if strings.ContainsRune(";&|<>\n\r$`()", rune(c)) {
-				return nil, "", 0, errors.New("复合或动态 Shell 命令需要人工检查")
+				return nil, "", 0, errors.New("compound or dynamic shell commands require manual review")
 			}
 		}
 		if quote != 0 || escape {
-			return nil, "", 0, errors.New("不完整的 Shell 引号")
+			return nil, "", 0, errors.New("incomplete shell quoting")
 		}
 		if andIdx < 0 {
 			return cdDirs, command[cur:], cur, nil
@@ -73,7 +73,7 @@ func splitSafeCdChain(command string) (cdDirs []string, tail string, tailOffset 
 		clause := command[cur:andIdx]
 		toks, wErr := words(clause)
 		if wErr != nil || len(toks) == 0 || toks[0].text != "cd" {
-			return nil, "", 0, errors.New("复合或动态 Shell 命令需要人工检查")
+			return nil, "", 0, errors.New("compound or dynamic shell commands require manual review")
 		}
 		dirArg := ""
 		if len(toks) == 2 && !strings.HasPrefix(toks[1].text, "-") {
@@ -81,15 +81,15 @@ func splitSafeCdChain(command string) (cdDirs []string, tail string, tailOffset 
 		} else if len(toks) == 3 && toks[1].text == "--" {
 			dirArg = toks[2].text
 		} else {
-			return nil, "", 0, errors.New("复合 cd 参数需要人工检查")
+			return nil, "", 0, errors.New("compound cd parameter requires manual review")
 		}
 		if dirArg == "" || dirArg == "-" || strings.HasPrefix(dirArg, "~") {
-			return nil, "", 0, errors.New("动态目录切换需要人工检查")
+			return nil, "", 0, errors.New("dynamic directory switch requires manual review")
 		}
 		cdDirs = append(cdDirs, dirArg)
 		cur = andIdx + 2
 	}
-	return nil, "", 0, errors.New("复合或动态 Shell 命令需要人工检查")
+	return nil, "", 0, errors.New("compound or dynamic shell commands require manual review")
 }
 
 // mapContainerWorkspacePath translates container logical paths (such as `/workspace`
@@ -167,14 +167,14 @@ func collectPythonRelatedScripts(scriptPath, entryContent, root string, confined
 			return nil, false, nil
 		}
 		if info.Size() > int64(remainingBudget) {
-			return nil, true, errors.New("关联本地 Python 模块总大小超过静态审查预算")
+			return nil, true, errors.New("the linked local Python module's total size exceeds the static-review budget")
 		}
 		data, err := io.ReadAll(io.LimitReader(f, int64(remainingBudget)+1))
 		if err != nil {
 			return nil, true, err
 		}
 		if len(data) > remainingBudget || !utf8.Valid(data) || strings.IndexByte(string(data), 0) >= 0 {
-			return nil, true, errors.New("关联本地 Python 模块包含二进制或超限内容")
+			return nil, true, errors.New("the linked local Python module contains binary or oversized content")
 		}
 		return data, true, nil
 	}

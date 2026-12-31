@@ -53,7 +53,7 @@ func TestResolveWebshellOS(t *testing.T) {
 		{"auto", "custom", "linux"},
 		{"auto", "", "linux"},
 
-		// 空/未知 OS 等价 auto
+		// 空/unknown OS 等价 auto
 		{"", "asp", "windows"},
 		{"", "php", "linux"},
 		{"unknown", "aspx", "windows"},
@@ -94,7 +94,7 @@ func TestQuoteShellSinglePosix(t *testing.T) {
 	}
 }
 
-// TestBuildFileCommand_LinuxBranch 覆盖 Linux 目标下每个 action 产出的命令
+// TestBuildFileCommand_LinuxBranch 覆盖 Linux target下每个 action 产出的command
 func TestBuildFileCommand_LinuxBranch(t *testing.T) {
 	h := newTestWebShellHandler()
 	base := fileCommandInput{OS: "linux", ShellType: "php"}
@@ -217,7 +217,7 @@ func TestBuildFileCommand_LinuxBranch(t *testing.T) {
 	}
 }
 
-// TestBuildFileCommand_WindowsBranch 覆盖 Windows 目标下每个 action 产出的命令
+// TestBuildFileCommand_WindowsBranch 覆盖 Windows target下每个 action 产出的command
 func TestBuildFileCommand_WindowsBranch(t *testing.T) {
 	h := newTestWebShellHandler()
 	base := fileCommandInput{OS: "windows", ShellType: "php"}
@@ -317,7 +317,7 @@ func TestBuildFileCommand_WindowsBranch(t *testing.T) {
 func TestBuildFileCommand_AutoFallbackMatchesLegacyBehavior(t *testing.T) {
 	h := newTestWebShellHandler()
 
-	// asp + auto → windows 命令
+	// asp + auto → windows command
 	cmd, _ := h.buildFileCommand(fileCommandInput{Action: "list", OS: "auto", ShellType: "asp"})
 	if !strings.Contains(cmd, "dir /a") {
 		t.Errorf("auto + asp should use Windows cmd, got: %s", cmd)
@@ -328,7 +328,7 @@ func TestBuildFileCommand_AutoFallbackMatchesLegacyBehavior(t *testing.T) {
 		t.Errorf("auto + aspx should use Windows cmd, got: %s", cmd)
 	}
 
-	// php/jsp/custom + auto → linux 命令（与历史行为一致）
+	// php/jsp/custom + auto → linux command（与历史行为一致）
 	for _, st := range []string{"php", "jsp", "custom", ""} {
 		cmd, _ = h.buildFileCommand(fileCommandInput{Action: "list", OS: "auto", ShellType: st})
 		if !strings.Contains(cmd, "ls -la") {

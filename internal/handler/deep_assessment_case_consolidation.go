@@ -24,7 +24,7 @@ var consolidateCooldown sync.Map // taskID -> time.Time
 
 func (h *AgentHandler) DeepAssessmentVulnerabilityCases(c *gin.Context) {
 	if !security.SessionHasPermission(c, "vulnerability:read") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "缺少漏洞读取权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "missing vulnerability read permission"})
 		return
 	}
 	id := c.Param("id")
@@ -67,12 +67,12 @@ func (h *AgentHandler) ConsolidateDeepAssessmentFindings(c *gin.Context) {
 	}
 	session, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "please log in first"})
 		return
 	}
 	for _, perm := range []string{"assessments:write", "vulnerability:read", "vulnerability:write", "agent:execute"} {
 		if !security.SessionHasPermission(c, perm) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "缺少权限: " + perm})
+			c.JSON(http.StatusForbidden, gin.H{"error": "missing permission: " + perm})
 			return
 		}
 	}
@@ -83,12 +83,12 @@ func (h *AgentHandler) ConsolidateDeepAssessmentFindings(c *gin.Context) {
 		return
 	}
 	if task.Archived {
-		c.JSON(http.StatusConflict, gin.H{"error": "请先恢复归档后再整理漏洞"})
+		c.JSON(http.StatusConflict, gin.H{"error": "restore from archive before organizing vulnerabilities"})
 		return
 	}
 	now := time.Now()
 	if prev, loaded := consolidateCooldown.Load(id); loaded && now.Sub(prev.(time.Time)) < 15*time.Second {
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": "漏洞归并刚刚触发，请稍候重试"})
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "vulnerability merge just triggered; try again shortly"})
 		return
 	}
 	consolidateCooldown.Store(id, now)
@@ -112,7 +112,7 @@ func (h *AgentHandler) ConsolidateDeepAssessmentFindings(c *gin.Context) {
 			"distinct_total": len(eligible),
 			"raw_total":      len(eligible),
 			"mode":           "noop",
-			"summary":        "当前有效漏洞不足 2 条，无需归并。",
+			"summary":        "Fewer than 2 effective vulnerabilities; no merge needed.",
 		})
 		return
 	}
@@ -155,7 +155,7 @@ func (h *AgentHandler) ConsolidateDeepAssessmentFindings(c *gin.Context) {
 	distinct, raw, _ := h.db.CountDistinctAssessmentFindings(id, "", readAccess)
 	cases, _ := h.db.ListAssessmentCases(id, readAccess)
 	if h.audit != nil {
-		h.audit.RecordOK(c, "vulnerability", "consolidate_assessment_findings", "AI 自动归并测评同根因漏洞", "deep_assessment", id,
+		h.audit.RecordOK(c, "vulnerability", "consolidate_assessment_findings", "AI auto-merge of assessment vulnerabilities with the same root cause", "deep_assessment", id,
 			gin.H{"mode": mode, "merged_cases": mergedCount, "distinct_total": distinct, "raw_total": raw})
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -185,7 +185,7 @@ func (h *AgentHandler) runAICaseConsolidation(
 	}
 
 	env := promptguard.NewEnvelope()
-	contextBlock := env.Intro() + "\n" + env.Wrap("assessment_findings", "本次待整理同根因漏洞范围（仅允许在此 ID 集合内归并，保留原始记录不篡改）：\n"+digestLines.String())
+	contextBlock := env.Intro() + "\n" + env.Wrap("assessment_findings", "The scope of same-root-cause vulnerabilities to organize this round (merging is allowed only within this ID set; original records are preserved unmodified):\n"+digestLines.String())
 	if requirement := deepassessment.LanguageRequirement(t.Language); requirement != "" {
 		contextBlock = requirement + "\n\n" + contextBlock
 	}
@@ -397,17 +397,17 @@ func (h *AgentHandler) deterministicFingerprintConsolidate(
 			continue
 		}
 		title := members[0].Title
-		reason := fmt.Sprintf("指纹精确命中同一漏洞类别、目标资产与规范化端点参数（%s，共 %d 条上报）", fp, len(ids))
+		reason := fmt.Sprintf("fingerprint precisely matched the same vulnerability class, target asset, and normalized endpoint parameters (%s, %d reports total)", fp, len(ids))
 		detail, err := h.db.ConsolidateVulnerabilityCase(assessmentID, ids, title, reason, actor, false, writeAccess)
 		if err != nil {
 			// Respect split blocks or multi-case conflicts without aborting other groups.
 			continue
 		}
 		unified := buildDeterministicCaseReport(detail, members, highest)
-		_, _ = h.db.UpdateVulnerabilityCaseReport(detail.ID, detail.ReportVersion, highest, "依据同指纹已验证实例的最高已确认影响定级", unified, actor, writeAccess)
+		_, _ = h.db.UpdateVulnerabilityCaseReport(detail.ID, detail.ReportVersion, highest, "rate based on the highest confirmed impact among verified instances of the same fingerprint", unified, actor, writeAccess)
 		mergedCases++
 	}
-	return mergedCases, fmt.Sprintf("已完成同指纹根因核对，新归并 %d 个独立漏洞案件。", mergedCases), nil
+	return mergedCases, fmt.Sprintf("Same-fingerprint root-cause checks completed; %d independent vulnerability cases newly merged.", mergedCases), nil
 }
 
 func severityOrderScore(s string) int {
@@ -427,25 +427,25 @@ func severityOrderScore(s string) int {
 
 func buildDeterministicCaseReport(c *database.VulnerabilityCaseDetail, members []*database.Vulnerability, sev string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "## 概述\n\n本案件归并了 %d 条指向同一目标端点与参数根因的漏洞上报（案件 ID：`%s`）。\n\n- **统一评级**：`%s`\n- **归并依据**：%s\n\n## 受影响目标与成员记录\n\n", len(members), c.ID, sev, c.Reason)
+	fmt.Fprintf(&b, "## Overview\n\nThis case merges %d vulnerability reports pointing to the same target endpoint and parameter root cause (case ID: `%s`).\n\n- **Unified rating**: `%s`\n- **Merge rationale**: %s\n\n## Affected targets and member records\n\n", len(members), c.ID, sev, c.Reason)
 	for i, m := range members {
-		fmt.Fprintf(&b, "%d. `#%s` **%s** — 目标：`%s`（原始级别：`%s`，状态：`%s`）\n", i+1, m.ID, m.Title, m.Target, m.Severity, m.Status)
+		fmt.Fprintf(&b, "%d. `#%s` **%s** - Target: `%s` (original level: `%s`, status: `%s`)\n", i+1, m.ID, m.Title, m.Target, m.Severity, m.Status)
 	}
 	first := members[0]
 	if first.Preconditions != "" {
-		fmt.Fprintf(&b, "\n## 前置条件\n\n%s\n", first.Preconditions)
+		fmt.Fprintf(&b, "\n## Prerequisites\n\n%s\n", first.Preconditions)
 	}
 	if first.ReproSteps != "" {
-		fmt.Fprintf(&b, "\n## 完整复现步骤\n\n%s\n", first.ReproSteps)
+		fmt.Fprintf(&b, "\n## Full reproduction steps\n\n%s\n", first.ReproSteps)
 	}
 	if first.Evidence != "" {
-		fmt.Fprintf(&b, "\n## 关键验证证据\n\n```\n%s\n```\n", database.ClipString(first.Evidence, 4000))
+		fmt.Fprintf(&b, "\n## Key verification evidence\n\n```\n%s\n```\n", database.ClipString(first.Evidence, 4000))
 	}
 	if first.Impact != "" {
-		fmt.Fprintf(&b, "\n## 影响与根因分析\n\n%s\n", first.Impact)
+		fmt.Fprintf(&b, "\n## Impact and root cause analysis\n\n%s\n", first.Impact)
 	}
 	if first.Recommendation != "" {
-		fmt.Fprintf(&b, "\n## 统一修复建议\n\n%s\n", first.Recommendation)
+		fmt.Fprintf(&b, "\n## Unified remediation\n\n%s\n", first.Recommendation)
 	}
 	return b.String()
 }
@@ -461,44 +461,44 @@ func mermaidSafeLabel(text string) string {
 func buildSingleVulnerabilityMarkdown(db *database.DB, v *database.Vulnerability, task *deepassessment.Task, readAccess database.RBACListAccess, includeHTTPEvidence bool) ([]byte, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# #%s %s\n\n", v.ID, strings.ReplaceAll(v.Title, "\n", " "))
-	fmt.Fprintf(&b, "- **导出时间**：`%s`\n", time.Now().UTC().Format(time.RFC3339))
-	fmt.Fprintf(&b, "- **严重级别**：`%s`\n", v.Severity)
-	fmt.Fprintf(&b, "- **当前状态**：`%s`（%s）\n", v.Status, assessmentReportLocales[deepassessment.LanguageChinese].vulnerabilityDisposition(v.Status))
+	fmt.Fprintf(&b, "- **Exported at**: `%s`\n", time.Now().UTC().Format(time.RFC3339))
+	fmt.Fprintf(&b, "- **Severity**: `%s`\n", v.Severity)
+	fmt.Fprintf(&b, "- **Current status**: `%s` (%s)\n", v.Status, assessmentReportLocales[deepassessment.LanguageChinese].vulnerabilityDisposition(v.Status))
 	if v.Type != "" {
-		fmt.Fprintf(&b, "- **漏洞类型**：`%s`\n", v.Type)
+		fmt.Fprintf(&b, "- **Vulnerability type**: `%s`\n", v.Type)
 	}
 	if v.Target != "" {
-		fmt.Fprintf(&b, "- **目标地址**：`%s`\n", v.Target)
+		fmt.Fprintf(&b, "- **Target**: `%s`\n", v.Target)
 	}
 	if task != nil {
-		fmt.Fprintf(&b, "- **来源深度测评**：%s (`%s`)\n", task.Name, task.ID)
+		fmt.Fprintf(&b, "- **Source deep assessment**: %s (`%s`)\n", task.Name, task.ID)
 	}
 	if v.AssessmentStepID != "" {
-		fmt.Fprintf(&b, "- **来源探索意图**：`%s` %s\n", v.AssessmentStepID, v.AssessmentStepTitle)
+		fmt.Fprintf(&b, "- **Source exploration intent**: `%s` %s\n", v.AssessmentStepID, v.AssessmentStepTitle)
 	}
 
 	var caseDetail *database.VulnerabilityCaseDetail
 	if v.CaseID != "" {
 		caseDetail, _ = db.GetVulnerabilityCase(v.CaseID, readAccess)
 		if caseDetail != nil {
-			fmt.Fprintf(&b, "- **归并案件文件夹**：%s (`%s`，共 %d 条同根因上报)\n", caseDetail.Title, caseDetail.ID, len(caseDetail.MemberIDs))
+			fmt.Fprintf(&b, "- **Merge case folder**: %s (`%s`, %d same-root-cause reports in total)\n", caseDetail.Title, caseDetail.ID, len(caseDetail.MemberIDs))
 		}
 	}
 
 	// Build Mermaid provenance diagram.
-	b.WriteString("\n## 证据溯源图（Mermaid）\n\n```mermaid\nflowchart LR\n")
+	b.WriteString("\n## Evidence provenance graph (Mermaid)\n\n```mermaid\nflowchart LR\n")
 	if task != nil {
-		fmt.Fprintf(&b, "    Goal[\"测评目标: %s\"]\n", mermaidSafeLabel(task.Name))
+		fmt.Fprintf(&b, "    Goal[\"Assessment target: %s\"]\n", mermaidSafeLabel(task.Name))
 	}
 	if v.Target != "" {
-		fmt.Fprintf(&b, "    Target[\"目标资产: %s\"]\n", mermaidSafeLabel(v.Target))
+		fmt.Fprintf(&b, "    Target[\"Target asset: %s\"]\n", mermaidSafeLabel(v.Target))
 	}
 	if v.AssessmentStepID != "" {
 		stepLabel := v.AssessmentStepID
 		if v.AssessmentStepTitle != "" {
 			stepLabel += " · " + v.AssessmentStepTitle
 		}
-		fmt.Fprintf(&b, "    Step[\"探索意图: %s\"]\n", mermaidSafeLabel(stepLabel))
+		fmt.Fprintf(&b, "    Step[\"Exploration intent: %s\"]\n", mermaidSafeLabel(stepLabel))
 		if task != nil {
 			b.WriteString("    Goal --> Step\n")
 		}
@@ -506,7 +506,7 @@ func buildSingleVulnerabilityMarkdown(db *database.DB, v *database.Vulnerability
 			b.WriteString("    Target -.-> Step\n")
 		}
 	}
-	fmt.Fprintf(&b, "    Finding[\"漏洞 #%s: %s (%s)\"]\n", mermaidSafeLabel(database.ClipString(v.ID, 12)), mermaidSafeLabel(v.Title), mermaidSafeLabel(v.Severity))
+	fmt.Fprintf(&b, "    Finding[\"Vulnerability #%s: %s (%s)\"]\n", mermaidSafeLabel(database.ClipString(v.ID, 12)), mermaidSafeLabel(v.Title), mermaidSafeLabel(v.Severity))
 	if v.AssessmentStepID != "" {
 		b.WriteString("    Step --> Finding\n")
 	} else if v.Target != "" {
@@ -532,7 +532,7 @@ func buildSingleVulnerabilityMarkdown(db *database.DB, v *database.Vulnerability
 		recIdx := 0
 		for i, rv := range reviews {
 			revNode := fmt.Sprintf("Rev%d", i+1)
-			fmt.Fprintf(&b, "    %s[\"复核 %s (%s)\"]\n", revNode, mermaidSafeLabel(rv.StepID), mermaidSafeLabel(rv.Verdict))
+			fmt.Fprintf(&b, "    %s[\"Review %s (%s)\"]\n", revNode, mermaidSafeLabel(rv.StepID), mermaidSafeLabel(rv.Verdict))
 			fmt.Fprintf(&b, "    %s --> Finding\n", revNode)
 			for _, ref := range rv.Evidence {
 				if seenRec[ref] || recIdx >= 6 {
@@ -547,46 +547,46 @@ func buildSingleVulnerabilityMarkdown(db *database.DB, v *database.Vulnerability
 				if toolName != "" {
 					label = toolName + " · " + database.ClipString(ref, 12)
 				}
-				fmt.Fprintf(&b, "    %s[\"原始回执: %s\"]\n", recNode, mermaidSafeLabel(label))
+				fmt.Fprintf(&b, "    %s[\"Raw receipt: %s\"]\n", recNode, mermaidSafeLabel(label))
 				fmt.Fprintf(&b, "    %s --> %s\n", recNode, revNode)
 			}
 		}
 	}
 	if caseDetail != nil {
-		fmt.Fprintf(&b, "    CaseNode[\"归并案件: %s (v%d)\"]\n", mermaidSafeLabel(caseDetail.Title), caseDetail.ReportVersion)
+		fmt.Fprintf(&b, "    CaseNode[\"Merge case: %s (v%d)\"]\n", mermaidSafeLabel(caseDetail.Title), caseDetail.ReportVersion)
 		b.WriteString("    Finding --> CaseNode\n")
 	}
 	b.WriteString("```\n")
 
 	if caseDetail != nil && strings.TrimSpace(caseDetail.ReportMarkdown) != "" {
-		fmt.Fprintf(&b, "\n## 归并案件统一综合报告（v%d）\n\n%s\n", caseDetail.ReportVersion, caseDetail.ReportMarkdown)
+		fmt.Fprintf(&b, "\n## Unified merge-case report (v%d)\n\n%s\n", caseDetail.ReportVersion, caseDetail.ReportMarkdown)
 	}
 
 	if q, _ := db.GetVulnerabilityQuality(v.ID); q != nil {
-		b.WriteString("\n## 五维对抗复核质量记录\n\n")
+		b.WriteString("\n## Five-dimension adversarial review quality record\n\n")
 		for _, item := range []struct{ k, val string }{
-			{"可达性 (Reachability)", q.Reachability},
-			{"前置条件 (Preconditions)", q.Preconditions},
-			{"可复现性 (Reproducibility)", q.Reproducibility},
-			{"作用范围 (Scope)", q.Scope},
-			{"实际影响 (Impact)", q.Impact},
-			{"受阻原因 (BlockedBy)", q.BlockedBy},
+			{"Reachability", q.Reachability},
+			{"Prerequisites", q.Preconditions},
+			{"Reproducibility", q.Reproducibility},
+			{"Scope", q.Scope},
+			{"Actual impact (Impact)", q.Impact},
+			{"BlockedBy", q.BlockedBy},
 		} {
 			if strings.TrimSpace(item.val) != "" {
 				fmt.Fprintf(&b, "- **%s**：%s\n", item.k, item.val)
 			}
 		}
-		fmt.Fprintf(&b, "- **对照组可达**：`%t` · **漏洞机理失效**：`%t`\n", q.ControlReachable, q.MechanismInvalid)
+		fmt.Fprintf(&b, "- **Control group reachable**: `%t` · **Vulnerability mechanism gone**: `%t`\n", q.ControlReachable, q.MechanismInvalid)
 	}
 
 	for _, sec := range []struct{ title, body string }{
-		{"漏洞描述", v.Description},
-		{"前置条件", v.Preconditions},
-		{"复现步骤", v.ReproSteps},
-		{"验证证据与数据包", v.Evidence},
-		{"危害影响", v.Impact},
-		{"修复建议", v.Recommendation},
-		{"复核备注", v.RetestNotes},
+		{"vulnerability description", v.Description},
+		{"prerequisites", v.Preconditions},
+		{"reproduction steps", v.ReproSteps},
+		{"verify evidence and packets", v.Evidence},
+		{"impact", v.Impact},
+		{"remediation", v.Recommendation},
+		{"review notes", v.RetestNotes},
 	} {
 		if strings.TrimSpace(sec.body) != "" {
 			fmt.Fprintf(&b, "\n## %s\n", sec.title)
@@ -594,18 +594,18 @@ func buildSingleVulnerabilityMarkdown(db *database.DB, v *database.Vulnerability
 		}
 	}
 	if includeHTTPEvidence {
-		assessmentReportLocales[deepassessment.LanguageChinese].appendBoundHTTPEvidenceReport(context.Background(), &b, "## 关联 HTTP 原始证据", v.ID)
+		assessmentReportLocales[deepassessment.LanguageChinese].appendBoundHTTPEvidenceReport(context.Background(), &b, "## Linked raw HTTP evidence", v.ID)
 	}
 
 	if task != nil && len(reviews) > 0 {
-		b.WriteString("\n## 独立复核与原始回执摘录\n")
+		b.WriteString("\n## Independent review and raw receipt excerpts\n")
 		for _, rv := range reviews {
-			fmt.Fprintf(&b, "\n### 意图 `%s` · 结论 `%s`（%s）\n", rv.StepID, rv.Verdict, rv.CreatedAt.UTC().Format(time.RFC3339))
+			fmt.Fprintf(&b, "\n### Intent `%s` · Conclusion `%s` (%s)\n", rv.StepID, rv.Verdict, rv.CreatedAt.UTC().Format(time.RFC3339))
 			reportLiteral(&b, rv.Reason)
 			for _, ref := range rv.Evidence {
 				var cid, tool, status, res string
 				if db.QueryRow(`SELECT id,tool,status,result FROM deep_assessment_calls WHERE task_id=? AND (id=? OR execution_id=?) LIMIT 1`, task.ID, ref, ref).Scan(&cid, &tool, &status, &res) == nil {
-					fmt.Fprintf(&b, "\n**原始回执 `%s`**（工具 `%s`，状态 `%s`）：\n", cid, tool, status)
+					fmt.Fprintf(&b, "\n**Raw receipt `%s`** (tool `%s`, status `%s`):\n", cid, tool, status)
 					reportLiteral(&b, database.ClipString(res, 4000))
 				}
 			}
@@ -618,12 +618,12 @@ func buildSingleVulnerabilityMarkdown(db *database.DB, v *database.Vulnerability
 func (h *AgentHandler) ExportDeepAssessmentFindingMarkdown(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok || !security.SessionHasPermission(c, "vulnerability:read") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "缺少漏洞读取权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "missing vulnerability read permission"})
 		return
 	}
 	vid := c.Param("vulnerabilityId")
 	if !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("vulnerability:read"), "vulnerability", vid) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权读取该漏洞"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to read this vulnerability"})
 		return
 	}
 	task, err := h.deepAssessments.Store.Get(c.Param("id"))
@@ -649,17 +649,17 @@ func (h *AgentHandler) ExportDeepAssessmentFindingMarkdown(c *gin.Context) {
 func (h *VulnerabilityHandler) ExportVulnerabilityMarkdown(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok || !security.SessionHasPermission(c, "vulnerability:read") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "缺少漏洞读取权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "missing vulnerability read permission"})
 		return
 	}
 	vid := c.Param("id")
 	if !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("vulnerability:read"), "vulnerability", vid) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权读取该漏洞"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to read this vulnerability"})
 		return
 	}
 	v, err := h.db.GetVulnerability(vid)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "漏洞不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "vulnerability does not exist"})
 		return
 	}
 	var task *deepassessment.Task

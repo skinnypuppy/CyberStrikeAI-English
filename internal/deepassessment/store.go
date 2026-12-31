@@ -267,7 +267,7 @@ func (s *Store) Recover() error {
 		if err != nil {
 			return err
 		}
-		if err = s.Change(id, "", "recovered", "已恢复任务记录和 Pi 会话引用，检查未完成调用。", func(t *Task) error {
+		if err = s.Change(id, "", "recovered", "Task records and Pi session references restored; check unfinished calls.", func(t *Task) error {
 			accountTime(t)
 			prior := t.Status
 			restart := t.RestartPending
@@ -295,7 +295,7 @@ func (s *Store) Recover() error {
 			}
 			if review {
 				t.Status = "needs_review"
-				t.Summary = "存在执行结果或资源停止状态待核对，请查看回执后继续。"
+				t.Summary = "Execution results or resource stop states await checks; review the receipts before continuing."
 				t.NextWake = nil
 				return nil
 			}
@@ -403,7 +403,7 @@ func (s *Store) CheckAndApplyNoYieldStop(id string) (bool, error) {
 		}
 		accountTime(t)
 		t.Status = "stopped_no_yield"
-		msg := fmt.Sprintf("无成果止损：有效运行满 %d 分钟且尚未产出 %s 及以上独立漏洞，已自动收尾保存全部探索图与证据（可随时继续或补充目标重开）。", t.NoYieldMinutes, minSev)
+		msg := fmt.Sprintf("No-yield cut-off: after %d minutes of effective running without producing an independent vulnerability of %s or above, wrapped up automatically with all exploration graphs and evidence saved (you can continue anytime or reopen with supplementary objectives).", t.NoYieldMinutes, minSev)
 		t.Summary = msg
 		t.RestartPending = false
 		t.NextWake = nil

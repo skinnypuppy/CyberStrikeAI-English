@@ -29,9 +29,9 @@ func formatModelEndpointHint(raw string) string {
 	lowerRoute := strings.ToLower(route)
 	switch {
 	case lowerRoute == "direct":
-		return fmt.Sprintf("（%s，当前直连未走代理）", endpoint)
+		return fmt.Sprintf("(%s, currently direct without proxy)", endpoint)
 	case strings.HasPrefix(lowerRoute, "proxy "):
-		return fmt.Sprintf("（%s，经代理 %s）", endpoint, strings.TrimSpace(route[len("proxy "):]))
+		return fmt.Sprintf("(%s, via proxy %s)", endpoint, strings.TrimSpace(route[len("proxy "):]))
 	default:
 		return fmt.Sprintf("（%s）", endpoint)
 	}
@@ -70,26 +70,26 @@ func piModelTransportFailure(raw string) (code, detail string) {
 	hint := formatModelEndpointHint(raw)
 	switch {
 	case strings.Contains(text, "javascript heap out of memory"):
-		return "worker_oom", "Pi 运行时进程内存不足退出（JavaScript heap out of memory），建议压缩会话历史、检查超大工具输出或调大运行环境内存"
+		return "worker_oom", "the Pi runtime process exited for lack of memory (JavaScript heap out of memory); consider compacting the session history, checking oversized tool outputs, or increasing the runtime memory"
 	case strings.Contains(text, "und_err_headers_timeout"):
-		return "model_headers_timeout", "等待模型服务" + hint + "响应头超时"
+		return "model_headers_timeout", "waiting for model service" + hint + "response header timeout"
 	case strings.Contains(text, "und_err_body_timeout"):
-		return "model_stream_timeout", "模型" + hint + "响应流长时间未收到新数据"
+		return "model_stream_timeout", "model" + hint + "response stream received no new data for a long time"
 	case strings.Contains(text, "stream ended without finish_reason"):
-		return "model_stream_incomplete", "模型" + hint + "响应流提前关闭，未收到结束标记"
+		return "model_stream_incomplete", "model" + hint + "response stream closed early; no end marker received"
 	case strings.Contains(text, "before secure tls connection was established") || strings.Contains(text, "tls handshake"):
-		return "model_tls_reset", "与模型服务" + hint + "的 TLS 握手中断，连接被重置"
+		return "model_tls_reset", "with the model service" + hint + "TLS handshake interrupted; connection reset"
 	case strings.Contains(text, "und_err_connect_timeout") || strings.Contains(text, "connecttimeouterror") || strings.Contains(text, "etimedout"):
-		return "model_connect_timeout", "连接模型服务" + hint + "超时"
+		return "model_connect_timeout", "connect to model service" + hint + "timeout"
 	case strings.Contains(text, "econnrefused") || strings.Contains(text, "connection refused"):
-		return "model_connection_refused", "模型服务" + hint + "拒绝连接"
+		return "model_connection_refused", "model service" + hint + "connection refused"
 	case strings.Contains(text, "eai_again") || strings.Contains(text, "getaddrinfo"):
-		return "model_dns_failure", "模型服务" + hint + "域名解析暂时失败"
+		return "model_dns_failure", "model service" + hint + "temporary DNS resolution failure"
 	case strings.Contains(text, "econnreset") || strings.Contains(text, "econnaborted") ||
 		strings.Contains(text, "connection reset") || strings.Contains(text, "socket disconnected") ||
 		strings.Contains(text, "socket hang up") || strings.Contains(text, "other side closed") ||
 		strings.Contains(text, "und_err_socket") || strings.Contains(text, "connection error"):
-		return "model_connection_reset", "与模型服务" + hint + "的网络连接中断"
+		return "model_connection_reset", "with the model service" + hint + "network connection interrupted"
 	default:
 		return "", ""
 	}

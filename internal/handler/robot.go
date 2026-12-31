@@ -34,38 +34,38 @@ import (
 )
 
 const (
-	robotCmdHelp          = "帮助"
-	robotCmdList          = "列表"
-	robotCmdListAlt       = "对话列表"
-	robotCmdSwitch        = "切换"
-	robotCmdContinue      = "继续"
-	robotCmdNew           = "新对话"
-	robotCmdClear         = "清空"
-	robotCmdStatus        = "状态"
-	robotCmdStop          = "停止"
-	robotCmdRoles         = "角色"
-	robotCmdRolesList     = "角色列表"
-	robotCmdSwitchRole    = "切换角色"
-	robotCmdModes         = "模式"
-	robotCmdModesList     = "模式列表"
-	robotCmdSwitchMode    = "切换模式"
-	robotCmdDelete        = "删除"
-	robotCmdVersion       = "版本"
-	robotCmdProjects      = "项目"
-	robotCmdProjectsList  = "项目列表"
-	robotCmdBindProject   = "绑定项目"
-	robotCmdNewProject    = "新建项目"
-	robotCmdUnbindProject = "解除项目"
-	robotCmdBindUser      = "绑定"
-	robotCmdUnbindUser    = "解绑"
-	robotCmdIdentity      = "身份"
-	robotCmdTask          = "任务"
-	robotCmdRename        = "重命名"
-	robotCmdPermissions   = "权限"
-	robotCmdDoctor        = "诊断"
-	robotCmdConfirm       = "确认"
-	robotCmdCancel        = "取消"
-	robotCmdVulnAlerts    = "漏洞提醒"
+	robotCmdHelp          = "help"
+	robotCmdList          = "list"
+	robotCmdListAlt       = "conversation list"
+	robotCmdSwitch        = "switch"
+	robotCmdContinue      = "continue"
+	robotCmdNew           = "new conversation"
+	robotCmdClear         = "clear"
+	robotCmdStatus        = "status"
+	robotCmdStop          = "stop"
+	robotCmdRoles         = "role"
+	robotCmdRolesList     = "role list"
+	robotCmdSwitchRole    = "switch role"
+	robotCmdModes         = "mode"
+	robotCmdModesList     = "mode list"
+	robotCmdSwitchMode    = "switch mode"
+	robotCmdDelete        = "delete"
+	robotCmdVersion       = "version"
+	robotCmdProjects      = "project"
+	robotCmdProjectsList  = "project list"
+	robotCmdBindProject   = "bind project"
+	robotCmdNewProject    = "new project"
+	robotCmdUnbindProject = "unbind project"
+	robotCmdBindUser      = "bind"
+	robotCmdUnbindUser    = "unbind"
+	robotCmdIdentity      = "identity"
+	robotCmdTask          = "task"
+	robotCmdRename        = "rename"
+	robotCmdPermissions   = "permissions"
+	robotCmdDoctor        = "diagnostic"
+	robotCmdConfirm       = "confirm"
+	robotCmdCancel        = "cancel"
+	robotCmdVulnAlerts    = "vulnerability reminder"
 	robotBindingCodeTTL   = 5 * time.Minute
 )
 
@@ -192,9 +192,9 @@ func robotPrincipal(access *database.RBACAccess) authctx.Principal {
 
 func (h *RobotHandler) robotAccessDeniedMessage(platform string) string {
 	if h.config.Robots.AuthorizationFor(platform).EffectiveMode() == config.RobotAuthModeServiceAccount {
-		return "当前平台账号不在该机器人的服务账号白名单中，或服务账号不可用。"
+		return "The current platform account is not on this robot's service-account allowlist, or the service account is unavailable."
 	}
-	return "当前平台账号尚未绑定 CyberStrikeAI 用户。请先在网页端生成绑定码，然后发送：绑定 XXXX-XXXX"
+	return "The current platform account is not bound to a CyberStrikeAI user. First generate a bind code in the web console, then send: bind XXXX-XXXX"
 }
 
 func (h *RobotHandler) loadSessionBinding(sk string) (convID, role, agentMode string) {
@@ -260,7 +260,7 @@ func (h *RobotHandler) getOrCreateConversation(platform, userID, title string, a
 	}
 	t := strings.TrimSpace(title)
 	if t == "" {
-		t = "新对话 " + time.Now().Format("01-02 15:04")
+		t = "new conversation " + time.Now().Format("01-02 15:04")
 	} else {
 		t = safeTruncateString(t, 50)
 	}
@@ -317,7 +317,7 @@ func (h *RobotHandler) getRole(platform, userID string) string {
 		h.mu.Unlock()
 		return persistedRole
 	}
-	return "默认"
+	return "default"
 }
 
 // setRole 设置当前用户使用的角色
@@ -362,7 +362,7 @@ func (h *RobotHandler) setAgentMode(platform, userID, mode string) {
 
 // clearConversation 清空当前会话（切换到新对话）
 func (h *RobotHandler) clearConversation(platform, userID string, access *database.RBACAccess) (newConvID string) {
-	title := "新对话 " + time.Now().Format("01-02 15:04")
+	title := "new conversation " + time.Now().Format("01-02 15:04")
 	meta := database.ConversationCreateMeta{Source: "robot:" + platform + ":new"}
 	meta.ProjectID = effectiveProjectID(h.config, "")
 	ownerID := access.User.ID
@@ -389,10 +389,10 @@ func (h *RobotHandler) HandleMessage(platform, userID, text string) (reply strin
 	}
 	if userID == "" {
 		h.logger.Warn("机器人消息缺少用户标识，已拒绝处理", zap.String("platform", platform))
-		return "无法识别发送者身份，请检查机器人事件订阅权限（需返回可用的用户 ID）。"
+		return "cannot identify the sender; check the robot's event subscription permissions (a usable user ID must be returned)."
 	}
 	if text == "" {
-		return "请输入内容或发送「帮助」/ help 查看命令。"
+		return "Enter content or send 'help' to view commands."
 	}
 
 	// 先尝试作为命令处理（支持中英文）
@@ -404,24 +404,24 @@ func (h *RobotHandler) HandleMessage(platform, userID, text string) (reply strin
 		return h.robotAccessDeniedMessage(platform)
 	}
 	if !access.Permissions["agent:execute"] || !access.Permissions["chat:read"] || !access.Permissions["chat:write"] {
-		return "权限不足：机器人对话需要 agent:execute、chat:read 和 chat:write 权限。"
+		return "Insufficient permissions: robot conversations require agent:execute, chat:read, and chat:write."
 	}
 	if h.audit != nil && h.config.Robots.AuthorizationFor(platform).EffectiveMode() == config.RobotAuthModeServiceAccount {
 		hint := sha256.Sum256([]byte(userID))
 		h.audit.RecordSystem(audit.Entry{
 			Category: "robot", Action: "service_account_execute", Result: "success", Actor: access.User.Username,
 			ResourceType: "robot_sender", ResourceID: platform + ":" + fmt.Sprintf("%x", hint[:4]),
-			Message: "白名单平台发送者使用机器人服务账号执行 Agent",
+			Message: "allowlisted platform senders run the Agent via the robot's service account",
 		})
 	}
 
 	// 普通消息：走 Agent
 	convID, _ := h.getOrCreateConversation(platform, userID, text, access)
 	if convID == "" {
-		return "无法创建或获取对话，请稍后再试。"
+		return "Cannot create or get the conversation; try again later."
 	}
 	// 若对话标题为「新对话 xx:xx」格式（由「新对话」命令创建），将标题更新为首条消息内容，与 Web 端体验一致
-	if curTitle, err := h.db.GetConversationTitle(convID); err == nil && strings.HasPrefix(curTitle, "新对话 ") {
+	if curTitle, err := h.db.GetConversationTitle(convID); err == nil && strings.HasPrefix(curTitle, "new conversation ") {
 		newTitle := safeTruncateString(text, 50)
 		if newTitle != "" {
 			_ = h.db.UpdateConversationTitle(convID, newTitle)
@@ -444,10 +444,10 @@ func (h *RobotHandler) HandleMessage(platform, userID, text string) (reply strin
 	if err != nil {
 		h.logger.Warn("机器人 Agent 执行失败", zap.String("platform", platform), zap.String("userID", userID), zap.Error(err))
 		if errors.Is(err, context.Canceled) {
-			return "任务已取消。"
+			return "Task cancelled."
 		}
 		if errors.Is(err, context.DeadlineExceeded) {
-			return "任务执行超时，请稍后重试或精简本次请求范围。"
+			return "Task execution timed out; retry later or narrow this request's scope."
 		}
 		return "处理失败: " + err.Error()
 	}
@@ -468,51 +468,51 @@ func (h *RobotHandler) cmdHelp(platform, userID string) string {
 		return access != nil && access.Permissions[permission]
 	}
 	var b strings.Builder
-	b.WriteString("【CyberStrikeAI 机器人命令】\n\n")
-	b.WriteString("【通用 General】\n")
-	b.WriteString("· 帮助 / help — 显示本帮助\n")
-	b.WriteString("· 版本 / version — 显示当前版本号\n")
-	b.WriteString("· 绑定 <绑定码> / bind <code> — 绑定网页端 RBAC 用户\n")
-	b.WriteString("· 解绑 / unbind — 请求解除账号绑定（需确认）\n")
-	b.WriteString("· 身份 / whoami — 显示平台发送者、鉴权模式及当前实际 RBAC 身份\n")
+	b.WriteString("[CyberStrikeAI robot commands]\n\n")
+	b.WriteString("[General]\n")
+	b.WriteString("· help — show this help\n")
+	b.WriteString("· version — show the current version\n")
+	b.WriteString("· bind <code> — bind a web-console RBAC user\n")
+	b.WriteString("· unbind — request account unbinding (confirmation required)\n")
+	b.WriteString("· whoami — show the platform sender, auth mode, and the current effective RBAC identity\n")
 	if can("chat:read") || can("chat:write") || can("chat:delete") {
-		b.WriteString("\n【对话 Conversation】\n")
+		b.WriteString("\n[Conversation]\n")
 		if can("chat:read") {
-			b.WriteString("· 列表 / list — 列出所有对话标题与 ID\n· 切换 <ID> / switch <ID> — 指定对话继续\n· 状态 / status — 汇总当前选择\n· 任务 / task — 查看当前任务状态\n")
+			b.WriteString("· list - list all conversation titles and IDs\n· switch <ID> - continue the specified conversation\n· status - summarize the current selection\n· task - view current task status\n")
 		}
 		if can("chat:write") {
-			b.WriteString("· 新对话 / new；清空 / clear — 开启新对话\n· 重命名 <名称> / rename <name> — 修改当前对话标题\n")
+			b.WriteString("· new / clear - open a new conversation\n· rename <name> - change the current conversation title\n")
 		}
 		if can("chat:delete") {
-			b.WriteString("· 删除 <ID> / delete <ID> — 删除指定对话（需确认）\n")
+			b.WriteString("· delete <ID> — delete the specified conversation (confirmation required)\n")
 		}
 	}
 	if can("roles:read") {
-		b.WriteString("\n【角色 Role】\n· 角色 / roles — 列出所有可用角色\n· 角色 <名> / role <name> — 切换当前角色\n")
+		b.WriteString("\n[Role]\n· roles - list all available roles\n· role <name> - switch the current role\n")
 	}
 	if can("agent:execute") {
-		b.WriteString("\n【模式 Mode】\n· 模式 / modes — 列出对话模式与当前选择\n· 模式 <名称> / mode <name> — 切换对话模式\n· 停止 / stop — 中断当前任务\n")
+		b.WriteString("\n[Mode]\n· modes - list conversation modes and the current selection\n· mode <name> - switch the conversation mode\n· stop - interrupt the current task\n")
 	}
 	if can("vulnerability:read") {
-		b.WriteString("\n【漏洞提醒 Vulnerability alerts】\n· 漏洞提醒 — 查看订阅状态\n· 漏洞提醒 开启 / vuln alerts on — 开启提醒\n· 漏洞提醒 仅严重|高危以上|中危以上 / vuln alerts critical|high|medium — 设置最低级别\n· 漏洞提醒 关闭 / vuln alerts off — 关闭提醒\n")
+		b.WriteString("\n[Vulnerability alerts]\n· vuln alerts - view subscription status\n· vuln alerts on - enable reminders\n· vuln alerts critical|high|medium - set the minimum level\n· vuln alerts off - disable reminders\n")
 	}
-	b.WriteString("\n【诊断 Diagnostics】\n")
-	b.WriteString("· 权限 / permissions — 查看当前业务权限\n")
+	b.WriteString("\n[Diagnostics]\n")
+	b.WriteString("· permissions — view current business permissions\n")
 	if can("config:read") {
-		b.WriteString("· 诊断 / doctor — 检查机器人关键配置状态\n")
+		b.WriteString("· doctor — check the robot's key configuration status\n")
 	}
-	b.WriteString("· 确认 / confirm；取消 / cancel — 处理高风险操作确认\n")
+	b.WriteString("· confirm; cancel — handle high-risk operation confirmations\n")
 	if h.projectsEnabled() && (can("project:read") || can("project:write")) {
-		b.WriteString("\n【项目 Project】\n")
+		b.WriteString("\n[Project]\n")
 		if can("project:read") {
-			b.WriteString("· 项目 / projects — 列出所有项目\n")
+			b.WriteString("· projects — list all projects\n")
 		}
 		if can("project:write") {
-			b.WriteString("· 新建项目 <名称> / new project <name> — 创建并绑定当前对话\n· 绑定项目 <ID或名称> / bind project <ID|name> — 绑定已有项目\n· 解除项目 / unbind project — 解除项目绑定\n")
+			b.WriteString("· new project <name> - create one and bind the current conversation\n· bind project <ID|name> - bind an existing project\n· unbind project - remove the project binding\n")
 		}
 	}
 	b.WriteString("\n──────────────\n")
-	b.WriteString("除以上命令外，直接输入内容将发送给 AI 进行渗透测试/安全分析。")
+	b.WriteString("Besides the commands above, typing anything sends it to the AI for penetration testing / security analysis.")
 	return b.String()
 }
 
@@ -523,7 +523,7 @@ func (h *RobotHandler) projectsEnabled() bool {
 func (h *RobotHandler) resolveProjectByIDOrName(access *database.RBACAccess, idOrName string) (*database.Project, string) {
 	idOrName = strings.TrimSpace(idOrName)
 	if idOrName == "" {
-		return nil, "请指定项目 ID 或名称，例如：绑定项目 xxx-xxx"
+		return nil, "specify a project ID or name, e.g.: bind project xxx-xxx"
 	}
 	ownerID := access.User.ID
 	scope := robotPrincipal(access).ScopeFor("project:read")
@@ -531,7 +531,7 @@ func (h *RobotHandler) resolveProjectByIDOrName(access *database.RBACAccess, idO
 		if h.db.UserCanAccessResource(ownerID, scope, "project", p.ID) {
 			return p, ""
 		}
-		return nil, "项目不存在或无权访问。"
+		return nil, "Project does not exist or access denied."
 	}
 	list, err := h.db.ListProjectsForAccess("", "", 200, 0, ownerID, scope)
 	if err != nil {
@@ -545,12 +545,12 @@ func (h *RobotHandler) resolveProjectByIDOrName(access *database.RBACAccess, idO
 	}
 	switch len(matches) {
 	case 0:
-		return nil, fmt.Sprintf("项目「%s」不存在。发送「项目」查看列表。", idOrName)
+		return nil, fmt.Sprintf("Project '%s' does not exist. Send 'projects' to view the list.", idOrName)
 	case 1:
 		return matches[0], ""
 	default:
 		var b strings.Builder
-		b.WriteString(fmt.Sprintf("名称「%s」匹配到多个项目，请使用 ID 绑定：\n", idOrName))
+		b.WriteString(fmt.Sprintf("The name '%s' matched multiple projects; bind by ID:\n", idOrName))
 		for _, p := range matches {
 			b.WriteString(fmt.Sprintf("· %s\n  ID: %s\n", p.Name, p.ID))
 		}
@@ -560,7 +560,7 @@ func (h *RobotHandler) resolveProjectByIDOrName(access *database.RBACAccess, idO
 
 func (h *RobotHandler) formatProjectLabel(projectID string) string {
 	if strings.TrimSpace(projectID) == "" {
-		return "未绑定"
+		return "not bound"
 	}
 	if p, err := h.db.GetProject(projectID); err == nil {
 		return fmt.Sprintf("「%s」 (%s)", p.Name, p.ID)
@@ -570,24 +570,24 @@ func (h *RobotHandler) formatProjectLabel(projectID string) string {
 
 func (h *RobotHandler) cmdProjects(platform, userID string) string {
 	if !h.projectsEnabled() {
-		return "项目功能未启用（config.project.enabled）。"
+		return "The project feature is not enabled (config.project.enabled)."
 	}
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	list, err := h.db.ListProjectsForAccess("", "", 50, 0, access.User.ID, robotPrincipal(access).ScopeFor("project:read"))
 	if err != nil {
 		return "获取项目列表失败: " + err.Error()
 	}
 	if len(list) == 0 {
-		return "暂无项目。发送「新建项目 <名称>」创建并绑定到当前对话。"
+		return "No projects yet. Send 'new project <name>' to create one and bind it to the current conversation."
 	}
 	var b strings.Builder
-	b.WriteString("【项目列表】\n")
+	b.WriteString("[Project list]\n")
 	for i, p := range list {
 		if i >= 20 {
-			b.WriteString("… 仅显示前 20 条\n")
+			b.WriteString("... showing first 20 only\n")
 			break
 		}
 		status := p.Status
@@ -601,11 +601,11 @@ func (h *RobotHandler) cmdProjects(platform, userID string) string {
 
 func (h *RobotHandler) cmdBindProject(platform, userID, idOrName string) string {
 	if !h.projectsEnabled() {
-		return "项目功能未启用（config.project.enabled）。"
+		return "The project feature is not enabled (config.project.enabled)."
 	}
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	p, errMsg := h.resolveProjectByIDOrName(access, idOrName)
 	if p == nil {
@@ -613,25 +613,25 @@ func (h *RobotHandler) cmdBindProject(platform, userID, idOrName string) string 
 	}
 	convID, _ := h.getOrCreateConversation(platform, userID, "", access)
 	if convID == "" {
-		return "无法获取当前对话，请稍后再试。"
+		return "Cannot get the current conversation; try again later."
 	}
 	if err := h.db.SetConversationProjectID(convID, p.ID); err != nil {
 		return "绑定失败: " + err.Error()
 	}
-	return fmt.Sprintf("已将当前对话绑定到项目：「%s」\nID: %s", p.Name, p.ID)
+	return fmt.Sprintf("Bound the current conversation to project: '%s'\nID: %s", p.Name, p.ID)
 }
 
 func (h *RobotHandler) cmdNewProject(platform, userID, name string) string {
 	if !h.projectsEnabled() {
-		return "项目功能未启用（config.project.enabled）。"
+		return "The project feature is not enabled (config.project.enabled)."
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "请指定项目名称，例如：新建项目 某目标渗透"
+		return "specify a project name, e.g.: new project SomeTarget pentest"
 	}
 	access, accessErr := h.resolveRobotAccess(platform, userID)
 	if accessErr != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	p := &database.Project{Name: name, Status: "active"}
 	created, err := h.db.CreateProject(p)
@@ -641,17 +641,17 @@ func (h *RobotHandler) cmdNewProject(platform, userID, name string) string {
 	_ = h.db.SetResourceOwner("project", created.ID, access.User.ID)
 	convID, _ := h.getOrCreateConversation(platform, userID, name, access)
 	if convID == "" {
-		return fmt.Sprintf("项目已创建：「%s」\nID: %s\n（绑定当前对话失败，请手动发送「绑定项目 %s」）", created.Name, created.ID, created.ID)
+		return fmt.Sprintf("Project created: '%s'\nID: %s\n(binding to the current conversation failed; send 'bind project %s' manually)", created.Name, created.ID, created.ID)
 	}
 	if err := h.db.SetConversationProjectID(convID, created.ID); err != nil {
 		return fmt.Sprintf("项目已创建：「%s」\nID: %s\n绑定失败: %s", created.Name, created.ID, err.Error())
 	}
-	return fmt.Sprintf("已创建项目并绑定当前对话：「%s」\nID: %s", created.Name, created.ID)
+	return fmt.Sprintf("Project created and bound to the current conversation: '%s'\nID: %s", created.Name, created.ID)
 }
 
 func (h *RobotHandler) cmdUnbindProject(platform, userID string) string {
 	if !h.projectsEnabled() {
-		return "项目功能未启用（config.project.enabled）。"
+		return "The project feature is not enabled (config.project.enabled)."
 	}
 	sk := h.sessionKey(platform, userID)
 	h.mu.RLock()
@@ -664,44 +664,44 @@ func (h *RobotHandler) cmdUnbindProject(platform, userID string) string {
 	}
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	if !h.db.UserCanAccessResource(access.User.ID, robotPrincipal(access).ScopeFor("chat:write"), "conversation", convID) {
-		return "当前对话不存在或无权访问。"
+		return "Conversation does not exist or access denied."
 	}
 	if convID == "" {
-		return "当前没有进行中的对话，无需解除绑定。"
+		return "No conversation in progress; nothing to unbind."
 	}
 	projectID, err := h.db.GetConversationProjectID(convID)
 	if err != nil {
 		return "获取对话项目失败: " + err.Error()
 	}
 	if strings.TrimSpace(projectID) == "" {
-		return "当前对话未绑定项目。"
+		return "The current conversation is not bound to a project."
 	}
 	if err := h.db.SetConversationProjectID(convID, ""); err != nil {
 		return "解除绑定失败: " + err.Error()
 	}
-	return "已解除当前对话的项目绑定。"
+	return "Current conversation's project binding removed."
 }
 
 func (h *RobotHandler) cmdList(platform, userID string) string {
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	convs, err := h.db.ListConversationsForAccess(50, 0, "", "", "", access.User.ID, robotPrincipal(access).ScopeFor("chat:read"))
 	if err != nil {
 		return "获取对话列表失败: " + err.Error()
 	}
 	if len(convs) == 0 {
-		return "暂无对话。发送任意内容将自动创建新对话。"
+		return "No conversations yet. Sending any content will create one automatically."
 	}
 	var b strings.Builder
-	b.WriteString("【对话列表】\n")
+	b.WriteString("[Conversation list]\n")
 	for i, c := range convs {
 		if i >= 20 {
-			b.WriteString("… 仅显示前 20 条\n")
+			b.WriteString("... showing first 20 only\n")
 			break
 		}
 		b.WriteString(fmt.Sprintf("· %s\n  ID: %s\n", c.Title, c.ID))
@@ -711,30 +711,30 @@ func (h *RobotHandler) cmdList(platform, userID string) string {
 
 func (h *RobotHandler) cmdSwitch(platform, userID, convID string) string {
 	if convID == "" {
-		return "请指定对话 ID，例如：切换 xxx-xxx-xxx"
+		return "specify a conversation ID, e.g.: switch xxx-xxx-xxx"
 	}
 	access, accessErr := h.resolveRobotAccess(platform, userID)
 	if accessErr != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	title, err := h.db.GetConversationTitle(convID)
 	if err != nil || !h.db.UserCanAccessResource(access.User.ID, robotPrincipal(access).ScopeFor("chat:read"), "conversation", convID) {
-		return "对话不存在或 ID 错误。"
+		return "Conversation does not exist or the ID is wrong."
 	}
 	h.setConversation(platform, userID, convID)
-	return fmt.Sprintf("已切换到对话：「%s」\nID: %s", title, convID)
+	return fmt.Sprintf("Switched to conversation: '%s'\nID: %s", title, convID)
 }
 
 func (h *RobotHandler) cmdNew(platform, userID string) string {
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	newID := h.clearConversation(platform, userID, access)
 	if newID == "" {
-		return "创建新对话失败，请重试。"
+		return "Failed to create conversation; try again."
 	}
-	return "已开启新对话，可直接发送内容。"
+	return "New conversation opened; you can send content directly."
 }
 
 func (h *RobotHandler) cmdClear(platform, userID string) string {
@@ -751,34 +751,34 @@ func (h *RobotHandler) cmdStop(platform, userID string) string {
 	}
 	h.cancelMu.Unlock()
 	if !ok {
-		return "当前没有正在执行的任务。"
+		return "No tasks currently executing."
 	}
-	return "已停止当前任务。"
+	return "Stopped the current task."
 }
 
 func (h *RobotHandler) cmdStatus(platform, userID string) string {
 	convID := h.currentConversationID(platform, userID)
 	if convID == "" {
-		return fmt.Sprintf("【当前状态】\n当前对话: 无\n当前角色: %s\n当前模式: %s\n当前项目: 无\n\n发送任意内容将创建新对话。", h.getRole(platform, userID), robotAgentModeLabel(h.getAgentMode(platform, userID)))
+		return fmt.Sprintf("[Current status]\nCurrent conversation: none\nCurrent role: %s\nCurrent mode: %s\nCurrent project: none\n\nSending any content creates a new conversation.", h.getRole(platform, userID), robotAgentModeLabel(h.getAgentMode(platform, userID)))
 	}
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	if !h.db.UserCanAccessResource(access.User.ID, robotPrincipal(access).ScopeFor("chat:read"), "conversation", convID) {
-		return "当前对话不存在或无权访问。"
+		return "Conversation does not exist or access denied."
 	}
 	title, err := h.db.GetConversationTitle(convID)
 	if err != nil {
-		return "当前对话 ID: " + convID + "（获取标题失败）"
+		return "Current conversation ID: " + convID + "(failed to fetch title)"
 	}
 	role := h.getRole(platform, userID)
-	reply := fmt.Sprintf("【当前状态】\n当前对话: %s\n对话 ID: %s\n当前模式: %s\n当前角色: %s", title, convID, robotAgentModeLabel(h.getAgentMode(platform, userID)), role)
+	reply := fmt.Sprintf("[Current status]\nCurrent conversation: %s\nConversation ID: %s\nCurrent mode: %s\nCurrent role: %s", title, convID, robotAgentModeLabel(h.getAgentMode(platform, userID)), role)
 	if h.projectsEnabled() {
 		projectID, _ := h.db.GetConversationProjectID(convID)
-		reply += "\n当前项目: " + h.formatProjectLabel(projectID)
+		reply += "\nCurrent project: " + h.formatProjectLabel(projectID)
 	} else {
-		reply += "\n当前项目: 未启用"
+		reply += "\nCurrent project: not enabled"
 	}
 	return reply
 }
@@ -806,38 +806,38 @@ func (h *RobotHandler) currentConversationID(platform, userID string) string {
 func (h *RobotHandler) cmdTask(platform, userID string) string {
 	convID := h.currentConversationID(platform, userID)
 	if convID == "" {
-		return "【任务状态】\n当前没有对话，也没有正在执行的任务。"
+		return "[Task status]\nNo conversation and no running task currently."
 	}
 	if h.agentHandler == nil || h.agentHandler.tasks == nil {
-		return "任务状态服务不可用。"
+		return "Task status service unavailable."
 	}
 	task := h.agentHandler.tasks.GetTaskSnapshot(convID)
 	if task == nil {
-		return "【任务状态】\n状态: 空闲\n当前没有正在执行的任务。"
+		return "[Task status]\nStatus: idle\nNo tasks currently executing."
 	}
 	elapsed := time.Since(task.StartedAt).Round(time.Second)
-	return fmt.Sprintf("【任务状态】\n状态: %s\n已运行: %s\n对话 ID: %s\n模式: %s\n可用操作: 停止 / stop", task.Status, elapsed, convID, robotAgentModeLabel(h.getAgentMode(platform, userID)))
+	return fmt.Sprintf("[Task status]\nStatus: %s\nElapsed: %s\nConversation ID: %s\nMode: %s\nAvailable operations: stop", task.Status, elapsed, convID, robotAgentModeLabel(h.getAgentMode(platform, userID)))
 }
 
 func (h *RobotHandler) cmdRename(platform, userID, title string) string {
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return "请指定新标题，例如：重命名 外网资产排查"
+		return "specify a new title, e.g.: rename external asset sweep"
 	}
 	title = safeTruncateString(title, 100)
 	convID := h.currentConversationID(platform, userID)
 	if convID == "" {
-		return "当前没有对话，无法重命名。"
+		return "No conversation to rename."
 	}
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil || !h.db.UserCanAccessResource(access.User.ID, robotPrincipal(access).ScopeFor("chat:write"), "conversation", convID) {
-		return "当前对话不存在或无权修改。"
+		return "Conversation does not exist or no permission to modify."
 	}
 	if err := h.db.UpdateConversationTitle(convID, title); err != nil {
 		return "重命名失败: " + err.Error()
 	}
-	h.recordRobotCommandAudit(access, platform, "conversation_rename", "conversation", convID, "机器人重命名当前对话")
-	return fmt.Sprintf("已将当前对话重命名为：「%s」", title)
+	h.recordRobotCommandAudit(access, platform, "conversation_rename", "conversation", convID, "robot rename current conversation")
+	return fmt.Sprintf("Renamed the current conversation to: '%s'", title)
 }
 
 func (h *RobotHandler) cmdPermissions(platform, userID string) string {
@@ -847,25 +847,25 @@ func (h *RobotHandler) cmdPermissions(platform, userID string) string {
 	}
 	allowed := func(permission string) string {
 		if access.Permissions[permission] {
-			return "允许"
+			return "allow"
 		}
-		return "不允许"
+		return "not allowed"
 	}
-	return fmt.Sprintf("【当前权限】\n执行 Agent: %s\n读取对话: %s\n编辑对话: %s\n删除对话: %s\n读取角色: %s\n读取项目: %s\n编辑项目: %s\n资源范围: %s", allowed("agent:execute"), allowed("chat:read"), allowed("chat:write"), allowed("chat:delete"), allowed("roles:read"), allowed("project:read"), allowed("project:write"), access.Scope)
+	return fmt.Sprintf("[Current permissions]\nExecute agent: %s\nRead conversation: %s\nEdit conversation: %s\nDelete conversation: %s\nRead role: %s\nRead project: %s\nEdit project: %s\nResource scope: %s", allowed("agent:execute"), allowed("chat:read"), allowed("chat:write"), allowed("chat:delete"), allowed("roles:read"), allowed("project:read"), allowed("project:write"), access.Scope)
 }
 
 func (h *RobotHandler) cmdDoctor() string {
 	configured := func(ok bool) string {
 		if ok {
-			return "正常"
+			return "normal"
 		}
-		return "未配置"
+		return "not configured"
 	}
 	enabled := func(ok bool) string {
 		if ok {
-			return "已启用"
+			return "enabled"
 		}
-		return "已关闭"
+		return "closed"
 	}
 	enabledInternalTools := 0
 	for _, tool := range h.config.Security.Tools {
@@ -879,7 +879,7 @@ func (h *RobotHandler) cmdDoctor() string {
 			enabledExternal++
 		}
 	}
-	return fmt.Sprintf("【配置诊断】\n主模型: %s\nAgent 多代理: %s\n内置 MCP 工具: %d/%d 个已启用\nHTTP MCP 服务: %s\n外部 MCP: %d 个已启用\n知识库: %s\n项目功能: %s\n说明: 内置工具不依赖 HTTP MCP 服务；此命令只检查配置，不主动探测外部服务。", configured(strings.TrimSpace(h.config.OpenAI.Model) != "" && strings.TrimSpace(h.config.OpenAI.BaseURL) != ""), enabled(h.config.MultiAgent.Enabled), enabledInternalTools, len(h.config.Security.Tools), enabled(h.config.MCP.Enabled), enabledExternal, enabled(h.config.Knowledge.Enabled), enabled(h.config.Project.Enabled))
+	return fmt.Sprintf("[Configuration diagnostics]\nMain model: %s\nAgent multi-agent: %s\nBuilt-in MCP tools: %d/%d enabled\nHTTP MCP service: %s\nExternal MCP: %d enabled\nKnowledge base: %s\nProject feature: %s\nNote: built-in tools do not depend on the HTTP MCP service; this command checks configuration only and does not probe external services.", configured(strings.TrimSpace(h.config.OpenAI.Model) != "" && strings.TrimSpace(h.config.OpenAI.BaseURL) != ""), enabled(h.config.MultiAgent.Enabled), enabledInternalTools, len(h.config.Security.Tools), enabled(h.config.MCP.Enabled), enabledExternal, enabled(h.config.Knowledge.Enabled), enabled(h.config.Project.Enabled))
 }
 
 func (h *RobotHandler) recordRobotCommandAudit(access *database.RBACAccess, platform, action, resourceType, resourceID, message string) {
@@ -891,7 +891,7 @@ func (h *RobotHandler) recordRobotCommandAudit(access *database.RBACAccess, plat
 
 func (h *RobotHandler) cmdRoles() string {
 	if h.config.Roles == nil || len(h.config.Roles) == 0 {
-		return "暂无可用角色。"
+		return "No roles available."
 	}
 	names := make([]string, 0, len(h.config.Roles))
 	for name, role := range h.config.Roles {
@@ -900,24 +900,24 @@ func (h *RobotHandler) cmdRoles() string {
 		}
 	}
 	if len(names) == 0 {
-		return "暂无可用角色。"
+		return "No roles available."
 	}
 	sort.Slice(names, func(i, j int) bool {
-		if names[i] == "默认" {
+		if names[i] == "default" {
 			return true
 		}
-		if names[j] == "默认" {
+		if names[j] == "default" {
 			return false
 		}
 		return names[i] < names[j]
 	})
 	var b strings.Builder
-	b.WriteString("【角色列表】\n")
+	b.WriteString("[Role list]\n")
 	for _, name := range names {
 		role := h.config.Roles[name]
 		desc := role.Description
 		if desc == "" {
-			desc = "无描述"
+			desc = "no description"
 		}
 		b.WriteString(fmt.Sprintf("· %s — %s\n", name, desc))
 	}
@@ -926,20 +926,20 @@ func (h *RobotHandler) cmdRoles() string {
 
 func (h *RobotHandler) cmdSwitchRole(platform, userID, roleName string) string {
 	if roleName == "" {
-		return "请指定角色名称，例如：角色 渗透测试"
+		return "specify a role name, e.g.: role pentest"
 	}
 	if h.config.Roles == nil {
-		return "暂无可用角色。"
+		return "No roles available."
 	}
 	role, exists := h.config.Roles[roleName]
 	if !exists {
-		return fmt.Sprintf("角色「%s」不存在。发送「角色」查看可用角色。", roleName)
+		return fmt.Sprintf("Role '%s' does not exist. Send 'roles' to view available roles.", roleName)
 	}
 	if !role.Enabled {
-		return fmt.Sprintf("角色「%s」已禁用。", roleName)
+		return fmt.Sprintf("Role '%s' disabled.", roleName)
 	}
 	h.setRole(platform, userID, roleName)
-	return fmt.Sprintf("已切换到角色：「%s」\n%s", roleName, role.Description)
+	return fmt.Sprintf("Switched to role: '%s'\n%s", roleName, role.Description)
 }
 
 func robotAgentModeLabel(mode string) string {
@@ -951,13 +951,13 @@ func robotAgentModeLabel(mode string) string {
 	case "supervisor":
 		return "Supervisor"
 	default:
-		return "Agent 单代理"
+		return "Agent single-agent"
 	}
 }
 
 func parseRobotAgentMode(input string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(input)) {
-	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "单代理", "eino单代理", "eino 单代理":
+	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "eino单代理", "eino 单代理":
 		return "single", true
 	case "deep":
 		return "deep", true
@@ -972,44 +972,44 @@ func parseRobotAgentMode(input string) (string, bool) {
 
 func (h *RobotHandler) cmdModes(platform, userID string) string {
 	current := h.getAgentMode(platform, userID)
-	multiStatus := "可用"
+	multiStatus := "available"
 	if h.config == nil || !h.config.MultiAgent.Enabled {
-		multiStatus = "不可用（需在系统设置中启用 Agent 多代理）"
+		multiStatus = "unavailable (enable Agent multi-agent in system settings)"
 	}
-	return fmt.Sprintf("【对话模式】\n· Agent 单代理 — 可用\n· Deep — %s\n· Plan-Execute — %s\n· Supervisor — %s\n\n当前模式: %s\n切换示例：模式 deep", multiStatus, multiStatus, multiStatus, robotAgentModeLabel(current))
+	return fmt.Sprintf("[Conversation modes]\n· Agent single - available\n· Deep - %s\n· Plan-Execute - %s\n· Supervisor - %s\n\nCurrent mode: %s\nSwitch example: mode deep", multiStatus, multiStatus, multiStatus, robotAgentModeLabel(current))
 }
 
 func (h *RobotHandler) cmdSwitchMode(platform, userID, input string) string {
 	mode, ok := parseRobotAgentMode(input)
 	if !ok {
-		return fmt.Sprintf("不支持的对话模式「%s」。发送「模式」查看可用模式。", strings.TrimSpace(input))
+		return fmt.Sprintf("Unsupported conversation mode '%s'. Send 'modes' to view available modes.", strings.TrimSpace(input))
 	}
 	if mode != "single" && (h.config == nil || !h.config.MultiAgent.Enabled) {
-		return fmt.Sprintf("无法切换到 %s：请先在系统设置中启用 Agent 多代理。", robotAgentModeLabel(mode))
+		return fmt.Sprintf("Cannot switch to %s: enable Agent multi-agent in system settings first.", robotAgentModeLabel(mode))
 	}
 	h.setAgentMode(platform, userID, mode)
-	return fmt.Sprintf("已切换对话模式：%s\n后续消息和新对话将使用该模式。", robotAgentModeLabel(mode))
+	return fmt.Sprintf("Conversation mode switched: %s\nSubsequent messages and new conversations will use it.", robotAgentModeLabel(mode))
 }
 
 func (h *RobotHandler) cmdDelete(platform, userID, convID string) string {
 	if convID == "" {
-		return "请指定对话 ID，例如：删除 xxx-xxx-xxx"
+		return "specify a conversation ID, e.g.: delete xxx-xxx-xxx"
 	}
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	if !h.db.UserCanAccessResource(access.User.ID, robotPrincipal(access).ScopeFor("chat:delete"), "conversation", convID) {
-		return "对话不存在或无权访问。"
+		return "Conversation does not exist or access denied."
 	}
 	h.setPendingConfirmation(platform, userID, "delete_conversation", convID)
-	return fmt.Sprintf("⚠️ 即将删除对话 ID: %s\n此操作不可撤销。请在 2 分钟内发送「确认」继续，或发送「取消」。", convID)
+	return fmt.Sprintf("⚠️ Conversation %s will be deleted.\nThis cannot be undone. Send 'confirm' within 2 minutes to proceed, or 'cancel'.", convID)
 }
 
 func (h *RobotHandler) executeDelete(platform, userID, convID string) string {
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil || !h.db.UserCanAccessResource(access.User.ID, robotPrincipal(access).ScopeFor("chat:delete"), "conversation", convID) {
-		return "对话不存在或无权删除。"
+		return "Conversation does not exist or no permission to delete."
 	}
 	sk := h.sessionKey(platform, userID)
 	h.mu.RLock()
@@ -1030,14 +1030,14 @@ func (h *RobotHandler) executeDelete(platform, userID, convID string) string {
 	if err := h.db.DeleteConversation(convID); err != nil {
 		return "删除失败: " + err.Error()
 	}
-	h.recordRobotCommandAudit(access, platform, "conversation_delete", "conversation", convID, "机器人删除对话")
-	return fmt.Sprintf("已删除对话 ID: %s", convID)
+	h.recordRobotCommandAudit(access, platform, "conversation_delete", "conversation", convID, "robot delete conversation")
+	return fmt.Sprintf("deleted conversation ID: %s", convID)
 }
 
 func (h *RobotHandler) cmdVersion() string {
 	v := h.config.Version
 	if v == "" {
-		v = "未知"
+		v = "unknown"
 	}
 	return "CyberStrikeAI " + v
 }
@@ -1045,23 +1045,23 @@ func (h *RobotHandler) cmdVersion() string {
 func (h *RobotHandler) cmdIdentity(platform, userID string) string {
 	authorization := h.config.Robots.AuthorizationFor(platform)
 	mode := authorization.EffectiveMode()
-	modeLabel := "逐用户绑定（user_binding）"
+	modeLabel := "per-user binding (user_binding)"
 	if mode == config.RobotAuthModeServiceAccount {
-		modeLabel = "专用服务账号（service_account）"
+		modeLabel = "dedicated service account (service_account)"
 	}
 	var b strings.Builder
-	b.WriteString("【机器人身份】\n")
-	b.WriteString("平台：" + platform + "\n")
-	b.WriteString("发送者 ID：" + userID + "\n")
-	b.WriteString("鉴权模式：" + modeLabel + "\n")
+	b.WriteString("[Robot identity]\n")
+	b.WriteString("Platform: " + platform + "\n")
+	b.WriteString("Sender ID: " + userID + "\n")
+	b.WriteString("Auth mode: " + modeLabel + "\n")
 
 	access, err := h.resolveRobotAccess(platform, userID)
 	if err != nil {
 		if mode == config.RobotAuthModeServiceAccount {
-			b.WriteString("鉴权状态：拒绝（发送者不在白名单中，或服务账号不可用）")
+			b.WriteString("Auth status: denied (sender not on the allowlist, or the service account is unavailable)")
 		} else {
-			b.WriteString("鉴权状态：未绑定\n")
-			b.WriteString("操作提示：请在 Web 端生成绑定码，然后发送“绑定 XXXX-XXXX”")
+			b.WriteString("Auth status: unbound\n")
+			b.WriteString("How-to: generate a bind code in the web console, then send \"bind XXXX-XXXX\"")
 		}
 		return b.String()
 	}
@@ -1075,14 +1075,14 @@ func (h *RobotHandler) cmdIdentity(platform, userID string) string {
 		roleNames = append(roleNames, role.Name)
 	}
 	if len(roleNames) == 0 {
-		roleNames = append(roleNames, "未分配角色")
+		roleNames = append(roleNames, "no role assigned")
 	}
-	b.WriteString("鉴权状态：已授权\n")
-	b.WriteString("实际身份：" + name + " (" + access.User.Username + ")\n")
+	b.WriteString("Auth status: authorized\n")
+	b.WriteString("Actual identity: " + name + " (" + access.User.Username + ")\n")
 	b.WriteString("RBAC User ID：" + access.User.ID + "\n")
-	b.WriteString("平台角色：" + strings.Join(roleNames, "、") + "\n")
-	b.WriteString("资源范围：" + access.Scope + "\n")
-	b.WriteString(fmt.Sprintf("有效权限：%d 项", len(access.Permissions)))
+	b.WriteString("Platform role: " + strings.Join(roleNames, "、") + "\n")
+	b.WriteString("Resource scope: " + access.Scope + "\n")
+	b.WriteString(fmt.Sprintf("effective permissions: %d", len(access.Permissions)))
 	return b.String()
 }
 
@@ -1130,15 +1130,15 @@ func robotCommandPermission(text string) (string, bool) {
 
 func (h *RobotHandler) cmdBindUser(platform, userID, code string) string {
 	if h.config.Robots.AuthorizationFor(platform).EffectiveMode() != config.RobotAuthModeUserBinding {
-		return "该机器人使用受控服务账号模式，不接受用户绑定。"
+		return "This robot uses a controlled service-account mode and does not accept user binding."
 	}
 	code = normalizeRobotBindingCode(code)
 	if code == "" {
-		return "请提供绑定码，例如：绑定 ABCD-1234"
+		return "provide the bind code, e.g.: bind ABCD-1234"
 	}
 	user, err := h.db.ConsumeRobotBindingCode(platform, userID, hashRobotBindingCode(code))
 	if err != nil {
-		return "绑定失败：绑定码无效、已使用或已过期。请在网页端重新生成。"
+		return "Binding failed: the bind code is invalid, used, or expired. Regenerate it in the web console."
 	}
 	// Never carry an old synthetic-owner conversation into the RBAC identity.
 	sk := h.sessionKey(platform, userID)
@@ -1156,31 +1156,31 @@ func (h *RobotHandler) cmdBindUser(platform, userID, code string) string {
 		hint := sha256.Sum256([]byte(userID))
 		h.audit.RecordSystem(audit.Entry{
 			Category: "auth", Action: "robot_bind", Result: "success", Actor: user.Username,
-			ResourceType: "robot_binding", ResourceID: platform + ":" + fmt.Sprintf("%x", hint[:4]), Message: "机器人平台账号绑定成功",
+			ResourceType: "robot_binding", ResourceID: platform + ":" + fmt.Sprintf("%x", hint[:4]), Message: "robot platform account bound successfully",
 		})
 	}
-	return fmt.Sprintf("绑定成功，当前账号：%s。", name)
+	return fmt.Sprintf("Bound successfully; current account: %s.", name)
 }
 
 func (h *RobotHandler) cmdUnbindUser(platform, userID string) string {
 	if h.config.Robots.AuthorizationFor(platform).EffectiveMode() != config.RobotAuthModeUserBinding {
-		return "该机器人使用受控服务账号模式，无需用户解绑。"
+		return "This robot uses a controlled service-account mode; no user unbinding needed."
 	}
 	_, accessErr := h.resolveRobotAccess(platform, userID)
 	if accessErr != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	h.setPendingConfirmation(platform, userID, "unbind_user", "")
-	return "⚠️ 即将解除当前平台账号绑定。请在 2 分钟内发送「确认」继续，或发送「取消」。"
+	return "⚠️ The current platform account will be unbound. Send 'confirm' within 2 minutes to proceed, or 'cancel'."
 }
 
 func (h *RobotHandler) executeUnbindUser(platform, userID string) string {
 	access, accessErr := h.resolveRobotAccess(platform, userID)
 	if accessErr != nil {
-		return "当前平台账号尚未绑定。"
+		return "Platform account not yet bound."
 	}
 	if err := h.db.DeleteRobotIdentityBinding(platform, userID); err != nil {
-		return "解绑失败，请稍后重试。"
+		return "Unbind failed; try again later."
 	}
 	sk := h.sessionKey(platform, userID)
 	h.mu.Lock()
@@ -1193,10 +1193,10 @@ func (h *RobotHandler) executeUnbindUser(platform, userID string) string {
 		hint := sha256.Sum256([]byte(userID))
 		h.audit.RecordSystem(audit.Entry{
 			Category: "auth", Action: "robot_unbind", Result: "success", Actor: access.User.Username,
-			ResourceType: "robot_binding", ResourceID: platform + ":" + fmt.Sprintf("%x", hint[:4]), Message: "机器人平台账号解绑成功",
+			ResourceType: "robot_binding", ResourceID: platform + ":" + fmt.Sprintf("%x", hint[:4]), Message: "robot platform account unbound successfully",
 		})
 	}
-	return "已解除当前平台账号与 CyberStrikeAI 用户的绑定。"
+	return "The current platform account's binding to the CyberStrikeAI user was removed."
 }
 
 func (h *RobotHandler) setPendingConfirmation(platform, userID, action, target string) {
@@ -1219,7 +1219,7 @@ func (h *RobotHandler) cmdConfirm(platform, userID string) string {
 	delete(h.pendingConfirmations, sk)
 	h.mu.Unlock()
 	if !ok || time.Now().After(pending.ExpiresAt) {
-		return "当前没有待确认操作，或确认已超时。"
+		return "No pending confirmation, or the confirmation has expired."
 	}
 	switch pending.Action {
 	case "delete_conversation":
@@ -1227,7 +1227,7 @@ func (h *RobotHandler) cmdConfirm(platform, userID string) string {
 	case "unbind_user":
 		return h.executeUnbindUser(platform, userID)
 	default:
-		return "待确认操作无效，已取消。"
+		return "Invalid pending confirmation; cancelled."
 	}
 }
 
@@ -1238,9 +1238,9 @@ func (h *RobotHandler) cmdCancelConfirmation(platform, userID string) string {
 	delete(h.pendingConfirmations, sk)
 	h.mu.Unlock()
 	if !ok {
-		return "当前没有待确认操作。"
+		return "No pending confirmation operations."
 	}
-	return "已取消待确认操作。"
+	return "Pending confirmation cancelled."
 }
 
 // handleRobotCommand 处理机器人内置命令；若匹配到命令返回 (回复内容, true)，否则返回 ("", false)
@@ -1258,7 +1258,7 @@ func (h *RobotHandler) handleRobotCommand(platform, userID, text string) (string
 			return h.robotAccessDeniedMessage(platform), true
 		}
 		if !access.Permissions[permission] {
-			return fmt.Sprintf("权限不足：缺少 %s 权限。", permission), true
+			return fmt.Sprintf("Insufficient permissions: missing %s.", permission), true
 		}
 	}
 	switch {
@@ -1646,14 +1646,14 @@ func (h *RobotHandler) HandleWecomPOST(c *gin.Context) {
 	maxReplyLen := 2000
 	limitReply := func(s string) string {
 		if len(s) > maxReplyLen {
-			return s[:maxReplyLen] + "\n\n（内容过长，已截断）"
+			return s[:maxReplyLen] + "\n\n(content too long; truncated)"
 		}
 		return s
 	}
 
 	if body.MsgType != "text" {
 		h.logger.Debug("企业微信收到非文本消息", zap.String("MsgType", body.MsgType))
-		h.sendWecomReply(c, replyUserID, enterpriseID, limitReply("暂仅支持文本消息，请发送文字。"), timestamp, nonce)
+		h.sendWecomReply(c, replyUserID, enterpriseID, limitReply("Only text messages are supported for now; please send text."), timestamp, nonce)
 		return
 	}
 
@@ -1766,12 +1766,12 @@ func (h *RobotHandler) sendWecomReply(c *gin.Context, toUser, fromUser, content,
 func (h *RobotHandler) CreateRobotBindingCode(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok || strings.TrimSpace(session.UserID) == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized access"})
 		return
 	}
 	random := make([]byte, 5)
 	if _, err := rand.Read(random); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "生成绑定码失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate bind code"})
 		return
 	}
 	raw := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(random)
@@ -1783,11 +1783,11 @@ func (h *RobotHandler) CreateRobotBindingCode(c *gin.Context) {
 	}
 	if err := createCode(session.UserID, hashRobotBindingCode(code), expiresAt); err != nil {
 		h.logger.Warn("创建机器人绑定码失败", zap.String("user_id", session.UserID), zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "生成绑定码失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate bind code"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "auth", Action: "robot_binding_code_create", Result: "success", ResourceType: "user", ResourceID: session.UserID, Message: "生成机器人一次性绑定码"})
+		h.audit.Record(c, audit.Entry{Category: "auth", Action: "robot_binding_code_create", Result: "success", ResourceType: "user", ResourceID: session.UserID, Message: "generate one-time robot bind code"})
 	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{
@@ -1798,12 +1798,12 @@ func (h *RobotHandler) CreateRobotBindingCode(c *gin.Context) {
 func (h *RobotHandler) ListMyRobotBindings(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized access"})
 		return
 	}
 	bindings, err := h.db.ListRobotUserBindings(session.UserID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取机器人绑定失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get robot binding"})
 		return
 	}
 	items := make([]gin.H, 0, len(bindings))
@@ -1820,15 +1820,15 @@ func (h *RobotHandler) ListMyRobotBindings(c *gin.Context) {
 func (h *RobotHandler) DeleteMyRobotBinding(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized access"})
 		return
 	}
 	if err := h.db.DeleteRobotUserBindingForUser(c.Param("id"), session.UserID); err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "绑定不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "binding does not exist"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "auth", Action: "robot_binding_revoke", Result: "success", ResourceType: "robot_binding", ResourceID: c.Param("id"), Message: "撤销机器人平台账号绑定"})
+		h.audit.Record(c, audit.Entry{Category: "auth", Action: "robot_binding_revoke", Result: "success", ResourceType: "robot_binding", ResourceID: c.Param("id"), Message: "unbind robot platform account"})
 	}
 	c.Status(http.StatusNoContent)
 }
@@ -1844,7 +1844,7 @@ type RobotTestRequest struct {
 func (h *RobotHandler) HandleRobotTest(c *gin.Context) {
 	var req RobotTestRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请求体需为 JSON，包含 platform、user_id、text"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the request body must be JSON containing platform, user_id, text"})
 		return
 	}
 	platform := strings.TrimSpace(req.Platform)

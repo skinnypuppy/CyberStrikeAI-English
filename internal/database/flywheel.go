@@ -13,10 +13,10 @@ import (
 )
 
 var (
-	ErrFlywheelCandidateNotFound = errors.New("飞轮候选条目不存在")
-	ErrFlywheelRevisionNotFound  = errors.New("飞轮版本记录不存在")
-	ErrFlywheelEvalCaseNotFound  = errors.New("飞轮评测用例不存在")
-	ErrFlywheelEvalRunNotFound   = errors.New("飞轮评测记录不存在")
+	ErrFlywheelCandidateNotFound = errors.New("flywheel candidate entry does not exist")
+	ErrFlywheelRevisionNotFound  = errors.New("flywheel version record does not exist")
+	ErrFlywheelEvalCaseNotFound  = errors.New("flywheel evaluation case does not exist")
+	ErrFlywheelEvalRunNotFound   = errors.New("flywheel evaluation record does not exist")
 )
 
 const (
@@ -1152,7 +1152,7 @@ func (db *DB) CreateFlywheelEvalRun(r *FlywheelEvalRun) (*FlywheelEvalRun, error
 		r.ID = uuid.NewString()
 	}
 	if strings.TrimSpace(r.Name) == "" {
-		r.Name = "离线回归评测 " + time.Now().Format("2006-01-02 15:04")
+		r.Name = "offline regression evaluation " + time.Now().Format("2006-01-02 15:04")
 	}
 	if strings.TrimSpace(r.Status) == "" {
 		r.Status = "running"

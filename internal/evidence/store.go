@@ -151,25 +151,25 @@ func Normalize(c config.OperationsConfig) config.OperationsConfig {
 func Validate(c config.OperationsConfig) error {
 	c = Normalize(c)
 	if c.RetentionDays < 1 || c.RetentionDays > 365 || c.MaxBodyBytes < 4096 || c.MaxBodyBytes > 2<<20 {
-		return errors.New("记录保留期须为 1–365 天，正文限制须为 4 KiB–2 MiB")
+		return errors.New("the retention period must be 1-365 days, and the body limit between 4 KiB and 2 MiB")
 	}
 	if c.Sandbox.MemoryMiB < 128 || c.Sandbox.MemoryMiB > 65536 || c.Sandbox.CPUs < 0.1 || c.Sandbox.CPUs > 64 || c.Sandbox.PIDs < 16 || c.Sandbox.PIDs > 4096 {
-		return errors.New("沙箱资源限制无效")
+		return errors.New("invalid sandbox resource limits")
 	}
 	if !regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_./:@-]{0,240}$`).MatchString(c.Sandbox.Image) || !regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}$`).MatchString(c.Sandbox.Network) {
-		return errors.New("沙箱镜像或网络名称无效")
+		return errors.New("invalid sandbox image or network name")
 	}
 	if c.Sandbox.Network == "host" || c.Sandbox.Network == "container" {
-		return errors.New("禁止共享宿主或其他容器网络")
+		return errors.New("sharing the host or other container networks is forbidden")
 	}
 	if u := strings.TrimSpace(c.Sandbox.DockerProxyURL); u != "" {
 		parsed, err := url.Parse(u)
 		if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https" && parsed.Scheme != "tcp" && parsed.Scheme != "unix") {
-			return errors.New("Docker 代理地址无效（支持 http/https/tcp/unix）")
+			return errors.New("invalid Docker proxy address (http/https/tcp/unix supported)")
 		}
 	}
 	if v := strings.TrimSpace(c.Sandbox.DockerAPIVersion); v != "" && !regexp.MustCompile(`^[0-9]+\.[0-9]+$`).MatchString(v) {
-		return errors.New("Docker Engine API 版本格式无效（示例: 1.44）")
+		return errors.New("invalid Docker Engine API version format (example: 1.44)")
 	}
 	return nil
 }
@@ -509,10 +509,10 @@ func (s *Store) Get(ctx context.Context, id string, body bool) (Record, error) {
 }
 func (s *Store) Bind(ctx context.Context, id, vulnerability, role, note string) error {
 	if role != "baseline" && role != "proof" && role != "verification" && role != "supporting" {
-		return errors.New("证据用途无效")
+		return errors.New("invalid evidence purpose")
 	}
 	if len(note) > 2000 {
-		return errors.New("证据备注过长")
+		return errors.New("evidence notes too long")
 	}
 	_, e := s.db.ExecContext(ctx, `INSERT INTO operation_evidence_bindings VALUES(?,?,?,?) ON CONFLICT(evidence_id,vulnerability_id,role) DO UPDATE SET note=excluded.note`, id, vulnerability, role, note)
 	return e
@@ -530,7 +530,7 @@ func (s *Store) Delete(ctx context.Context, id string) error {
 		return e
 	}
 	if n > 0 {
-		return errors.New("已绑定漏洞的证据不能清理")
+		return errors.New("evidence bound to vulnerabilities cannot be cleaned")
 	}
 	_, e := s.db.ExecContext(ctx, `DELETE FROM operation_evidence WHERE id=?`, id)
 	return e

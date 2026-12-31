@@ -52,12 +52,12 @@ func TestReopenCompletedTaskHotTuningAndNoYieldStopLoss(t *testing.T) {
 
 	// Reopen with appended criteria + injected step succeeds and preserves s1!
 	if err := e.ReopenTask(task.ID, "owner", completedTask.Revision, ReopenInput{
-		AppendCriteria: "验证后台管理接口未授权访问",
-		Guidance:       "新增发现 /admin-v2 子路径",
+		AppendCriteria: "verificationbackend administrationendpointunauthorized访问",
+		Guidance:       "newfinding /admin-v2 子path",
 		NewStep: &Step{
 			ID:          "s2",
-			Title:       "测试 /admin-v2 鉴权",
-			Instruction: "验证 /admin-v2 接口访问控制",
+			Title:       "test /admin-v2 authentication",
+			Instruction: "verification /admin-v2 endpointaccess control",
 			Priority:    10,
 		},
 		AutoStart: false,

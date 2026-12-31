@@ -234,15 +234,15 @@ func (h *NotificationHandler) loadPendingHITLItems(limit int, english bool, acce
 		if err := rows.Scan(&id, &conversationID, &toolName, &createdSec); err != nil {
 			continue
 		}
-		desc := i18nText(english, "会话 "+conversationID+" 的审批中断待处理", "Conversation "+conversationID+" has pending HITL approval")
+		desc := i18nText(english, "session "+conversationID+" pending approval interruption", "Conversation "+conversationID+" has pending HITL approval")
 		if strings.TrimSpace(toolName) != "" {
-			desc = i18nText(english, "工具 "+toolName+" 等待审批", "Tool "+toolName+" is waiting for approval")
+			desc = i18nText(english, "tool "+toolName+" pending approval", "Tool "+toolName+" is waiting for approval")
 		}
 		items = append(items, NotificationSummaryItem{
 			ID:             "hitl:" + id,
 			Level:          "p0",
 			Type:           "hitl_pending",
-			Title:          i18nText(english, "HITL 待审批", "HITL Pending Approval"),
+			Title:          i18nText(english, "HITL pending approval", "HITL Pending Approval"),
 			Desc:           desc,
 			Ts:             unixSecToRFC3339(createdSec),
 			Count:          1,
@@ -318,10 +318,10 @@ func (h *NotificationHandler) loadVulnerabilityItems(sinceMs int64, limit int, e
 		if sevUpper == "" {
 			sevUpper = "INFO"
 		}
-		finalTitle := i18nText(english, "新漏洞（"+sevUpper+"）", "New Vulnerability ("+sevUpper+")")
+		finalTitle := i18nText(english, "new vulnerability ("+sevUpper+"）", "New Vulnerability ("+sevUpper+")")
 		finalDesc := strings.TrimSpace(title)
 		if finalDesc == "" {
-			finalDesc = i18nText(english, "（无标题）", "(Untitled)")
+			finalDesc = i18nText(english, "(untitled)", "(Untitled)")
 		}
 		items = append(items, NotificationSummaryItem{
 			ID:              "vuln:" + id,
@@ -362,13 +362,13 @@ func (h *NotificationHandler) loadC2SessionOnlineEvents(sinceMs int64, limit int
 			desc = desc[:200] + "…"
 		}
 		if desc == "" {
-			desc = i18nText(english, "新会话已建立", "A new session was created")
+			desc = i18nText(english, "new session established", "A new session was created")
 		}
 		items = append(items, NotificationSummaryItem{
 			ID:         "c2evt:" + e.ID,
 			Level:      "p0",
 			Type:       "c2_session_online",
-			Title:      i18nText(english, "C2 新会话上线", "C2 new session online"),
+			Title:      i18nText(english, "C2 new session online", "C2 new session online"),
 			Desc:       desc,
 			Ts:         e.CreatedAt.UTC().Format(time.RFC3339),
 			Count:      1,
@@ -399,8 +399,8 @@ func (h *NotificationHandler) summarizeLongRunningTasks(threshold time.Duration,
 				ID:             "task_long:" + t.RunID,
 				Level:          "p1",
 				Type:           "long_running_tasks",
-				Title:          i18nText(english, "长时间运行任务", "Long Running Task"),
-				Desc:           i18nText(english, "会话 "+t.ConversationID+" 运行超过 15 分钟", "Conversation "+t.ConversationID+" has been running over 15 minutes"),
+				Title:          i18nText(english, "long-running task", "Long Running Task"),
+				Desc:           i18nText(english, "session "+t.ConversationID+" running over 15 minutes", "Conversation "+t.ConversationID+" has been running over 15 minutes"),
 				Ts:             t.StartedAt.UTC().Format(time.RFC3339),
 				Count:          1,
 				Actionable:     false,
@@ -431,8 +431,8 @@ func (h *NotificationHandler) summarizeCompletedTasksSince(sinceMs int64, limit 
 				ID:             "task_completed:" + t.ConversationID + ":" + strconv.FormatInt(t.CompletedAt.Unix(), 10),
 				Level:          "p2",
 				Type:           "task_completed",
-				Title:          i18nText(english, "任务完成", "Task Completed"),
-				Desc:           i18nText(english, "会话 "+t.ConversationID+" 已完成", "Conversation "+t.ConversationID+" completed"),
+				Title:          i18nText(english, "task completed", "Task Completed"),
+				Desc:           i18nText(english, "session "+t.ConversationID+" completed", "Conversation "+t.ConversationID+" completed"),
 				Ts:             t.CompletedAt.UTC().Format(time.RFC3339),
 				Count:          1,
 				Actionable:     false,

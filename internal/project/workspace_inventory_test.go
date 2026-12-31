@@ -82,7 +82,7 @@ func TestWorkspaceInventoryPathJSONEscaping(t *testing.T) {
 
 func TestWorkspaceInventoryMissingDirectoryDoesNotClaimEmpty(t *testing.T) {
 	block := BuildWorkspaceInventoryBlock(filepath.Join(t.TempDir(), "missing"))
-	if !strings.Contains(block, "清单不完整") || strings.Contains(block, "未发现支持") {
+	if !strings.Contains(block, "清单不完整") || strings.Contains(block, "未finding支持") {
 		t.Fatal(block)
 	}
 }

@@ -113,7 +113,7 @@ func TestCapabilityLadderProgressionAndAssessmentDistillation(t *testing.T) {
 		ConversationID: conv.ID,
 		ProjectID:      proj.ID,
 		Title:          "Cross-Tenant IDOR on portal.acme-sec.com",
-		Type:           "越权访问",
+		Type:           "privilege escalation访问",
 		Severity:       "high",
 		Status:         "open",
 		Target:         "https://portal.acme-sec.com/api/v1/users/2",
@@ -166,7 +166,7 @@ func TestCapabilityLadderProgressionAndAssessmentDistillation(t *testing.T) {
 	}, func(_ context.Context, _ string, _ string, _ string, _ []database.FlywheelEvalFixture) (EvalCaseExecutionOutput, string, error) {
 		return EvalCaseExecutionOutput{
 			PredictedVerdict: "confirmed",
-			ResponseText:     "基于 http_request 回执证据、权限边界鉴权核验与五维对照组复现差异，确认跨租户越权机理成立。\nVERDICT: confirmed",
+			ResponseText:     "基于 http_request receiptevidence、permissionsboundaryauthentication核验与五维control组reproducedifference，confirm跨租户privilege escalationmechanism成立。\nVERDICT: confirmed",
 			Turns:            2,
 			TotalTokens:      350,
 			DurationMS:       15,

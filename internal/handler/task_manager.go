@@ -491,7 +491,7 @@ func (m *AgentTaskManager) StartTaskAt(conversationID, message string, cancel co
 			return nil, err
 		}
 		if !exists {
-			return nil, errors.New("对话不存在")
+			return nil, errors.New("conversation does not exist")
 		}
 	}
 	if startedAt.IsZero() {

@@ -20,7 +20,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// TestCreateProgressCallback_ConcurrentToolEvents 回归 issue #142：并行 tool 回调不得 concurrent map panic。
+// TestCreateProgressCallback_ConcurrentToolEvents 回归 issue #142：并行 tool 回调must not concurrent map panic。
 func TestCreateProgressCallback_ConcurrentToolEvents(t *testing.T) {
 	logger := zap.NewNop()
 	h := &AgentHandler{
@@ -127,7 +127,7 @@ func TestCreateProgressCallback_RecordsSkillStats(t *testing.T) {
 }
 
 // TestCreateProgressCallback_MirrorsWebStreamEvents 页面刷新后 task-events 订阅必须
-// 继续收到原 Web SSE 任务的后续事件，不能只等数据库最终结果。
+// continue收到原 Web SSE task的后续事件，不能只等数据库最终结果。
 func TestCreateProgressCallback_MirrorsWebStreamEvents(t *testing.T) {
 	bus := NewTaskEventBus()
 	h := &AgentHandler{logger: zap.NewNop(), config: &config.Config{}, taskEventBus: bus}
@@ -164,7 +164,7 @@ func TestCreateProgressCallback_HidesInternalAgentDiagnostics(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateConversation: %v", err)
 	}
-	asst, err := db.AddMessage(conv.ID, "assistant", "处理中...", nil)
+	asst, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("AddMessage: %v", err)
 	}
@@ -177,10 +177,10 @@ func TestCreateProgressCallback_HidesInternalAgentDiagnostics(t *testing.T) {
 		func(string, string, interface{}) { primaryCalls++ },
 	)
 
-	cb("model_output_rejected", "模型工具调用不完整或参数不安全，已阻止执行并要求重写。", map[string]interface{}{
+	cb("model_output_rejected", "model工具调用不完整或parameter不安全，已阻止执行并要求重写。", map[string]interface{}{
 		"reason": "invalid_tool_arguments_json",
 	})
-	cb("progress", "Agent TurnLoop 常驻多轮 runtime 已接管本轮会话。", map[string]interface{}{
+	cb("progress", "Agent TurnLoop 常驻多轮 runtime 已接管本轮session。", map[string]interface{}{
 		"kind": "turn_loop_takeover",
 	})
 
@@ -212,7 +212,7 @@ func TestCreateProgressCallback_PersistsRunningResponseBeforeDone(t *testing.T) 
 	if err != nil {
 		t.Fatalf("CreateConversation: %v", err)
 	}
-	asst, err := db.AddMessage(conv.ID, "assistant", "处理中...", nil)
+	asst, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("AddMessage: %v", err)
 	}
@@ -235,8 +235,8 @@ func TestCreateProgressCallback_PersistsRunningResponseBeforeDone(t *testing.T) 
 		t.Fatalf("expected one running planning snapshot, got %+v", details)
 	}
 
-	longer := "刷新前已生成的第一部分" + strings.Repeat("继续迭代", 300)
-	cb("response_delta", "继续迭代", openai.WithSSEAccumulated(meta, longer))
+	longer := "刷新前已生成的第一部分" + strings.Repeat("continue迭代", 300)
+	cb("response_delta", "continue迭代", openai.WithSSEAccumulated(meta, longer))
 	details, err = db.GetProcessDetails(asst.ID)
 	if err != nil {
 		t.Fatalf("GetProcessDetails after update: %v", err)
@@ -259,7 +259,7 @@ func TestCreateProgressCallback_FlushesReasoningOnDone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateConversation: %v", err)
 	}
-	asst, err := db.AddMessage(conv.ID, "assistant", "处理中...", nil)
+	asst, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("AddMessage: %v", err)
 	}

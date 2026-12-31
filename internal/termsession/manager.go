@@ -909,7 +909,7 @@ func (m *Manager) SetTakeover(sessionID, operatorUserID string, enable bool) (Se
 	if sess.state == StateExited {
 		sum := sess.summaryLocked()
 		sess.mu.Unlock()
-		return sum, "", "", errors.New("终端会话已退出，无法接管")
+		return sum, "", "", errors.New("terminal session exited; cannot take over")
 	}
 	if enable {
 		if sess.takeoverBy != "" && sess.takeoverBy != operatorUserID {
@@ -1029,11 +1029,11 @@ func (m *Manager) WriteOperatorInput(sessionID, operatorUserID string, data []by
 	sess.mu.Lock()
 	if sess.state == StateExited {
 		sess.mu.Unlock()
-		return errors.New("终端会话已退出")
+		return errors.New("terminal session exited")
 	}
 	if sess.takeoverBy == "" || sess.takeoverBy != operatorUserID {
 		sess.mu.Unlock()
-		return errors.New("当前处于只读旁观模式；请先点击「接管终端」锁定控制权后再输入")
+		return errors.New("currently in read-only observer mode; click 'Take over terminal' to lock control before typing")
 	}
 	ptmx := sess.pty
 	sess.updatedAt = time.Now().UTC()

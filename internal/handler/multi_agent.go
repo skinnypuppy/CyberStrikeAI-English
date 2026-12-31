@@ -25,7 +25,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 	c.Header("Cache-Control", "no-cache")
 	c.Header("Connection", "keep-alive")
 	if h.config == nil || !h.config.MultiAgent.Enabled {
-		ev := StreamEvent{Type: "error", Message: "多代理未启用，请在设置或 config.yaml 中开启 multi_agent.enabled"}
+		ev := StreamEvent{Type: "error", Message: "multi-agent is not enabled; enable multi_agent.enabled in settings or config.yaml"}
 		b, _ := json.Marshal(ev)
 		fmt.Fprintf(c.Writer, "data: %s\n\n", b)
 		done := StreamEvent{Type: "done", Message: ""}
@@ -118,7 +118,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 	}
 	ssePublishConversationID = prep.ConversationID
 	if prep.CreatedNew {
-		sendEvent("conversation", "会话已创建", map[string]interface{}{
+		sendEvent("conversation", "session created", map[string]interface{}{
 			"conversationId": prep.ConversationID,
 		})
 	}
@@ -156,7 +156,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 		}
 	}()
 
-	sendEvent("progress", "正在启动 Agent 多代理...", map[string]interface{}{
+	sendEvent("progress", "starting agent multi-agent...", map[string]interface{}{
 		"conversationId": conversationID,
 	})
 
@@ -178,7 +178,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 	if startedTask, err := h.tasks.StartTask(conversationID, req.Message, cancelWithCause); err != nil {
 		var errorMsg string
 		if errors.Is(err, ErrTaskAlreadyRunning) {
-			errorMsg = "⚠️ 当前会话已有任务正在执行中，请等待当前任务完成或点击「停止任务」后再尝试。"
+			errorMsg = "⚠️ A task is already running in this session; wait for it to finish or click 'Stop task' before trying again."
 			sendEvent("error", errorMsg, map[string]interface{}{
 				"conversationId": conversationID,
 				"errorType":      "task_already_running",
@@ -335,7 +335,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 				curHistory = hist
 			}
 			curFinalMessage = inject
-			sendEvent("progress", "已合并用户补充与最新轨迹，正在继续推理…", map[string]interface{}{
+			sendEvent("progress", "User additions merged with the latest trajectory; continuing reasoning...", map[string]interface{}{
 				"conversationId": conversationID,
 				"source":         "interrupt_continue",
 			})
@@ -354,7 +354,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 		if errors.Is(cause, ErrTaskCancelled) {
 			taskStatus = "cancelled"
 			h.tasks.UpdateTaskStatus(conversationID, taskStatus)
-			cancelMsg := "任务已被用户取消，后续操作已停止。"
+			cancelMsg := "The task was cancelled by the user; subsequent operations stopped."
 			if assistantMessageID != "" {
 				if result != nil {
 					if err := h.mergeAssistantMessagePartialOnCancel(assistantMessageID, result.Response); err != nil {
@@ -378,7 +378,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 		if taskDeadlineExceeded(taskCtx) {
 			taskStatus = "timeout"
 			h.tasks.UpdateTaskStatus(conversationID, taskStatus)
-			timeoutMsg := "任务执行超时，已自动终止。"
+			timeoutMsg := "Task execution timed out; terminated automatically."
 			if assistantMessageID != "" {
 				_, _ = h.db.Exec("UPDATE messages SET content = ?, updated_at = ? WHERE id = ?", timeoutMsg, time.Now(), assistantMessageID)
 				_ = h.db.AddProcessDetail(assistantMessageID, conversationID, "timeout", timeoutMsg, nil)
@@ -397,7 +397,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 		taskStatus = "failed"
 		h.tasks.UpdateTaskStatus(conversationID, taskStatus)
 		clientErr := multiagent.ClientRunErrorMessage(runErr)
-		errMsg := "执行失败: " + clientErr
+		errMsg := "execution failed: " + clientErr
 		if assistantMessageID != "" {
 			_, _ = h.db.Exec("UPDATE messages SET content = ?, updated_at = ? WHERE id = ?", errMsg, time.Now(), assistantMessageID)
 			_ = h.db.AddProcessDetail(assistantMessageID, conversationID, "error", errMsg, nil)
@@ -447,7 +447,7 @@ func (h *AgentHandler) MultiAgentLoopStream(c *gin.Context) {
 // MultiAgentLoop Agent DeepAgent 非流式对话（需 multi_agent.enabled）。
 func (h *AgentHandler) MultiAgentLoop(c *gin.Context) {
 	if h.config == nil || !h.config.MultiAgent.Enabled {
-		c.JSON(http.StatusNotFound, gin.H{"error": "多代理未启用，请在 config.yaml 中设置 multi_agent.enabled: true"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "multi-agent is not enabled; set multi_agent.enabled: true in config.yaml"})
 		return
 	}
 
@@ -535,23 +535,23 @@ func mergeMCPExecutionIDLists(dst []string, more []string) []string {
 func interruptContinueTimelineSummary(note string) string {
 	note = strings.TrimSpace(note)
 	if note == "" {
-		return "用户选择「中断并继续」，未填写说明；已按默认渗透补充模板合并上下文并续跑。"
+		return "The user chose 'interrupt and continue' without notes; the context was merged with the default pentest continuation template and execution resumed."
 	}
-	return "用户中断说明（原文）：\n\n" + note
+	return "User interruption notes (verbatim):\n\n" + note
 }
 
 // formatInterruptContinueUserMessage 将「中断并继续」弹窗中的说明格式化为新一轮 user 消息（渗透场景下强调路径补充与端口复扫）。
 func formatInterruptContinueUserMessage(note string) string {
 	var b strings.Builder
-	b.WriteString("【用户补充 / 中断后继续】\n")
+	b.WriteString("[User additions / resumed after interruption]\n")
 	if s := strings.TrimSpace(note); s != "" {
 		b.WriteString(s)
 		b.WriteString("\n\n")
 	}
-	b.WriteString("【请在本轮落实】\n")
-	b.WriteString("- 将用户提供的接口路径、参数、业务变化纳入后续测试与推理。\n")
-	b.WriteString("- 若资产或目标信息有更新，请对目标重新执行端口/服务探测，再基于新结果规划下一步。\n")
-	b.WriteString("- 在已有轨迹基础上推进，避免无意义重复已完成的步骤。\n")
+	b.WriteString("[Please implement this round]\n")
+	b.WriteString("- Incorporate user-provided endpoint paths, parameters, and business changes into subsequent testing and reasoning.\n")
+	b.WriteString("- If asset or target information has been updated, re-run port/service probing on the target before planning the next step from the new results.\n")
+	b.WriteString("- Build on the existing trajectory; avoid meaninglessly repeating completed steps.\n")
 	return strings.TrimSpace(b.String())
 }
 
@@ -560,17 +560,17 @@ func multiAgentHTTPErrorStatus(err error) (int, string) {
 	switch {
 	case errors.Is(err, ErrTaskAlreadyRunning):
 		return http.StatusConflict, msg
-	case strings.Contains(msg, "无权访问"):
+	case strings.Contains(msg, "no access"):
 		return http.StatusForbidden, msg
-	case strings.Contains(msg, "对话不存在"):
+	case strings.Contains(msg, "conversation does not exist"):
 		return http.StatusNotFound, msg
-	case strings.Contains(msg, "未找到该 WebShell"):
+	case strings.Contains(msg, "WebShell not found"):
 		return http.StatusBadRequest, msg
-	case strings.Contains(msg, "附件最多"):
+	case strings.Contains(msg, "attachment limit"):
 		return http.StatusBadRequest, msg
-	case strings.Contains(msg, "保存用户消息失败"), strings.Contains(msg, "创建对话失败"):
+	case strings.Contains(msg, "failed to save user message"), strings.Contains(msg, "failed to create conversation"):
 		return http.StatusInternalServerError, msg
-	case strings.Contains(msg, "保存上传文件失败"), strings.Contains(msg, "保存人工审批失败"):
+	case strings.Contains(msg, "failed to save uploaded file"), strings.Contains(msg, "failed to save manual approval"):
 		return http.StatusInternalServerError, msg
 	default:
 		return http.StatusBadRequest, msg

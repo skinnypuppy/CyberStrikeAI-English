@@ -91,11 +91,11 @@ func TestServiceRecordThrottlesAuthFailuresAndPurgesExpired(t *testing.T) {
 	c.Set(security.ContextAuthTokenKey, "raw-session-token-secret")
 
 	// First login failure from IP should be recorded; immediate duplicate should be throttled.
-	svc.RecordFail(c, "auth", "login", "密码错误", map[string]interface{}{"password": "bad"})
-	svc.RecordFail(c, "auth", "login", "密码错误", map[string]interface{}{"password": "bad2"})
+	svc.RecordFail(c, "auth", "login", "wrong password", map[string]interface{}{"password": "bad"})
+	svc.RecordFail(c, "auth", "login", "wrong password", map[string]interface{}{"password": "bad2"})
 
 	// Non-throttled action must always record.
-	svc.RecordOK(c, "project", "update", "更新项目", "project", "proj-1", map[string]interface{}{"name": "demo"})
+	svc.RecordOK(c, "project", "update", "更新project", "project", "proj-1", map[string]interface{}{"name": "demo"})
 
 	rows, err := db.ListAuditLogs(database.ListAuditLogsFilter{Limit: 20})
 	if err != nil {

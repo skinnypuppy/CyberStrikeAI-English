@@ -490,9 +490,9 @@ type ToolExecutionResult struct {
 
 func buildToolFailureMessage(toolName, detail string, err error) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "工具调用失败\n\n")
-	fmt.Fprintf(&b, "工具名称: %s\n", toolName)
-	fmt.Fprintf(&b, "错误详情: %s", detail)
+	fmt.Fprintf(&b, "tool call failed\n\n")
+	fmt.Fprintf(&b, "Tool name: %s\n", toolName)
+	fmt.Fprintf(&b, "error details: %s", detail)
 	return strings.TrimRight(b.String(), "\n")
 }
 
@@ -560,9 +560,9 @@ func (a *Agent) executeToolViaMCP(ctx context.Context, toolName string, args map
 			timeoutMinutes = a.agentConfig.ToolTimeoutMinutes
 		}
 		if errors.Is(err, context.Canceled) {
-			detail = "工具调用已被手动终止（MCP 监控页）。智能体将携带此结果继续后续步骤，整条任务不会因此被停止。"
+			detail = "The tool call was manually terminated (MCP monitoring page). The agent continues subsequent steps with this result; the whole task is not stopped because of it."
 		} else if errors.Is(err, context.DeadlineExceeded) {
-			detail = fmt.Sprintf("工具执行超过 %d 分钟被自动终止（可在 config.yaml 的 agent.tool_timeout_minutes 中调整）", timeoutMinutes)
+			detail = fmt.Sprintf("the tool execution exceeded %d minutes and was terminated automatically (adjustable via agent.tool_timeout_minutes in config.yaml)", timeoutMinutes)
 		}
 		errorMsg := buildToolFailureMessage(toolName, detail, err)
 
@@ -786,7 +786,7 @@ func (a *Agent) UpdateMCPExecutionDisplayResult(executionID, resultText string) 
 	}
 	text := resultText
 	if strings.TrimSpace(text) == "" {
-		text = "（无输出）"
+		text = "(no output)"
 	}
 	tr := &mcp.ToolResult{
 		Content: []mcp.Content{{Type: "text", Text: text}},

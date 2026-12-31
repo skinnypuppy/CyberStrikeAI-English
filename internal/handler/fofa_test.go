@@ -352,7 +352,7 @@ func TestExtractInfoCollectJSONObject(t *testing.T) {
 		},
 		{
 			name: "prefixed explanation",
-			in:   "解析结果如下：\n{\"query\":\"ssl.cert.subject.cn:example.com\",\"explanation\":\"ok\"}\n请确认。",
+			in:   "解析结果如下：\n{\"query\":\"ssl.cert.subject.cn:example.com\",\"explanation\":\"ok\"}\n请confirm。",
 			want: `{"query":"ssl.cert.subject.cn:example.com","explanation":"ok"}`,
 		},
 		{
@@ -412,7 +412,7 @@ func TestFofaParseNaturalLanguageRunsThroughPi(t *testing.T) {
 	h := NewFofaHandler(&config.Config{OpenAI: config.OpenAIConfig{BaseURL: model.URL + "/v1", APIKey: "fixture", Model: "fixture-model"}}, zap.NewNop())
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/fofa/parse", strings.NewReader(`{"provider":"fofa","text":"中国的 Apache 站点"}`))
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/fofa/parse", strings.NewReader(`{"provider":"fofa","text":"medium国的 Apache site"}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
 	h.ParseNaturalLanguage(ctx)
 

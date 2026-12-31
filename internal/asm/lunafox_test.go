@@ -308,8 +308,8 @@ func TestLunaFoxAdapterProtocolAndEndToEndSync(t *testing.T) {
 	ctx := context.Background()
 	verifyTLS := false
 	res, err := svc.CreateResource(CreateResourceInput{
-		Name:       "月狐测试节点",
-		Provider:   "月狐",
+		Name:       "LunaFoxtest节点",
+		Provider:   "LunaFox",
 		BaseURL:    server.URL,
 		Username:   "admin",
 		Credential: "secret",

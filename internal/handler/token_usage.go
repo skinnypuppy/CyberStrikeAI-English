@@ -26,7 +26,7 @@ func (h *ConversationHandler) GetConversationTokenUsageStats(c *gin.Context) {
 func (h *ConversationHandler) readUsage(c *gin.Context, conversationID string) {
 	session, ok := security.CurrentSession(c)
 	if !ok || (session.Scope != database.RBACScopeAll && strings.TrimSpace(session.UserID) == "") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	days, _ := strconv.Atoi(strings.TrimSpace(c.Query("days")))

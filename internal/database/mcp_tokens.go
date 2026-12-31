@@ -135,13 +135,13 @@ func hashExternalMCPToken(raw string) string {
 func (db *DB) CreateExternalMCPToken(in ExternalMCPTokenCreateInput) (*ExternalMCPToken, string, error) {
 	name := strings.TrimSpace(in.Name)
 	if name == "" || len(name) > 120 {
-		return nil, "", errors.New("令牌名称须为 1–120 个字符")
+		return nil, "", errors.New("token name must be 1-120 characters")
 	}
 	if strings.TrimSpace(in.OwnerUserID) == "" {
-		return nil, "", errors.New("缺少令牌所属用户")
+		return nil, "", errors.New("missing token owner")
 	}
 	if in.MaxTasks < 0 || in.MaxTasks > 100000 {
-		return nil, "", errors.New("任务配额上限无效")
+		return nil, "", errors.New("invalid task quota limit")
 	}
 	cidrs, err := ValidateAndNormalizeCIDRs(in.AllowedCIDRs)
 	if err != nil {
@@ -321,19 +321,19 @@ func (db *DB) DeleteExternalMCPToken(id, ownerUserID string, allowAny bool) erro
 func (db *DB) AuthenticateExternalMCPToken(rawToken, clientIP string) (*AuthenticatedExternalMCPToken, string, error) {
 	rawToken = strings.TrimSpace(rawToken)
 	if !strings.HasPrefix(rawToken, ExternalMCPTokenPrefix) || len(rawToken) < len(ExternalMCPTokenPrefix)+16 {
-		return nil, "invalid_token_format", errors.New("无效的外部 MCP 访问令牌")
+		return nil, "invalid_token_format", errors.New("invalid external MCP access token")
 	}
 	hash := hashExternalMCPToken(rawToken)
 	tok, err := scanExternalMCPToken(db.QueryRow(`SELECT `+externalMCPTokenSelectCols+` FROM external_mcp_tokens WHERE token_sha256 = ?`, hash))
 	if err != nil {
-		return nil, "token_not_found", errors.New("外部 MCP 访问令牌不存在")
+		return nil, "token_not_found", errors.New("external MCP access token does not exist")
 	}
 	now := time.Now().UTC()
 	if tok.RevokedAt != nil {
-		return &AuthenticatedExternalMCPToken{Token: *tok}, "token_revoked", errors.New("外部 MCP 访问令牌已被吊销")
+		return &AuthenticatedExternalMCPToken{Token: *tok}, "token_revoked", errors.New("external MCP access token has been revoked")
 	}
 	if tok.ExpiresAt != nil && !now.Before(*tok.ExpiresAt) {
-		return &AuthenticatedExternalMCPToken{Token: *tok}, "token_expired", errors.New("外部 MCP 访问令牌已过期")
+		return &AuthenticatedExternalMCPToken{Token: *tok}, "token_expired", errors.New("external MCP access token expired")
 	}
 	if !clientIPMatchesCIDRs(clientIP, tok.AllowedCIDRs) {
 		return &AuthenticatedExternalMCPToken{Token: *tok}, "ip_not_allowed", fmt.Errorf("来源 IP %s 不在令牌白名单网段内", clientIP)
@@ -341,7 +341,7 @@ func (db *DB) AuthenticateExternalMCPToken(rawToken, clientIP string) (*Authenti
 
 	access, err := db.ResolveRBACAccess(tok.OwnerUserID)
 	if err != nil || access == nil || !access.User.Enabled {
-		return &AuthenticatedExternalMCPToken{Token: *tok}, "owner_disabled", errors.New("令牌所属账号不存在或已停用")
+		return &AuthenticatedExternalMCPToken{Token: *tok}, "owner_disabled", errors.New("token owner account does not exist or is disabled")
 	}
 
 	// Intersect token's declared scopes with owner's live permissions to prevent stale privilege escalation.
@@ -356,7 +356,7 @@ func (db *DB) AuthenticateExternalMCPToken(rawToken, clientIP string) (*Authenti
 		}
 	}
 	if !effective["mcp:execute"] {
-		return &AuthenticatedExternalMCPToken{Token: *tok}, "missing_mcp_execute", errors.New("令牌缺少有效 mcp:execute 权限")
+		return &AuthenticatedExternalMCPToken{Token: *tok}, "missing_mcp_execute", errors.New("the token lacks valid mcp:execute permission")
 	}
 
 	_, _ = db.Exec(`UPDATE external_mcp_tokens SET call_count = call_count + 1, last_used_at = ?, last_used_ip = ? WHERE id = ?`,
@@ -383,7 +383,7 @@ func (db *DB) ConsumeExternalMCPTokenTaskQuota(tokenID string) error {
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return errors.New("已达到该外部 MCP 访问令牌的任务创建配额上限")
+		return errors.New("this external MCP access token reached its task creation quota limit")
 	}
 	return nil
 }

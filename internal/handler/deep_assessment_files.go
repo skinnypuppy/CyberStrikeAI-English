@@ -65,7 +65,7 @@ func (h *AgentHandler) validateSourceAssessmentAccess(userID, scope string, hasP
 		return nil
 	}
 	if !hasPerm {
-		return errors.New("缺少 assessments:read 权限，无法关联源深度测评")
+		return errors.New("missing assessments:read permission; cannot link the source deep assessment")
 	}
 	for _, srcID := range cleaned {
 		if !h.db.UserCanAccessResource(userID, scope, "deep_assessment", srcID) {
@@ -106,7 +106,7 @@ func (h *AgentHandler) resolveAssessmentWorkspaceScopes(t *deepassessment.Task) 
 		_, err := os.Stat(pDir)
 		scopes = append(scopes, workspaceScopeInfo{
 			Scope:   "project",
-			Label:   "项目共享工作区",
+			Label:   "project shared workspace",
 			Kind:    "project",
 			Exists:  err == nil,
 			hostDir: pDir,
@@ -163,7 +163,7 @@ func cleanWorkspaceRelPath(raw string) (string, error) {
 	}
 	cleaned := path.Clean(trimmed)
 	if cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.Contains(cleaned, "\x00") {
-		return "", errors.New("无效的工作区相对路径")
+		return "", errors.New("invalid workspace-relative path")
 	}
 	return filepath.FromSlash(cleaned), nil
 }
@@ -255,25 +255,25 @@ func (h *AgentHandler) DeepAssessmentFiles(c *gin.Context) {
 	info, err := root.Lstat(relPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "文件或目录不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "file or directory does not exist"})
 			return
 		}
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无法访问目标路径"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "cannot access target path"})
 		return
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只读文件浏览禁止跟随符号链接"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "read-only file browsing must not follow symlinks"})
 		return
 	}
 
 	if c.Query("preview") == "1" && !info.IsDir() {
 		if !info.Mode().IsRegular() {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "仅支持预览普通文件"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "only plain file preview is supported"})
 			return
 		}
 		f, err := root.Open(relPath)
 		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "无法读取文件"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "cannot read file"})
 			return
 		}
 		defer f.Close()
@@ -296,7 +296,7 @@ func (h *AgentHandler) DeepAssessmentFiles(c *gin.Context) {
 			}
 			raw, err := io.ReadAll(io.LimitReader(f, maxWorkspacePreviewImageBytes+1))
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "读取图片失败"})
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read image"})
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{
@@ -315,7 +315,7 @@ func (h *AgentHandler) DeepAssessmentFiles(c *gin.Context) {
 		case "text":
 			raw, err := io.ReadAll(io.LimitReader(f, maxWorkspacePreviewTextBytes+1))
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "读取文本失败"})
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read text"})
 				return
 			}
 			truncated := len(raw) > maxWorkspacePreviewTextBytes
@@ -351,13 +351,13 @@ func (h *AgentHandler) DeepAssessmentFiles(c *gin.Context) {
 	}
 
 	if !info.IsDir() {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "目标路径不是目录，如需预览请加 preview=1"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the target path is not a directory; add preview=1 for a preview"})
 		return
 	}
 
 	dirEntries, err := fs.ReadDir(root.FS(), relPath)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取目录失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read directory"})
 		return
 	}
 	entries := make([]workspaceFileEntry, 0, len(dirEntries))
@@ -427,7 +427,7 @@ func (h *AgentHandler) DownloadDeepAssessmentFile(c *gin.Context) {
 		}
 	}
 	if active == nil || !active.Exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "工作区目录不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "workspace directory does not exist"})
 		return
 	}
 	relPath, err := cleanWorkspaceRelPath(c.Query("path"))
@@ -437,26 +437,26 @@ func (h *AgentHandler) DownloadDeepAssessmentFile(c *gin.Context) {
 	}
 	root, err := os.OpenRoot(active.hostDir)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "无法打开工作区"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "cannot open workspace"})
 		return
 	}
 	defer root.Close()
 
 	info, err := root.Lstat(relPath)
 	if err != nil || info.Mode()&os.ModeSymlink != 0 {
-		c.JSON(http.StatusNotFound, gin.H{"error": "文件不存在或属于受限符号链接"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "file does not exist or is a restricted symlink"})
 		return
 	}
 
 	wantZip := strings.EqualFold(c.Query("format"), "zip") || info.IsDir()
 	if !wantZip {
 		if !info.Mode().IsRegular() {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "不支持下载特殊非常规文件"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "special non-standard file downloads not supported"})
 			return
 		}
 		f, err := root.Open(relPath)
 		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "打开文件失败"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "failed to open file"})
 			return
 		}
 		defer f.Close()

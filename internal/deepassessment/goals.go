@@ -19,7 +19,7 @@ const (
 var deicticTargetRe = regexp.MustCompile(`(?i)(当前目标|本目标|该目标|当前站点|本站点|本站|该站点|当前域名|当前主机|current\s+target|this\s+target|this\s+site|this\s+host)`)
 
 var proceduralGoalForbiddenPrefix = []string{
-	"收集信息", "信息收集", "端口扫描", "目录扫描", "子域名枚举", "指纹识别",
+	"collect information", "information gathering", "port scan", "directory scan", "subdomain enumeration", "fingerprinting",
 	"run nmap", "port scan", "reconnaissance", "enumerate endpoints",
 }
 
@@ -263,7 +263,7 @@ func EffectiveNoiseProfile(taskNoise, projectScopeJSON string, playbookDefaults 
 func RenderTaskExecutionPolicy(t *Task, goals []AssessmentGoal, constraints []AssessmentConstraint, projectScopeJSON string) string {
 	var b strings.Builder
 	if len(goals) > 0 {
-		b.WriteString("\n[测评可验证子目标（不替代原始验收条件 Criteria）]\n")
+		b.WriteString("\n[Assessment-verifiable sub-goals (not a substitute for the original acceptance criteria)]\n")
 		for _, g := range goals {
 			if g.RiskClass != "" {
 				fmt.Fprintf(&b, "- [%s | risk=%s] %s\n", g.ID, g.RiskClass, g.Text)
@@ -273,7 +273,7 @@ func RenderTaskExecutionPolicy(t *Task, goals []AssessmentGoal, constraints []As
 		}
 	}
 	if len(constraints) > 0 {
-		b.WriteString("\n[测评任务级操作约束（优先级高于同文项目默认约束；deny 优先）]\n")
+		b.WriteString("\n[Assessment-task-level operational constraints (higher priority than the project's default constraints; deny wins)]\n")
 		for _, c := range constraints {
 			fmt.Fprintf(&b, "- [%s/%s] %q\n", c.Kind, c.Origin, c.Text)
 		}
@@ -282,7 +282,7 @@ func RenderTaskExecutionPolicy(t *Task, goals []AssessmentGoal, constraints []As
 		b.WriteString(project.BuildNoiseProfileBlock(noise))
 	}
 	if t != nil && t.PinnedProfile != nil {
-		fmt.Fprintf(&b, "\n[已固化场景剧本 · %s (%s · sha256:%s)]\n", t.PinnedProfile.DisplayName, t.PinnedProfile.AgentName, Clip(t.PinnedProfileSHA256, 12))
+		fmt.Fprintf(&b, "\n[Hardened scenario playbook · %s (%s · sha256:%s)]\n", t.PinnedProfile.DisplayName, t.PinnedProfile.AgentName, Clip(t.PinnedProfileSHA256, 12))
 		if dir := t.PlaybookPlannerDirective(); dir != "" {
 			b.WriteString(dir + "\n")
 		}

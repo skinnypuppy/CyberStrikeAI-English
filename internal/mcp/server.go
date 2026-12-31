@@ -102,7 +102,7 @@ type ToolHandler func(ctx context.Context, args map[string]interface{}) (*ToolRe
 
 func executionStatusAndMessage(err error) (status string, errMsg string) {
 	if errors.Is(err, context.Canceled) {
-		return "cancelled", "已手动终止（MCP 监控）"
+		return "cancelled", "manually terminated (MCP monitoring)"
 	}
 	return "failed", err.Error()
 }
@@ -241,7 +241,7 @@ func (s *Server) RegisterTool(tool Tool, handler ToolHandler) {
 	resourceURI := fmt.Sprintf("tool://%s", tool.Name)
 	s.resources[resourceURI] = &Resource{
 		URI:         resourceURI,
-		Name:        fmt.Sprintf("%s工具文档", tool.Name),
+		Name:        fmt.Sprintf("%s tool documentation", tool.Name),
 		Description: tool.Description,
 		MimeType:    "text/plain",
 	}
@@ -666,7 +666,7 @@ func (s *Server) handleCallTool(requestCtx context.Context, msg *Message) *Messa
 			if len(result.Content) > 0 {
 				execution.Error = result.Content[0].Text
 			} else {
-				execution.Error = "工具执行返回错误结果"
+				execution.Error = "tool execution returned an error result"
 			}
 			execution.Result = result
 		}
@@ -675,7 +675,7 @@ func (s *Server) handleCallTool(requestCtx context.Context, msg *Message) *Messa
 		if result == nil {
 			result = &ToolResult{
 				Content: []Content{
-					{Type: "text", Text: "工具执行完成，但未返回结果"},
+					{Type: "text", Text: "tool execution completed but returned no result"},
 				},
 			}
 		}
@@ -705,9 +705,9 @@ func (s *Server) handleCallTool(requestCtx context.Context, msg *Message) *Messa
 			zap.Error(err),
 		)
 
-		errText := fmt.Sprintf("工具执行失败: %v", err)
+		errText := fmt.Sprintf("tool execution failed: %v", err)
 		if errors.Is(err, context.Canceled) {
-			errText = "工具执行已手动终止（MCP 监控）。后续编排步骤可继续。"
+			errText = "Tool execution manually terminated (MCP monitoring); subsequent orchestration steps may continue."
 		}
 		errorResult, _ := json.Marshal(CallToolResponse{
 			Content: []Content{
@@ -745,7 +745,7 @@ func (s *Server) handleCallTool(requestCtx context.Context, msg *Message) *Messa
 	if finalResult == nil {
 		finalResult = &ToolResult{
 			Content: []Content{
-				{Type: "text", Text: "工具执行完成，但未返回结果"},
+				{Type: "text", Text: "tool execution completed but returned no result"},
 			},
 		}
 	}
@@ -968,7 +968,7 @@ func (s *Server) CallTool(ctx context.Context, toolName string, args map[string]
 		return nil, handle.ID, waitErr
 	}
 	if snapshot == nil || snapshot.Execution == nil {
-		return &ToolResult{Content: []Content{{Type: "text", Text: "工具执行完成，但未返回执行快照"}}, IsError: true}, handle.ID, nil
+		return &ToolResult{Content: []Content{{Type: "text", Text: "tool execution completed but returned no execution snapshot"}}, IsError: true}, handle.ID, nil
 	}
 	if snapshot.Execution.Result != nil {
 		return snapshot.Execution.Result, handle.ID, nil
@@ -976,7 +976,7 @@ func (s *Server) CallTool(ctx context.Context, toolName string, args map[string]
 	if snapshot.Execution.Error != "" {
 		return nil, handle.ID, errors.New(snapshot.Execution.Error)
 	}
-	return &ToolResult{Content: []Content{{Type: "text", Text: "工具执行完成，但未返回结果"}}, IsError: false}, handle.ID, nil
+	return &ToolResult{Content: []Content{{Type: "text", Text: "tool execution completed but returned no result"}}, IsError: false}, handle.ID, nil
 }
 
 func internalMCPWaitTimeoutResult(snapshot *ExecutionSnapshot, waitTimeout time.Duration) *ToolResult {
@@ -1115,7 +1115,7 @@ func (s *Server) FinishToolExecution(ctx context.Context, executionID, toolName 
 		exec.Status = "completed"
 		text := resultText
 		if strings.TrimSpace(text) == "" {
-			text = "（无输出）"
+			text = "(no output)"
 		}
 		finalResult = &ToolResult{Content: []Content{{Type: "text", Text: text}}}
 		finalResult = NormalizeToolResultForStorageWithSpill(finalResult, maxBytes, spill)
@@ -1374,20 +1374,20 @@ func (s *Server) initDefaultPrompts() {
 	// 网络安全测试提示词
 	s.prompts["security_scan"] = &Prompt{
 		Name:        "security_scan",
-		Description: "生成网络安全扫描任务的提示词",
+		Description: "generate prompts for cybersecurity scan tasks",
 		Arguments: []PromptArgument{
-			{Name: "target", Description: "扫描目标（IP地址或域名）", Required: true},
-			{Name: "scan_type", Description: "扫描类型（port, vuln, web等）", Required: false},
+			{Name: "target", Description: "scan target (IP address or domain)", Required: true},
+			{Name: "scan_type", Description: "scan type (port, vuln, web, etc.)", Required: false},
 		},
 	}
 
 	// 渗透测试提示词
 	s.prompts["penetration_test"] = &Prompt{
 		Name:        "penetration_test",
-		Description: "生成渗透测试任务的提示词",
+		Description: "generate penetration test task prompts",
 		Arguments: []PromptArgument{
-			{Name: "target", Description: "测试目标", Required: true},
-			{Name: "scope", Description: "测试范围", Required: false},
+			{Name: "target", Description: "test target", Required: true},
+			{Name: "scope", Description: "test scope", Required: false},
 		},
 	}
 }
@@ -1488,9 +1488,9 @@ func (s *Server) generatePromptMessages(prompt *Prompt, args map[string]interfac
 
 		content := fmt.Sprintf(`请对目标 %s 执行渗透测试。`, target)
 		if scope != "" {
-			content += fmt.Sprintf("测试范围：%s", scope)
+			content += fmt.Sprintf("Test scope: %s", scope)
 		}
-		content += "\n请按照OWASP Top 10进行全面的安全测试。"
+		content += "\nPlease perform comprehensive security testing following the OWASP Top 10."
 
 		messages = append(messages, PromptMessage{
 			Role:    "user",
@@ -1500,7 +1500,7 @@ func (s *Server) generatePromptMessages(prompt *Prompt, args map[string]interfac
 	default:
 		messages = append(messages, PromptMessage{
 			Role:    "user",
-			Content: "请执行安全测试任务",
+			Content: "please perform security testing tasks",
 		})
 	}
 
@@ -1600,7 +1600,7 @@ func (s *Server) generateToolDocumentation(toolName string, resource *Resource) 
 		doc := fmt.Sprintf("%s\n\n", resource.Description)
 		if tool.InputSchema != nil {
 			if props, ok := tool.InputSchema["properties"].(map[string]interface{}); ok {
-				doc += "参数说明：\n"
+				doc += "Parameters:\n"
 				for paramName, paramInfo := range props {
 					if paramMap, ok := paramInfo.(map[string]interface{}); ok {
 						if desc, ok := paramMap["description"].(string); ok {
@@ -1637,7 +1637,7 @@ func (s *Server) handleSamplingRequest(msg *Message) *Message {
 		Content: []SamplingContent{
 			{
 				Type: "text",
-				Text: "采样功能需要配置LLM服务。请使用Agent Loop API进行AI对话。",
+				Text: "The sampling feature requires an LLM service. Use the Agent Loop API for AI conversations.",
 			},
 		},
 		StopReason: "length",

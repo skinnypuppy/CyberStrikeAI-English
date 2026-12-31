@@ -9,17 +9,17 @@ import (
 )
 
 func TestParseAuditAgentLLMContentApprove(t *testing.T) {
-	d, err := parseAuditAgentLLMContent(`{"decision":"approve","comment":"与任务一致"}`)
+	d, err := parseAuditAgentLLMContent(`{"decision":"approve","comment":"与task一致"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Decision != "approve" || d.Comment != "与任务一致" {
+	if d.Decision != "approve" || d.Comment != "与task一致" {
 		t.Fatalf("unexpected %+v", d)
 	}
 }
 
 func TestParseAuditAgentLLMContentReject(t *testing.T) {
-	d, err := parseAuditAgentLLMContent("```json\n{\"decision\":\"reject\",\"comment\":\"风险过高\"}\n```")
+	d, err := parseAuditAgentLLMContent("```json\n{\"decision\":\"reject\",\"comment\":\"risk过high\"}\n```")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestParseAuditAgentLLMContentProseWrapped(t *testing.T) {
 }
 
 func TestParseAuditAgentLLMContentChineseDecision(t *testing.T) {
-	d, err := parseAuditAgentLLMContent(`{"decision":"通过","comment":"风险低"}`)
+	d, err := parseAuditAgentLLMContent(`{"decision":"passed","comment":"risklow"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestParseAuditAgentLLMContentChineseDecision(t *testing.T) {
 }
 
 func TestParseAuditAgentLLMContentWithEditedArguments(t *testing.T) {
-	d, err := parseAuditAgentLLMContent(`{"decision":"approve","comment":"收窄路径","editedArguments":{"path":"/safe"}}`)
+	d, err := parseAuditAgentLLMContent(`{"decision":"approve","comment":"收窄path","editedArguments":{"path":"/safe"}}`)
 	if err != nil {
 		t.Fatal(err)
 	}

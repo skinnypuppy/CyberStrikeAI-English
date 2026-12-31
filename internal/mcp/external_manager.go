@@ -551,14 +551,14 @@ func (m *ExternalMCPManager) getToolsForClient(name string, client ExternalMCPCl
 		}
 		tools, err := m.listToolsDeduped(ctx, name, client)
 		if err != nil {
-			return m.getCachedTools(name, "连接正常但获取失败", err)
+			return m.getCachedTools(name, "connection OK but fetch failed", err)
 		}
 		return tools, nil
 	}
 
 	// 未连接：根据状态决定是否使用缓存
 	if status == "disconnected" || status == "connecting" {
-		return m.getCachedTools(name, fmt.Sprintf("客户端临时断开（状态: %s）", status), nil)
+		return m.getCachedTools(name, fmt.Sprintf("client temporarily disconnected (status: %s)", status), nil)
 	}
 
 	// 其他未知状态，不使用缓存
@@ -819,7 +819,7 @@ func (m *ExternalMCPManager) CallTool(ctx context.Context, toolName string, args
 		return nil, handle.ID, waitErr
 	}
 	if snapshot == nil || snapshot.Execution == nil {
-		return &ToolResult{Content: []Content{{Type: "text", Text: "工具执行完成，但未返回执行快照"}}, IsError: true}, handle.ID, nil
+		return &ToolResult{Content: []Content{{Type: "text", Text: "tool execution completed but returned no execution snapshot"}}, IsError: true}, handle.ID, nil
 	}
 	if snapshot.Execution.Result != nil {
 		return snapshot.Execution.Result, handle.ID, nil
@@ -827,7 +827,7 @@ func (m *ExternalMCPManager) CallTool(ctx context.Context, toolName string, args
 	if snapshot.Execution.Error != "" {
 		return nil, handle.ID, errors.New(snapshot.Execution.Error)
 	}
-	return &ToolResult{Content: []Content{{Type: "text", Text: "工具执行完成，但未返回结果"}}, IsError: false}, handle.ID, nil
+	return &ToolResult{Content: []Content{{Type: "text", Text: "tool execution completed but returned no result"}}, IsError: false}, handle.ID, nil
 }
 
 func externalMCPWaitTimeoutResult(snapshot *ExecutionSnapshot, waitTimeout time.Duration) *ToolResult {
@@ -1539,7 +1539,7 @@ func (m *ExternalMCPManager) StartAllEnabled() {
 // StopAll 停止所有客户端
 func (m *ExternalMCPManager) StopAll() {
 	if m.executionService != nil {
-		m.executionService.CancelAll("外部 MCP 管理器正在停止")
+		m.executionService.CancelAll("external MCP manager is stopping")
 	}
 	clients := make(map[string]ExternalMCPClient)
 	m.mu.Lock()

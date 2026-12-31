@@ -195,25 +195,25 @@ func NormalizeSourceAssessmentIDs(selfID string, raw []string) []string {
 func ExhaustedReasonHint(reason string) string {
 	switch strings.TrimSpace(reason) {
 	case ExhaustedWallClockSegment:
-		return "达到单段墙钟预算自动收尾写回事实，可继续续跑或拆小探测粒度"
+		return "reaching the single-segment wall-clock budget auto-finalizes and writes back facts; you can continue or split the probe granularity"
 	case ExhaustedMaxTurns:
-		return "达到单段步数上限（MaxTurns）收尾，建议收窄意图范围或直接基于已有回执推进下游"
+		return "the per-segment turn limit (MaxTurns) was reached; consider narrowing the intent scope or advancing downstream based on existing receipts"
 	case ExhaustedWorkerContinue:
-		return "Worker 主动保存阶段进度请求跨段续跑（continue）"
+		return "worker proactively saved phase progress requesting cross-segment continuation (continue)"
 	case ExhaustedWrapupIncomplete:
-		return "运行触达预算或收尾打断且未完整调用 assessment_result；请先核对已有工具回执再决定续跑或换路"
+		return "the run reached its budget or was interrupted at wrap-up without fully calling assessment_result; verify existing tool receipts before deciding to continue or reroute"
 	case ExhaustedRoETimeWindow:
-		return "触达项目授权时间窗/封网期边界自动挂起，开放窗口内可继续执行"
+		return "automatically suspends at the project's authorization window/blackout boundary; execution can continue during open windows"
 	case ExhaustedStalledNoEvidence:
-		return "连续 3 个分段无新增工具证据，方向已停滞，请换用新验证机理或 retire"
+		return "3 consecutive segments with no new tool evidence - the direction has stalled; switch to a new verification mechanism or retire"
 	case ExhaustedModelOrTransport:
-		return "模型或网络传输层异常导致未完成有效探测，检查 trace 后可重派"
+		return "a model or network transport anomaly prevented effective probing; check the trace and redispatch"
 	case ExhaustedScopeOrGuardBlock:
-		return "触发目标范围门禁或安全拦截规则，禁止原样重试越界目标"
+		return "the target scope gate or security interception rules triggered; retrying the out-of-scope target as-is is forbidden"
 	case ExhaustedTargetBlocked:
-		return "Worker 实测确认当前路径受目标防护或前置缺失阻断，需换路或补齐前置能力"
+		return "Worker live-testing confirmed the current path is blocked by target protection or missing prerequisites; reroute or complete the prerequisites"
 	case ExhaustedOperatorPaused:
-		return "操作员手动暂停，仅允许由操作员恢复"
+		return "manually paused by the operator; only the operator can resume"
 	default:
 		return ""
 	}
@@ -224,12 +224,12 @@ func classifyStepRunError(err error) string {
 		return ""
 	}
 	lower := strings.ToLower(err.Error())
-	for _, kw := range []string{"安全规则拦截", "授权边界", "目标范围", "scope", "excluded", "prohibited", "rejected by user"} {
+	for _, kw := range []string{"blocked by security rule", "authorization boundary", "target scope", "scope", "excluded", "prohibited", "rejected by user"} {
 		if strings.Contains(lower, kw) {
 			return ExhaustedScopeOrGuardBlock
 		}
 	}
-	if strings.Contains(lower, "未提交 assessment_result") {
+	if strings.Contains(lower, "assessment_result not submitted") {
 		return ExhaustedWrapupIncomplete
 	}
 	return ExhaustedModelOrTransport
@@ -524,23 +524,23 @@ func (t *Task) DependedByPending(stepID string) []string {
 func stepStatusLabelZH(status string) string {
 	switch status {
 	case "blocked":
-		return "受阻"
+		return "blocked"
 	case "failed":
-		return "失败"
+		return "failed"
 	case "retired":
-		return "已撤下"
+		return "withdrawn"
 	case "interrupted":
-		return "已中断"
+		return "interrupted"
 	case "paused", "pausing":
-		return "手动暂停"
+		return "manual pause"
 	case "pending":
-		return "待执行"
+		return "pending execution"
 	case "running":
-		return "执行中"
+		return "executing"
 	case "uncertain", "cleanup_unconfirmed":
-		return "待核对"
+		return "pending check"
 	case "missing":
-		return "不存在"
+		return "does not exist"
 	default:
 		return status
 	}
@@ -550,7 +550,7 @@ func formatIDPreview(ids []string, limit int) string {
 	if len(ids) <= limit {
 		return strings.Join(ids, "、")
 	}
-	return fmt.Sprintf("%s 等 %d 项", strings.Join(ids[:limit], "、"), len(ids))
+	return fmt.Sprintf("%s and %d more", strings.Join(ids[:limit], "、"), len(ids))
 }
 
 // StallDiagnostic inspects queue readiness, deadlocked pending chains, and
@@ -605,7 +605,7 @@ func (t *Task) StallDiagnostic() StallDiagnostic {
 	if d.RunningCount == 0 && len(t.Steps) > 0 {
 		if d.ReadyCount > 0 {
 			if unretiredDead > 0 {
-				d.Summary = fmt.Sprintf("已有 %d 条待执行意图前置已就绪；队列另有 %d 条受阻/失败意图未撤下，可一键清理受阻分支并立即继续执行。", d.ReadyCount, unretiredDead)
+				d.Summary = fmt.Sprintf("%d pending intents now have prerequisites ready; the queue also has %d blocked/failed intents not withdrawn. Clear blocked branches in one click and continue executing immediately.", d.ReadyCount, unretiredDead)
 			}
 			return d
 		}
@@ -620,41 +620,41 @@ func (t *Task) StallDiagnostic() StallDiagnostic {
 				for _, u := range blk.UnmetDependsOn {
 					depTags = append(depTags, fmt.Sprintf("%s:%s", u.ID, stepStatusLabelZH(u.Status)))
 				}
-				previews = append(previews, fmt.Sprintf("%s（等待 %s）", blk.ID, strings.Join(depTags, ", ")))
+				previews = append(previews, fmt.Sprintf("%s (waiting for %s)", blk.ID, strings.Join(depTags, ", ")))
 			}
 			more := ""
 			if len(d.DeadlockedPending) > 3 {
-				more = fmt.Sprintf(" 等 %d 条", len(d.DeadlockedPending))
+				more = fmt.Sprintf(" and %d more", len(d.DeadlockedPending))
 			}
-			parts = append(parts, fmt.Sprintf("待执行意图 %s%s 因前置未完成无法启动", strings.Join(previews, "、"), more))
+			parts = append(parts, fmt.Sprintf("pending intent %s%s cannot start because prerequisites are incomplete", strings.Join(previews, "、"), more))
 		}
 		if len(d.WaitingPending) > 0 && len(d.DeadlockedPending) == 0 {
 			ids := make([]string, 0, len(d.WaitingPending))
 			for _, w := range d.WaitingPending {
 				ids = append(ids, w.ID)
 			}
-			parts = append(parts, fmt.Sprintf("待执行意图 %s 正在等待前置方向恢复", formatIDPreview(ids, 3)))
+			parts = append(parts, fmt.Sprintf("pending intent %s is waiting for prerequisite direction recovery", formatIDPreview(ids, 3)))
 		}
 		if len(d.BlockedIDs) > 0 {
-			parts = append(parts, fmt.Sprintf("%d 条受阻意图（%s）未撤下", len(d.BlockedIDs), formatIDPreview(d.BlockedIDs, 3)))
+			parts = append(parts, fmt.Sprintf("%d blocked intents (%s) not withdrawn", len(d.BlockedIDs), formatIDPreview(d.BlockedIDs, 3)))
 		}
 		if len(d.FailedIDs) > 0 {
-			parts = append(parts, fmt.Sprintf("%d 条失败意图（%s）未处理", len(d.FailedIDs), formatIDPreview(d.FailedIDs, 3)))
+			parts = append(parts, fmt.Sprintf("%d failed intents (%s) unhandled", len(d.FailedIDs), formatIDPreview(d.FailedIDs, 3)))
 		}
 		if len(d.InterruptedIDs) > 0 {
-			parts = append(parts, fmt.Sprintf("%d 条中断意图（%s）未处理", len(d.InterruptedIDs), formatIDPreview(d.InterruptedIDs, 3)))
+			parts = append(parts, fmt.Sprintf("%d interrupted intents (%s) unhandled", len(d.InterruptedIDs), formatIDPreview(d.InterruptedIDs, 3)))
 		}
 		if len(d.PausedIDs) > 0 {
-			parts = append(parts, fmt.Sprintf("存在手动暂停意图（%s）", formatIDPreview(d.PausedIDs, 3)))
+			parts = append(parts, fmt.Sprintf("manual pause intent exists (%s)", formatIDPreview(d.PausedIDs, 3)))
 		}
 		if len(parts) > 0 {
-			hint := "可补充新方向或调整意图状态后继续。"
+			hint := "Add new directions or adjust intent status to continue."
 			if d.CanAutoResolve {
-				hint = "可一键解除阻塞并继续，或在意图队列中逐项处理。"
+				hint = "You can unblock and continue with one click, or handle items one by one in the intent queue."
 			} else if len(d.PausedIDs) > 0 && unretiredDead == 0 {
-				hint = "可在意图队列中恢复已暂停意图，或补充新方向。"
+				hint = "You can resume paused intents in the intent queue or add new directions."
 			}
-			d.Summary = "当前无就绪意图可执行：" + strings.Join(parts, "；") + "。" + hint
+			d.Summary = "No ready intents to execute: " + strings.Join(parts, "；") + "。" + hint
 		}
 	}
 	return d

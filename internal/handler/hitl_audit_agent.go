@@ -34,7 +34,7 @@ func (h *AgentHandler) auditAgentReview(ctx context.Context, hitlMode, toolName 
 	}
 	llmCfg := h.auditLLMConfig()
 	if strings.TrimSpace(llmCfg.APIKey) == "" || strings.TrimSpace(llmCfg.Model) == "" {
-		return hitlDecision{Decision: "reject", Comment: "audit agent: LLM 未配置"}
+		return hitlDecision{Decision: "reject", Comment: "audit agent: LLM not configured"}
 	}
 	if ctx == nil {
 		ctx = context.Background()
@@ -58,7 +58,7 @@ func (h *AgentHandler) auditAgentReview(ctx context.Context, hitlMode, toolName 
 		h.logger.Warn("审计 Agent LLM 调用失败", zap.Error(err), zap.String("tool", toolName))
 		return hitlDecision{
 			Decision: "reject",
-			Comment:  "audit agent: LLM 调用失败，保守拒绝",
+			Comment:  "audit agent: LLM call failed; conservatively rejecting",
 		}
 	}
 	dec, err := parseAuditAgentLLMContent(raw)
@@ -73,7 +73,7 @@ func (h *AgentHandler) auditAgentReview(ctx context.Context, hitlMode, toolName 
 			zap.String("mode", mode),
 			zap.String("snippet", snippet),
 		)
-		return hitlDecision{Decision: "reject", Comment: "audit agent: 响应无法解析，保守拒绝"}
+		return hitlDecision{Decision: "reject", Comment: "audit agent: response unparseable; conservatively rejecting"}
 	}
 	if mode != "review_edit" && len(dec.EditedArguments) > 0 {
 		h.logger.Warn("审计 Agent 在审批模式下返回 editedArguments，已忽略",
@@ -98,11 +98,11 @@ func (h *AgentHandler) auditLLMConfig() config.OpenAIConfig {
 
 func (h *AgentHandler) auditAgentReviewTypeSafe(ctx context.Context, hitlMode, toolName string, payload map[string]interface{}) hitlDecision {
 	if h == nil || h.config == nil {
-		return hitlDecision{Decision: "reject", Comment: "audit agent: TypeSafe 未配置"}
+		return hitlDecision{Decision: "reject", Comment: "audit agent: TypeSafe not configured"}
 	}
 	baseURL, apiKey, model := h.config.Hitl.TypeSafeConfigEffective()
 	if apiKey == "" {
-		return hitlDecision{Decision: "reject", Comment: "audit agent: TypeSafe API Key 未配置"}
+		return hitlDecision{Decision: "reject", Comment: "audit agent: TypeSafe API Key not configured"}
 	}
 	if ctx == nil {
 		ctx = context.Background()
@@ -115,7 +115,7 @@ func (h *AgentHandler) auditAgentReviewTypeSafe(ctx context.Context, hitlMode, t
 	result, err := client.SystemOne(callCtx, hitl.BuildJevState(hitlMode, toolName, payload, policy), hitl.JevAuditQuestions(policy))
 	if err != nil {
 		h.logger.Warn("审计 Agent TypeSafe 调用失败", zap.Error(err), zap.String("tool", toolName))
-		return hitlDecision{Decision: "reject", Comment: "audit agent: TypeSafe 调用失败，保守拒绝"}
+		return hitlDecision{Decision: "reject", Comment: "audit agent: TypeSafe call failed; conservatively rejecting"}
 	}
 	decision, comment := hitl.DecideJev(result)
 	if comment == "" {
@@ -241,12 +241,12 @@ func parseAuditAgentDecisionObject(jsonText string) (decision, comment string, e
 	if err := json.Unmarshal([]byte(jsonText), &parsed); err != nil {
 		return "", "", nil, err
 	}
-	rawDecision := auditAgentPickString(parsed, "decision", "Decision", "result", "action", "verdict", "决策", "决定")
+	rawDecision := auditAgentPickString(parsed, "decision", "Decision", "result", "action", "verdict", "decision", "decision")
 	decision = normalizeAuditAgentDecision(rawDecision)
 	if decision == "" {
 		return "", "", nil, fmt.Errorf("missing decision")
 	}
-	comment = auditAgentPickString(parsed, "comment", "Comment", "reason", "message", "rationale", "备注", "理由", "说明")
+	comment = auditAgentPickString(parsed, "comment", "Comment", "reason", "message", "rationale", "notes", "reason", "description")
 	editedArgs = auditAgentPickObject(parsed, "editedArguments", "edited_arguments", "editedArgs")
 	return decision, strings.TrimSpace(comment), editedArgs, nil
 }
@@ -297,9 +297,9 @@ func normalizeAuditAgentDecision(v string) string {
 		return "reject"
 	}
 	switch strings.TrimSpace(v) {
-	case "通过", "批准", "允许", "同意", "放行":
+	case "passed", "approved", "allow", "agree", "allowed":
 		return "approve"
-	case "拒绝", "驳回", "禁止", "否决":
+	case "rejected", "拒绝", "forbidden", "veto":
 		return "reject"
 	}
 	return ""
@@ -333,7 +333,7 @@ func (h *AgentHandler) GetHITLAuditStrategy(c *gin.Context) {
 
 func (h *AgentHandler) UpdateHITLAuditStrategy(c *gin.Context) {
 	if h.hitlStrategySaver == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL 策略持久化不可用"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL policy persistence unavailable"})
 		return
 	}
 	var req hitlAuditStrategyReq
@@ -349,7 +349,7 @@ func (h *AgentHandler) UpdateHITLAuditStrategy(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "hitl", "audit_strategy_update", "HITL 审计策略更新", "hitl_config", "audit_agent_prompt", nil)
+		h.audit.RecordOK(c, "hitl", "audit_strategy_update", "HITL audit policy update", "hitl_config", "audit_agent_prompt", nil)
 	}
 	if h.config != nil {
 		h.config.Hitl.AuditAgentPrompt = approvalPrompt

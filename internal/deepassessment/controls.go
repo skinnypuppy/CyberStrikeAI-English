@@ -134,7 +134,7 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 			}
 			st.DependsOn = kept
 			if strings.TrimSpace(message) == "" {
-				t.Summary = fmt.Sprintf("已解除意图 %s 的受阻前置依赖（%s）。", st.ID, strings.Join(removed, ", "))
+				t.Summary = fmt.Sprintf("Released intent %s's blocked prerequisite (%s).", st.ID, strings.Join(removed, ", "))
 			}
 		case "retire":
 			if st.UserPaused || cancel != nil || (st.Status != "blocked" && st.Status != "failed" && st.Status != "interrupted" && st.Status != "pending") {
@@ -162,9 +162,9 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 				}
 			}
 			if len(detachedFrom) > 0 {
-				t.Summary = fmt.Sprintf("已撤下意图 %s，并从下游待执行意图（%s）的前置依赖中移除。", st.ID, strings.Join(detachedFrom, ", "))
+				t.Summary = fmt.Sprintf("Withdrew intent %s and removed it from the prerequisites of downstream intents (%s).", st.ID, strings.Join(detachedFrom, ", "))
 			} else {
-				t.Summary = fmt.Sprintf("已撤下意图 %s。", st.ID)
+				t.Summary = fmt.Sprintf("Intent %s withdrawn.", st.ID)
 			}
 		default:
 			return fmt.Errorf("unknown intent action")
@@ -194,7 +194,7 @@ func (e *Engine) ResolveDeadlock(id, actor string, revision int64, autoStart boo
 	var rebound, retired []string
 	var targetRev int64
 	var canResume bool
-	err := e.Store.Change(id, "", "intent_unblocked", "解除前置依赖死锁并清理受阻分支。", func(t *Task) error {
+	err := e.Store.Change(id, "", "intent_unblocked", "Resolve the prerequisite deadlock and clean up blocked branches.", func(t *Task) error {
 		if t.Archived || Active(t.Status) || t.Status == "completed" || t.Status == "cancelled" {
 			return ErrConflict
 		}
@@ -235,10 +235,10 @@ func (e *Engine) ResolveDeadlock(id, actor string, revision int64, autoStart boo
 		}
 		var parts []string
 		if len(rebound) > 0 {
-			parts = append(parts, fmt.Sprintf("已解除待执行意图 %s 的受阻前置", formatIDPreview(rebound, 4)))
+			parts = append(parts, fmt.Sprintf("released the blocked prerequisites of pending intent %s", formatIDPreview(rebound, 4)))
 		}
 		if len(retired) > 0 {
-			parts = append(parts, fmt.Sprintf("已撤下 %d 条受阻/失败意图（%s，既有证据与回执保留）", len(retired), formatIDPreview(retired, 4)))
+			parts = append(parts, fmt.Sprintf("withdrew %d blocked/failed intents (%s; existing evidence and receipts retained)", len(retired), formatIDPreview(retired, 4)))
 		}
 		t.Summary = strings.Join(parts, "；") + "。"
 		if actor != "" {

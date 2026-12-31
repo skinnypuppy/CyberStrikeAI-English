@@ -60,7 +60,7 @@ func TestWebSearchSettingsPersistenceAndSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Windows 的 FileMode 只反映只读属性，不能表示 POSIX 访问权限。
+	// Windows 的 FileMode 只反映只读属性，不能表示 POSIX 访问permissions。
 	if !info.Mode().IsRegular() || info.Mode().Perm()&0200 == 0 {
 		t.Fatalf("expected a writable regular config file, got %v", info.Mode())
 	}

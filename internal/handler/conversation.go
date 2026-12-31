@@ -86,13 +86,13 @@ func (h *ConversationHandler) CreateConversation(c *gin.Context) {
 
 	title := req.Title
 	if title == "" {
-		title = "新对话"
+		title = "new conversation"
 	}
 
 	meta := audit.ConversationCreateMetaFromGin(c, "api")
 	meta.ProjectID = strings.TrimSpace(req.ProjectID)
 	if !h.conversationProjectAllowed(c, meta.ProjectID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问目标项目"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to the target project"})
 		return
 	}
 	if meta.ProjectID != "" {
@@ -102,7 +102,7 @@ func (h *ConversationHandler) CreateConversation(c *gin.Context) {
 			return
 		}
 		if proj.Status == database.ProjectStatusArchived {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "项目已归档，恢复项目后可绑定对话"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "project archived; restore it before binding conversations"})
 			return
 		}
 	}
@@ -137,12 +137,12 @@ func (h *ConversationHandler) SetConversationProject(c *gin.Context) {
 		return
 	}
 	if exists, err := h.db.ConversationExists(id); err != nil || !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	if !h.conversationProjectAllowed(c, projectID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问目标项目"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to the target project"})
 		return
 	}
 	if projectID != "" {
@@ -152,7 +152,7 @@ func (h *ConversationHandler) SetConversationProject(c *gin.Context) {
 			return
 		}
 		if proj.Status == database.ProjectStatusArchived {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "项目已归档，恢复项目后可绑定对话"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "project archived; restore it before binding conversations"})
 			return
 		}
 	}
@@ -194,7 +194,7 @@ func (h *ConversationHandler) UpdateConversationPinned(c *gin.Context) {
 	conversationID := c.Param("id")
 	session, ok := security.CurrentSession(c)
 	if !ok || !h.db.UserCanAccessResource(session.UserID, session.Scope, "conversation", conversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -210,7 +210,7 @@ func (h *ConversationHandler) UpdateConversationPinned(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "更新成功"})
+	c.JSON(http.StatusOK, gin.H{"message": "updated successfully"})
 }
 
 // GetConversation 获取对话
@@ -236,13 +236,13 @@ func (h *ConversationHandler) GetConversation(c *gin.Context) {
 	}
 	if err != nil {
 		h.logger.Error("获取对话失败", zap.Error(err))
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 
 	conv.Retest, err = h.db.GetVulnerabilityRetest(id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取复测分支失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read retest branch"})
 		return
 	}
 	c.JSON(http.StatusOK, conv)
@@ -254,11 +254,11 @@ func (h *ConversationHandler) GetConversationPlanTasks(c *gin.Context) {
 	id := strings.TrimSpace(c.Param("id"))
 	session, ok := security.CurrentSession(c)
 	if !ok || !h.db.UserCanAccessResource(session.UserID, session.Scope, "conversation", id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该对话"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this conversation"})
 		return
 	}
 	if _, err := h.db.GetConversationLite(id); err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 	running := false
@@ -276,7 +276,7 @@ func (h *ConversationHandler) GetConversationPlanTasks(c *gin.Context) {
 	tasks, err := h.db.ListConversationPlanTasksSince(id, startedAt)
 	if err != nil {
 		h.logger.Error("获取对话任务列表失败", zap.String("conversationId", id), zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取任务列表失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get task list"})
 		return
 	}
 
@@ -433,12 +433,12 @@ func (h *ConversationHandler) GetProcessDetail(c *gin.Context) {
 	detail, err := h.db.GetProcessDetailByID(id)
 	if err != nil {
 		h.logger.Error("获取过程详情失败", zap.Error(err))
-		c.JSON(http.StatusNotFound, gin.H{"error": "过程详情不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "process details do not exist"})
 		return
 	}
 	out := processDetailsToJSON(h.logger, h.db, []database.ProcessDetail{*detail}, true)
 	if len(out) == 0 {
-		c.JSON(http.StatusNotFound, gin.H{"error": "过程详情不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "process details do not exist"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"processDetail": out[0]})
@@ -559,7 +559,7 @@ func (h *ConversationHandler) UpdateConversation(c *gin.Context) {
 	}
 
 	if req.Title == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "标题不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "title cannot be empty"})
 		return
 	}
 
@@ -604,11 +604,11 @@ func (h *ConversationHandler) DeleteConversation(c *gin.Context) {
 			Result:       "success",
 			ResourceType: "conversation",
 			ResourceID:   id,
-			Message:      "删除对话",
+			Message:      "delete conversation",
 		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "删除成功"})
+	c.JSON(http.StatusOK, gin.H{"message": "deleted successfully"})
 }
 
 // DeleteTurnRequest 删除一轮对话（POST /api/conversations/:id/delete-turn）
@@ -631,13 +631,13 @@ func (h *ConversationHandler) DeleteConversationTurn(c *gin.Context) {
 	}
 
 	if exists, err := h.db.ConversationExists(conversationID); err != nil || !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 
 	if h.taskState != nil {
 		if running, _ := h.taskState.ConversationTaskRuntimeState(conversationID); running {
-			c.JSON(http.StatusConflict, gin.H{"error": "请先停止当前任务，再删除对话轮次"})
+			c.JSON(http.StatusConflict, gin.H{"error": "stop the current task before deleting conversation turns"})
 			return
 		}
 	}
@@ -654,7 +654,7 @@ func (h *ConversationHandler) DeleteConversationTurn(c *gin.Context) {
 	}
 
 	if h.audit != nil {
-		h.audit.RecordOK(c, "conversation", "delete_turn", "删除对话轮次", "conversation", conversationID, map[string]interface{}{
+		h.audit.RecordOK(c, "conversation", "delete_turn", "delete conversation turn", "conversation", conversationID, map[string]interface{}{
 			"message_id": req.MessageID,
 			"deleted":    len(deletedIDs),
 		})

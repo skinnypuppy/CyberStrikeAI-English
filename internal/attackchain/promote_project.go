@@ -194,10 +194,10 @@ func promoteSlugify(s string) string {
 
 func formatPromotedFactBody(node Node, conversationID string) string {
 	var b strings.Builder
-	b.WriteString("## 来源\n")
-	b.WriteString(fmt.Sprintf("- 对话攻击链沉淀\n- source_conversation_id: %s\n- node_id: %s\n- node_type: %s\n\n", conversationID, node.ID, node.Type))
-	b.WriteString("## 摘要\n")
+	b.WriteString("## Sources\n")
+	b.WriteString(fmt.Sprintf("- Conversation attack chain distillation\n- source_conversation_id: %s\n- node_id: %s\n- node_type: %s\n\n", conversationID, node.ID, node.Type))
+	b.WriteString("## Summary\n")
 	b.WriteString(strings.TrimSpace(node.Label))
-	b.WriteString("\n\n## 关联\n- 结构化关系边（自动同步）:\n  （见项目攻击路径图）\n")
+	b.WriteString("\n\n## Related\n- Structured relation edges (auto-sync):\n  (see the project's attack path graph)\n")
 	return b.String()
 }

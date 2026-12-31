@@ -24,7 +24,7 @@ func TestExportConversation(t *testing.T) {
 	if _, err := db.AddMessage(conv.ID, "user", "Summarize the meeting", nil); err != nil {
 		t.Fatal(err)
 	}
-	reply, err := db.AddMessage(conv.ID, "assistant", "处理中...", nil)
+	reply, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

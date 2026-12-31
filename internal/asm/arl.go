@@ -80,7 +80,7 @@ func arlResponseError(payload map[string]interface{}) error {
 	if code, exists := payload["code"]; exists && !arlCodeOK(code) {
 		message := strings.TrimSpace(fmt.Sprint(payload["message"]))
 		if message == "" || message == "<nil>" {
-			message = "ARL API 返回失败"
+			message = "ARL API returned failure"
 		}
 		return &arlAPIError{Code: strings.TrimSpace(fmt.Sprint(code)), Message: message}
 	}
@@ -268,7 +268,7 @@ func buildARLTaskRequest(req TaskRequest) (string, map[string]interface{}, error
 		return "", nil, err
 	}
 	if mode == "policy" {
-		if err := rejectUnknownTaskOptions("ARL policy 模式", req.Options, arlPolicyTaskOptions); err != nil {
+		if err := rejectUnknownTaskOptions("ARL policy mode", req.Options, arlPolicyTaskOptions); err != nil {
 			return "", nil, err
 		}
 		policyID, err := taskOptionString("ARL", req.Options, "policy_id", "", 64)
@@ -292,7 +292,7 @@ func buildARLTaskRequest(req TaskRequest) (string, map[string]interface{}, error
 		}
 		return "/api/task/policy/", body, nil
 	}
-	if err := rejectUnknownTaskOptions("ARL direct 模式", req.Options, arlDirectTaskOptions); err != nil {
+	if err := rejectUnknownTaskOptions("ARL direct mode", req.Options, arlDirectTaskOptions); err != nil {
 		return "", nil, err
 	}
 	body := map[string]interface{}{"name": name, "target": target}
@@ -349,7 +349,7 @@ func (a *ARLAdapter) CreateTask(ctx context.Context, conn *Connection, req TaskR
 	}
 	if endpoint == "/api/task/policy/" {
 		policyID := meaningfulString(body["policy_id"])
-		profile := map[string]interface{}{"kind": "policy", "label": "ARL 策略", "id": policyID}
+		profile := map[string]interface{}{"kind": "policy", "label": "ARL policy", "id": policyID}
 		if detail, detailErr := a.readPolicyDetail(ctx, conn, policyID); detailErr == nil {
 			name := meaningfulString(detail["name"])
 			if name == "" {
@@ -556,16 +556,16 @@ func (a *ARLAdapter) GetTaskProfile(_ context.Context, conn *Connection) (interf
 		"manage_actions":       []string{"restart", "delete", "sync_results"},
 		"result_types":         providerResultTypes(ProviderARL),
 		"notes": []string{
-			"direct 模式对应 /api/task/，仅支持 ARL 直接任务字段",
-			"policy 模式对应 /api/task/policy/，自定义端口、排除端口、速率、POC 和弱口令插件由 policy_id 指向的上游策略决定，不支持任务级覆盖",
-			"自定义策略使用 template_create_options 中的 ARL 原生字段；不要传 ScopeSentry 的 ports、concurrency、enabled_capabilities 或 poc_ids",
-			"内置漏洞巡检会实时选择全部已安装 POC；内置全量扫描还会实时选择全部已安装弱口令插件，并在复用旧策略时校准配置",
+			"direct mode corresponds to /api/task/ and only supports ARL direct task fields",
+			"policy mode corresponds to /api/task/policy/; custom ports, excluded ports, rates, POCs, and weak-password plugins are governed by the upstream policy the policy_id points to, with no task-level overrides",
+			"custom policies use ARL's native fields from template_create_options; do not pass ScopeSentry's ports, concurrency, enabled_capabilities, or poc_ids",
+			"the built-in vulnerability sweep selects all installed POCs in realtime; the built-in full scan also selects all installed weak-password plugins, and calibrates configuration when reusing legacy policies",
 		},
 		"create_options": map[string]interface{}{
 			"task_mode":         map[string]interface{}{"type": "string", "enum": []string{"direct", "policy"}, "default": "direct"},
-			"policy_id":         map[string]interface{}{"type": "string", "description": "policy 模式使用的 ARL 策略 ID", "mode": "policy"},
+			"policy_id":         map[string]interface{}{"type": "string", "description": "ARL policy ID used in policy mode", "mode": "policy"},
 			"task_tag":          map[string]interface{}{"type": "string", "enum": []string{"task", "risk_cruising"}, "default": "task", "mode": "policy"},
-			"result_set_id":     map[string]interface{}{"type": "string", "description": "风险巡航可选结果集 ID", "mode": "policy"},
+			"result_set_id":     map[string]interface{}{"type": "string", "description": "risk sweep selectable result-set ID", "mode": "policy"},
 			"domain_brute":      map[string]interface{}{"type": "boolean", "default": false},
 			"domain_brute_type": map[string]interface{}{"type": "string", "enum": []string{"big", "test"}, "default": "test"},
 			"port_scan":         map[string]interface{}{"type": "boolean", "default": false},
@@ -659,7 +659,7 @@ var arlTemplateOptions = taskOptionAllowed(
 )
 
 func buildARLPolicyRequest(req TemplateRequest) (map[string]interface{}, error) {
-	if err := rejectUnknownTaskOptions("ARL 策略", req.Options, arlTemplateOptions); err != nil {
+	if err := rejectUnknownTaskOptions("ARL policy", req.Options, arlTemplateOptions); err != nil {
 		return nil, err
 	}
 	name := strings.TrimSpace(req.Name)
@@ -675,64 +675,64 @@ func buildARLPolicyRequest(req TemplateRequest) (map[string]interface{}, error) 
 	}
 	flags := make(map[string]bool, len(boolDefaults))
 	for key, fallback := range boolDefaults {
-		value, err := taskOptionBool("ARL 策略", req.Options, key, fallback)
+		value, err := taskOptionBool("ARL policy", req.Options, key, fallback)
 		if err != nil {
 			return nil, err
 		}
 		flags[key] = value
 	}
-	domainBruteType, err := taskOptionEnum("ARL 策略", req.Options, "domain_brute_type", "test", "test", "big")
+	domainBruteType, err := taskOptionEnum("ARL policy", req.Options, "domain_brute_type", "test", "test", "big")
 	if err != nil {
 		return nil, err
 	}
-	portScanType, err := taskOptionEnum("ARL 策略", req.Options, "port_scan_type", "top100", "test", "top100", "top1000", "all", "custom")
+	portScanType, err := taskOptionEnum("ARL policy", req.Options, "port_scan_type", "top100", "test", "top100", "top1000", "all", "custom")
 	if err != nil {
 		return nil, err
 	}
-	hostTimeoutType, err := taskOptionEnum("ARL 策略", req.Options, "host_timeout_type", "default", "default", "custom")
+	hostTimeoutType, err := taskOptionEnum("ARL policy", req.Options, "host_timeout_type", "default", "default", "custom")
 	if err != nil {
 		return nil, err
 	}
-	hostTimeout, err := taskOptionInt("ARL 策略", req.Options, "host_timeout", 900, 60, 7200)
+	hostTimeout, err := taskOptionInt("ARL policy", req.Options, "host_timeout", 900, 60, 7200)
 	if err != nil {
 		return nil, err
 	}
-	parallelism, err := taskOptionInt("ARL 策略", req.Options, "port_parallelism", 32, 1, 512)
+	parallelism, err := taskOptionInt("ARL policy", req.Options, "port_parallelism", 32, 1, 512)
 	if err != nil {
 		return nil, err
 	}
-	minRate, err := taskOptionInt("ARL 策略", req.Options, "port_min_rate", 60, 1, 10000)
+	minRate, err := taskOptionInt("ARL policy", req.Options, "port_min_rate", 60, 1, 10000)
 	if err != nil {
 		return nil, err
 	}
-	portCustom, err := taskOptionString("ARL 策略", req.Options, "port_custom", "80,443", 500)
+	portCustom, err := taskOptionString("ARL policy", req.Options, "port_custom", "80,443", 500)
 	if err != nil {
 		return nil, err
 	}
-	excludePorts, err := taskOptionString("ARL 策略", req.Options, "exclude_ports", "", 500)
+	excludePorts, err := taskOptionString("ARL policy", req.Options, "exclude_ports", "", 500)
 	if err != nil {
 		return nil, err
 	}
 	if !arlPolicyPortPattern.MatchString(portCustom) || !arlPolicyPortPattern.MatchString(excludePorts) {
 		return nil, fmt.Errorf("ARL 策略端口表达式只能包含数字、逗号和连字符")
 	}
-	scopeID, err := taskOptionString("ARL 策略", req.Options, "scope_id", "", 64)
+	scopeID, err := taskOptionString("ARL policy", req.Options, "scope_id", "", 64)
 	if err != nil {
 		return nil, err
 	}
 	if scopeID != "" && !arlTaskIDPattern.MatchString(scopeID) {
 		return nil, fmt.Errorf("ARL 策略 scope_id 格式无效")
 	}
-	if _, err := taskOptionEnum("ARL 策略", req.Options, "poc_selection", "none", "none", "all"); err != nil {
+	if _, err := taskOptionEnum("ARL policy", req.Options, "poc_selection", "none", "none", "all"); err != nil {
 		return nil, err
 	}
-	if _, err := taskOptionEnum("ARL 策略", req.Options, "brute_selection", "none", "none", "all"); err != nil {
+	if _, err := taskOptionEnum("ARL policy", req.Options, "brute_selection", "none", "none", "all"); err != nil {
 		return nil, err
 	}
 
 	return map[string]interface{}{
 		"name": name,
-		"desc": "由 CyberStrikeAI 创建的受控扫描策略",
+		"desc": "a controlled scan policy created by CyberStrikeAI",
 		"policy": map[string]interface{}{
 			"domain_config": map[string]interface{}{
 				"domain_brute": flags["domain_brute"], "domain_brute_type": domainBruteType,
@@ -797,7 +797,7 @@ func (a *ARLAdapter) policyPluginConfig(ctx context.Context, conn *Connection, p
 	if len(plugins) == 0 {
 		label := "POC"
 		if pluginType == "brute" {
-			label = "弱口令"
+			label = "weak password"
 		}
 		return nil, fmt.Errorf("ARL 上游未返回可用的%s插件，无法创建声明该能力的策略", label)
 	}
@@ -805,11 +805,11 @@ func (a *ARLAdapter) policyPluginConfig(ctx context.Context, conn *Connection, p
 }
 
 func (a *ARLAdapter) resolvePolicyPlugins(ctx context.Context, conn *Connection, req TemplateRequest, body map[string]interface{}) (map[string]interface{}, error) {
-	pocSelection, err := taskOptionEnum("ARL 策略", req.Options, "poc_selection", "none", "none", "all")
+	pocSelection, err := taskOptionEnum("ARL policy", req.Options, "poc_selection", "none", "none", "all")
 	if err != nil {
 		return nil, err
 	}
-	bruteSelection, err := taskOptionEnum("ARL 策略", req.Options, "brute_selection", "none", "none", "all")
+	bruteSelection, err := taskOptionEnum("ARL policy", req.Options, "brute_selection", "none", "none", "all")
 	if err != nil {
 		return nil, err
 	}
@@ -896,19 +896,19 @@ func (a *ARLAdapter) attachPolicyVerification(ctx context.Context, conn *Connect
 	detail, err := a.readPolicyDetail(ctx, conn, policyID)
 	if err != nil {
 		result["template_verified"] = false
-		result["verification_warning"] = fmt.Sprintf("策略已创建，但上游详情回读失败: %v", err)
+		result["verification_warning"] = fmt.Sprintf("policy created, but the upstream detail read-back failed: %v", err)
 		return
 	}
 	effectivePolicy := valueMap(detail["policy"])
 	if effectivePolicy == nil {
 		result["template_verified"] = false
-		result["verification_warning"] = "策略已创建，但上游详情未返回 policy 字段"
+		result["verification_warning"] = "the policy was created, but the upstream details did not return a policy field"
 		return
 	}
 	result["effective_policy"] = effectivePolicy
 	result["template_verified"] = arlPolicySubsetEqual(valueMap(requested["policy"]), effectivePolicy)
 	if result["template_verified"] != true {
-		result["verification_warning"] = "上游实际策略与请求配置不一致；请以 effective_policy 为准，不得宣称全部请求字段已生效"
+		result["verification_warning"] = "the upstream's actual policy differs from the requested configuration; defer to effective_policy and never claim every requested field took effect"
 	}
 }
 

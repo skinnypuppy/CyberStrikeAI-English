@@ -100,13 +100,13 @@ func taskCleanupStatus(err error) string {
 func taskCleanupMessage(err error) string {
 	switch {
 	case errors.Is(err, security.ErrCleanupUnconfirmed) && errors.Is(err, runlease.ErrUnconfirmed):
-		return "本地残留进程处于不可中断状态，远端 MCP 停止状态待确认"
+		return "a residual local process is uninterruptible; the remote MCP stop status needs confirmation"
 	case errors.Is(err, security.ErrCleanupUnconfirmed):
-		return "本地残留进程处于不可中断状态，待主机解除阻塞后回收"
+		return "a residual local process is in an uninterruptible state; reclaimed once the host unblocks"
 	case errors.Is(err, runlease.ErrUnconfirmed):
-		return "本地执行已结束，远端 MCP 停止状态待确认"
+		return "local execution ended; the remote MCP stop status needs confirmation"
 	default:
-		return "任务资源清理失败，将自动重试"
+		return "task resource cleanup failed; will retry automatically"
 	}
 }
 

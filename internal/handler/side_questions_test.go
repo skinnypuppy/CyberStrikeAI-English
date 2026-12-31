@@ -43,21 +43,21 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.AddMessage(conv.ID, "user", "请扫描目标 10.0.0.8 的开放服务", nil); err != nil {
+	if _, err := db.AddMessage(conv.ID, "user", "请扫描target 10.0.0.8 的on放service", nil); err != nil {
 		t.Fatal(err)
 	}
 	// Simulate an in-flight assistant turn with settled tool receipts + a bare placeholder turn that should be stripped
-	inProgressMsg, err := db.AddMessage(conv.ID, "assistant", "处理中...", nil)
+	inProgressMsg, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(
 		`INSERT INTO process_details (id, message_id, conversation_id, event_type, message, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		"pd-1", inProgressMsg.ID, conv.ID, "tool_result", "nmap 发现 80/tcp (nginx 1.24) 与 8080/tcp (Jetty)", "{}", time.Now().UTC().Format(time.RFC3339),
+		"pd-1", inProgressMsg.ID, conv.ID, "tool_result", "nmap finding 80/tcp (nginx 1.24) vs. 8080/tcp (Jetty)", "{}", time.Now().UTC().Format(time.RFC3339),
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.AddMessage(conv.ID, "assistant", "处理中...", nil); err != nil {
+	if _, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -83,8 +83,8 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 		OwnerID:     admin.ID,
 		ExecutorID:  admin.ID,
 		Name:        "商城内网测评",
-		Objective:   "核查订单接口鉴权",
-		Criteria:    "核查订单接口鉴权",
+		Objective:   "verify订单endpointauthentication",
+		Criteria:    "verify订单endpointauthentication",
 		Status:      "running",
 		Concurrency: 2,
 		Revision:    7,
@@ -93,11 +93,11 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 		Steps: []deepassessment.Step{
 			{
 				ID:              "S1",
-				Title:           "探测订单查询接口",
+				Title:           "probe订单查询endpoint",
 				Status:          "running",
 				ConversationID:  conv.ID,
 				ExhaustedReason: "wall_clock_segment",
-				Summary:         "已确认 /api/v1/orders 接受数字 ID",
+				Summary:         "已confirm /api/v1/orders 接受数字 ID",
 			},
 		},
 	}
@@ -151,7 +151,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 		if callIdx == 1 {
 			select {
 			case <-blockCh:
-				return "已发现 80 (nginx) 与 8080 (Jetty)，主任务仍在继续执行。", nil
+				return "已finding 80 (nginx) vs. 8080 (Jetty)，主task仍在continue执行。", nil
 			case <-ctx.Done():
 				return "", ctx.Err()
 			}
@@ -163,7 +163,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 			}
 			return "", ctx.Err()
 		}
-		return "基于步骤快照：S1 曾触发 wall_clock_segment 分段续跑，发现 /api/v1/orders 接受数字 ID。", nil
+		return "基于步骤快照：S1 曾触发 wall_clock_segment 分段续跑，finding /api/v1/orders 接受数字 ID。", nil
 	}
 
 	doJSON := func(method, path string, body any) *httptest.ResponseRecorder {
@@ -182,7 +182,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 
 	// 1. Submit first /btw question on active conversation
 	w1 := doJSON(http.MethodPost, "/api/conversations/"+conv.ID+"/side-questions", map[string]any{
-		"question":          "/btw 目前扫出了哪些端口？",
+		"question":          "/btw 目前扫出了哪些port？",
 		"client_request_id": "req-1",
 	})
 	if w1.Code != http.StatusAccepted {
@@ -197,7 +197,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 
 	// 2. Idempotent replay with same client_request_id + question returns 200 OK
 	wIdem := doJSON(http.MethodPost, "/api/conversations/"+conv.ID+"/side-questions", map[string]any{
-		"question":          "目前扫出了哪些端口？",
+		"question":          "目前扫出了哪些port？",
 		"client_request_id": "req-1",
 	})
 	if wIdem.Code != http.StatusOK {
@@ -206,7 +206,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 
 	// 3. Concurrent distinct /btw on same conversation returns 409 Conflict
 	wBusy := doJSON(http.MethodPost, "/api/conversations/"+conv.ID+"/side-questions", map[string]any{
-		"question":          "还有别的端口吗？",
+		"question":          "还有别的port吗？",
 		"client_request_id": "req-2",
 	})
 	if wBusy.Code != http.StatusConflict {
@@ -226,20 +226,20 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 		t.Fatalf("expected SSE cumulative snapshot with completed answer, got:\n%s", wSSE.Body.String())
 	}
 
-	// Verify boundary snapshot included settled tool receipt and excluded empty `"处理中..."` text
+	// Verify boundary snapshot included settled tool receipt and excluded empty `"处理medium..."` text
 	mu.Lock()
 	firstSnap := capturedMessages[0]
 	mu.Unlock()
 	if !strings.Contains(firstSnap, "Jetty") {
 		t.Fatalf("expected settled tool receipt in snapshot, got: %s", firstSnap)
 	}
-	if strings.Contains(firstSnap, `"content":"处理中..."`) {
+	if strings.Contains(firstSnap, `"content":"处理medium..."`) {
 		t.Fatalf("placeholder streaming text should not appear as committed turn content: %s", firstSnap)
 	}
 
 	// 4. Test Cancel on a second in-flight question
 	wCancelCreate := doJSON(http.MethodPost, "/api/conversations/"+conv.ID+"/side-questions", map[string]any{
-		"question": "WAIT_CANCEL 测试主动取消",
+		"question": "WAIT_CANCEL test主动cancel",
 	})
 	if wCancelCreate.Code != http.StatusAccepted {
 		t.Fatalf("create cancelable question failed: %d %s", wCancelCreate.Code, wCancelCreate.Body.String())
@@ -267,7 +267,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 
 	// 5. Test Clear bumps clear_generation and prevents late completion resurrection
 	wClearCreate := doJSON(http.MethodPost, "/api/conversations/"+conv.ID+"/side-questions", map[string]any{
-		"question": "WAIT_CLEAR 测试清空防复活",
+		"question": "WAIT_CLEAR testclear防复活",
 	})
 	if wClearCreate.Code != http.StatusAccepted {
 		t.Fatalf("create clearable question failed: %d", wClearCreate.Code)
@@ -284,7 +284,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 
 	// 6. Test Deep Assessment Step-level /btw snapshot
 	wStep := doJSON(http.MethodPost, "/api/deep-assessments/"+task.ID+"/steps/S1/side-questions", map[string]any{
-		"question": "S1 为什么暂停过？目前发现了什么？",
+		"question": "S1 为什么暂停过？目前finding了什么？",
 	})
 	if wStep.Code != http.StatusAccepted {
 		t.Fatalf("step side question failed: %d %s", wStep.Code, wStep.Body.String())

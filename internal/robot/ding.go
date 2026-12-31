@@ -121,7 +121,7 @@ func handleDingMessage(ctx context.Context, msg *chatbot.BotCallbackDataModel, c
 		title = title[:50] + "…"
 	}
 	if title == "" {
-		title = "回复"
+		title = "reply"
 	}
 	body := map[string]interface{}{
 		"msgtype": "markdown",

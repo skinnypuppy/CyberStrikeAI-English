@@ -114,7 +114,7 @@ func (w *SessionWatchdog) expireOfflineCommands(session *database.C2Session, now
 			continue
 		}
 		status := string(TaskFailed)
-		errText := "会话已离线且任务结果超过执行期限；远端进程是否终止尚未确认"
+		errText := "the session is offline and the task result is past its execution deadline; whether the remote process terminated is unconfirmed"
 		if err := w.manager.DB().UpdateC2Task(task.ID, database.C2TaskUpdate{ExpectedStatus: &task.Status, Status: &status, Error: &errText, CompletedAt: &now}); err != nil {
 			w.logger.Warn("收尾离线命令失败", zap.Error(err))
 			continue

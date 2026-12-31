@@ -9,9 +9,9 @@ import (
 )
 
 var (
-	ErrProjectKnowledgeConflict = errors.New("项目知识已变更，请刷新后重试")
-	ErrProjectKnowledgeArchived = errors.New("已归档的项目不能修改知识关联")
-	ErrInvalidProjectKnowledge  = errors.New("项目知识关联无效")
+	ErrProjectKnowledgeConflict = errors.New("project knowledge changed; refresh and retry")
+	ErrProjectKnowledgeArchived = errors.New("archived projects cannot modify knowledge links")
+	ErrInvalidProjectKnowledge  = errors.New("invalid project knowledge links")
 )
 
 // ProjectKnowledge stores ordered references only. The documents may live in a

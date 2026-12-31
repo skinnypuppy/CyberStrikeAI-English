@@ -148,7 +148,7 @@ func ClassifyMarkdownAgent(filename, kind, mode string) (isOrchestrator bool, re
 	rawMode := strings.TrimSpace(mode)
 	if fixed := OrchestratorMarkdownKind(filename); fixed != "" {
 		if rawMode != "" && declared != fixed {
-			conflict = fmt.Sprintf("文件 %s 固定为 %s 模式，与 mode: %s 冲突", filepath.Base(filename), fixed, rawMode)
+			conflict = fmt.Sprintf("file %s is fixed to mode %s, conflicting with mode: %s", filepath.Base(filename), fixed, rawMode)
 		}
 		return true, fixed, conflict
 	}
@@ -156,7 +156,7 @@ func ClassifyMarkdownAgent(filename, kind, mode string) (isOrchestrator bool, re
 	switch k {
 	case "orchestrator", "main":
 		if rawMode != "" && declared == "" {
-			return true, ModeDeep, fmt.Sprintf("无效的编排模式 mode: %s", rawMode)
+			return true, ModeDeep, fmt.Sprintf("invalid orchestration mode: %s", rawMode)
 		}
 		if declared == "" {
 			declared = ModeDeep
@@ -165,7 +165,7 @@ func ClassifyMarkdownAgent(filename, kind, mode string) (isOrchestrator bool, re
 	}
 	if implied := NormalizeOrchestratorMode(k); implied != "" {
 		if rawMode != "" && declared != implied {
-			conflict = fmt.Sprintf("kind: %s 与 mode: %s 冲突", k, rawMode)
+			conflict = fmt.Sprintf("kind: %s conflicts with mode: %s", k, rawMode)
 		}
 		return true, implied, conflict
 	}
@@ -532,21 +532,21 @@ func LoadMarkdownAgentsDir(dir string) (*MarkdownDirLoad, error) {
 		}
 		fm, body, err := parseMarkdownAgentRaw(n, string(b))
 		if err != nil {
-			warn("%s: %v（已跳过）", n, err)
+			warn("%s: %v (skipped)", n, err)
 			out.FileEntries = append(out.FileEntries, FileAgent{Filename: n, Config: config.MultiAgentSubConfig{Name: n}, Error: err.Error()})
 			continue
 		}
 		isOrch, mode, conflict := ClassifyMarkdownAgent(n, fm.Kind, fm.Mode)
 		if isOrch {
 			if conflict != "" {
-				warn("%s: %s，按 %s 模式加载", n, conflict, mode)
+				warn("%s: %s, loaded in %s mode", n, conflict, mode)
 			}
 			orch := orchestratorFromParsed(n, fm, body, mode)
 			entry := FileAgent{Filename: n, Config: orchestratorConfigFromOrchestrator(orch), IsOrchestrator: true}
 			key := strings.ToLower(orch.AgentName)
 			if other, dup := profileByID[key]; dup {
-				msg := fmt.Sprintf("主代理 ID %s 已被 %s 使用", orch.AgentName, other)
-				warn("%s: %s（已跳过）", n, msg)
+				msg := fmt.Sprintf("main agent ID %s is already used by %s", orch.AgentName, other)
+				warn("%s: %s (skipped)", n, msg)
 				entry.Error = msg
 				out.FileEntries = append(out.FileEntries, entry)
 				continue
@@ -558,7 +558,7 @@ func LoadMarkdownAgentsDir(dir string) (*MarkdownDirLoad, error) {
 		}
 		sub, err := subAgentFromFrontMatter(n, fm, body)
 		if err != nil {
-			warn("%s: %v（已跳过）", n, err)
+			warn("%s: %v (skipped)", n, err)
 			out.FileEntries = append(out.FileEntries, FileAgent{Filename: n, Config: config.MultiAgentSubConfig{Name: n}, Error: err.Error()})
 			continue
 		}
@@ -608,18 +608,18 @@ func resolveDefaultProfile(profiles []*OrchestratorMarkdown, mode string) (*Orch
 	switch {
 	case fixed != nil:
 		for _, d := range declared {
-			problems = append(problems, fmt.Sprintf("%s: 声明为 %s 默认主代理，但固定文件 %s 优先（default 未生效）", d.Filename, mode, fixed.Filename))
+			problems = append(problems, fmt.Sprintf("%s: declared as the %s default main agent, but the pinned file %s takes precedence (default not applied)", d.Filename, mode, fixed.Filename))
 		}
 		return fixed, problems
 	case len(declared) > 0:
 		for _, d := range declared[1:] {
-			problems = append(problems, fmt.Sprintf("%s: %s 模式已有默认主代理 %s（default 未生效）", d.Filename, mode, declared[0].Filename))
+			problems = append(problems, fmt.Sprintf("%s: %s mode already has a default main agent %s (default not applied)", d.Filename, mode, declared[0].Filename))
 		}
 		return declared[0], problems
 	case len(all) == 1:
 		return all[0], nil
 	case len(all) > 1:
-		problems = append(problems, fmt.Sprintf("%s 模式有 %d 个主代理但没有默认，未指定编排配置时使用内置指令", mode, len(all)))
+		problems = append(problems, fmt.Sprintf("%s mode has %d main agents but no default; built-in instructions are used when no orchestration config is specified", mode, len(all)))
 	}
 	return nil, problems
 }

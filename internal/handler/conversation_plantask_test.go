@@ -49,7 +49,7 @@ func TestGetConversationPlanTasksRequiresAccessAndReportsProgress(t *testing.T) 
 	}
 	for name, content := range map[string]string{
 		"1.json": `{"id":"1","subject":"完成项","status":"completed"}`,
-		"2.json": `{"id":"2","subject":"当前项","status":"in_progress"}`,
+		"2.json": `{"id":"2","subject":"current项","status":"in_progress"}`,
 		"3.json": `{"id":"3","subject":"等待项","status":"pending"}`,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {

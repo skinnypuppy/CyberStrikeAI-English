@@ -11,8 +11,8 @@ const (
 )
 
 var (
-	ErrForbidden = errors.New("无权访问该资源")
-	ErrNotFound  = errors.New("审计记录不存在")
+	ErrForbidden = errors.New("no access to this resource")
+	ErrNotFound  = errors.New("audit record does not exist")
 )
 
 type Access struct {

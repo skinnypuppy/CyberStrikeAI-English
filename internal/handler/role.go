@@ -67,18 +67,18 @@ func (h *RoleHandler) GetRoles(c *gin.Context) {
 func (h *RoleHandler) GetRole(c *gin.Context) {
 	roleName := c.Param("name")
 	if roleName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "角色名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "role name cannot be empty"})
 		return
 	}
 
 	if h.config.Roles == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "角色不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "role does not exist"})
 		return
 	}
 
 	role, exists := h.config.Roles[roleName]
 	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "角色不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "role does not exist"})
 		return
 	}
 
@@ -96,7 +96,7 @@ func (h *RoleHandler) GetRole(c *gin.Context) {
 func (h *RoleHandler) UpdateRole(c *gin.Context) {
 	roleName := c.Param("name")
 	if roleName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "角色名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "role name cannot be empty"})
 		return
 	}
 
@@ -116,7 +116,7 @@ func (h *RoleHandler) UpdateRole(c *gin.Context) {
 	}
 	if req.Name != roleName {
 		if _, exists := h.config.Roles[req.Name]; exists {
-			c.JSON(http.StatusConflict, gin.H{"error": "角色已存在"})
+			c.JSON(http.StatusConflict, gin.H{"error": "role already exists"})
 			return
 		}
 	}
@@ -196,10 +196,10 @@ func (h *RoleHandler) UpdateRole(c *gin.Context) {
 
 	h.logger.Info("更新角色", zap.String("oldKey", roleName), zap.String("newKey", finalKey), zap.String("name", req.Name))
 	if h.audit != nil {
-		h.audit.RecordOK(c, "role", "update", "更新角色", "role", finalKey, map[string]interface{}{"name": req.Name})
+		h.audit.RecordOK(c, "role", "update", "update role", "role", finalKey, map[string]interface{}{"name": req.Name})
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"message": "角色已更新",
+		"message": "role updated",
 		"role":    req,
 	})
 }
@@ -224,7 +224,7 @@ func (h *RoleHandler) CreateRole(c *gin.Context) {
 
 	// 检查角色是否已存在
 	if _, exists := h.config.Roles[req.Name]; exists {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "角色已存在"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "role already exists"})
 		return
 	}
 
@@ -244,10 +244,10 @@ func (h *RoleHandler) CreateRole(c *gin.Context) {
 
 	h.logger.Info("创建角色", zap.String("roleName", req.Name))
 	if h.audit != nil {
-		h.audit.RecordOK(c, "role", "create", "创建角色", "role", req.Name, nil)
+		h.audit.RecordOK(c, "role", "create", "create role", "role", req.Name, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"message": "角色已创建",
+		"message": "role created",
 		"role":    req,
 	})
 }
@@ -256,23 +256,23 @@ func (h *RoleHandler) CreateRole(c *gin.Context) {
 func (h *RoleHandler) DeleteRole(c *gin.Context) {
 	roleName := c.Param("name")
 	if roleName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "角色名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "role name cannot be empty"})
 		return
 	}
 
 	if h.config.Roles == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "角色不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "role does not exist"})
 		return
 	}
 
 	if _, exists := h.config.Roles[roleName]; !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "角色不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "role does not exist"})
 		return
 	}
 
 	// 不允许删除"默认"角色
-	if roleName == "默认" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "不能删除默认角色"})
+	if roleName == "default" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "cannot delete the default role"})
 		return
 	}
 
@@ -315,10 +315,10 @@ func (h *RoleHandler) DeleteRole(c *gin.Context) {
 
 	h.logger.Info("删除角色", zap.String("roleName", roleName))
 	if h.audit != nil {
-		h.audit.RecordOK(c, "role", "delete", "删除角色", "role", roleName, nil)
+		h.audit.RecordOK(c, "role", "delete", "delete role", "role", roleName, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"message": "角色已删除",
+		"message": "role deleted",
 	})
 }
 

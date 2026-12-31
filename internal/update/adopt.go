@@ -31,7 +31,7 @@ func recoverAdoption(ctx context.Context, opts Options) error {
 		return nil
 	}
 	if !ValidName(pending.AdoptBranch) {
-		return &Error{Reason: "bad_state", Message: "接入恢复记录的分支不合法"}
+		return &Error{Reason: "bad_state", Message: "illegal branch for restore record"}
 	}
 	head, headErr := gitCmd(ctx, root, "rev-parse", "HEAD")
 	if headErr != nil {
@@ -47,14 +47,14 @@ func recoverAdoption(ctx context.Context, opts Options) error {
 			old, oldErr := os.ReadFile(backup)
 			current, currentErr := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 			if oldErr != nil || currentErr != nil || !bytes.Equal(old, current) {
-				return &Error{Reason: "local_source_edits", Message: "接入中断后本地文件发生变化，已保留现场：" + rel}
+				return &Error{Reason: "local_source_edits", Message: "local files changed after an interrupted onboarding; the scene was preserved: " + rel}
 			}
 		}
 		if _, err := gitCmd(ctx, root, "checkout", "--force", "-B", pending.AdoptBranch, pending.Commit); err != nil {
 			return err
 		}
 	} else if head != pending.Commit {
-		return &Error{Reason: "build_state_mismatch", Message: "接入中断后 HEAD 发生变化，已保留现场"}
+		return &Error{Reason: "build_state_mismatch", Message: "HEAD changed after an interrupted onboarding; the scene was preserved"}
 	}
 	if err := restoreInterruptedProtected(ctx, root, pending, true); err != nil {
 		return err
@@ -161,7 +161,7 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	if err != nil {
 		return nil, err
 	}
-	step("preflight", fmt.Sprintf("把目录 %s 接入更新源 %s", root, source))
+	step("preflight", fmt.Sprintf("connect directory %s to update source %s", root, source))
 
 	if _, err := gitCmd(ctx, root, "init", "--quiet"); err != nil {
 		return nil, &Error{Reason: "init_failed", Message: "git init 失败：" + err.Error()}
@@ -186,7 +186,7 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	if err != nil {
 		return nil, err
 	}
-	step("fetch", fmt.Sprintf("%s/%s（%s %s）共 %d 个文件：%d 个本机版本会被目标版本替换，%d 个运维者文件先暂存再放回",
+	step("fetch", fmt.Sprintf("%s/%s (%s %s) has %d files: %d local versions will be replaced by the target versions; %d operator files are staged first and put back afterwards",
 		source, branch, commit, subject, len(scan.paths), len(scan.changed), len(scan.kept)))
 
 	backupDir := ""
@@ -201,18 +201,18 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 		abs := filepath.Join(root, filepath.FromSlash(p))
 		info, statErr := os.Stat(abs)
 		if statErr != nil || !info.Mode().IsRegular() {
-			return nil, &Error{Reason: "backup_failed", Message: "备份前本地文件发生变化，未执行接入：" + p}
+			return nil, &Error{Reason: "backup_failed", Message: "local files changed before backup; onboarding not executed: " + p}
 		}
 		dst := filepath.Join(backupDir, "overwritten", filepath.FromSlash(p))
 		if Protected(p) {
 			dst = filepath.Join(backupDir, filepath.FromSlash(p))
 		}
 		if err := copyFile(abs, dst, info.Mode()); err != nil {
-			return nil, &Error{Reason: "backup_failed", Message: fmt.Sprintf("备份 %s 失败：%v", p, err)}
+			return nil, &Error{Reason: "backup_failed", Message: fmt.Sprintf("backup %s failed: %v", p, err)}
 		}
 	}
 	if len(backupAll) > 0 {
-		step("protect", fmt.Sprintf("%d 个文件已留底（被替换的在 %s/overwritten/，运维者的会原样放回）", len(backupAll), backupDir))
+		step("protect", fmt.Sprintf("%d files kept on disk (replaced ones under %s/overwritten/; the operator's will be restored as-is)", len(backupAll), backupDir))
 	}
 
 	targetCommit, err := gitCmd(ctx, root, "rev-parse", ref)
@@ -275,7 +275,7 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 		if err := clearBuildPending(root); err != nil {
 			return res, err
 		}
-		step("done", fmt.Sprintf("目录已接入 %s/%s（%s）；按请求跳过重新编译", source, branch, commit))
+		step("done", fmt.Sprintf("directory onboarded to %s/%s (%s); rebuild skipped as requested", source, branch, commit))
 		res.Duration = time.Since(start).Round(time.Millisecond).String()
 		return res, nil
 	}
@@ -283,11 +283,11 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	bin := filepath.Join(root, opts.binaryName())
 	res.BinaryPath = bin
 	if _, canBuild := toolchain(ctx, root); !canBuild {
-		step("done", fmt.Sprintf("目录已接入 %s/%s（%s）；本机没有 Go 工具链，二进制未重编", source, branch, commit))
+		step("done", fmt.Sprintf("directory onboarded to %s/%s (%s); no Go toolchain on this machine, so the binary was not rebuilt", source, branch, commit))
 		res.Duration = time.Since(start).Round(time.Millisecond).String()
 		return res, &Error{
 			Reason:  "no_toolchain",
-			Message: "目录已接入更新源，但本机没有 Go 工具链，无法重新编译。装好 go 后再点一次更新即可补上二进制。",
+			Message: "the directory is onboarded to an update source, but this machine has no Go toolchain to recompile. Install go and click update once more to build the binary.",
 		}
 	}
 
@@ -295,7 +295,7 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 		res.Duration = time.Since(start).Round(time.Millisecond).String()
 		return res, err
 	}
-	step("done", fmt.Sprintf("目录已接入 %s/%s（%s）并换好二进制", source, branch, commit))
+	step("done", fmt.Sprintf("directory onboarded to %s/%s (%s) with the binary swapped", source, branch, commit))
 	res.Duration = time.Since(start).Round(time.Millisecond).String()
 	return res, nil
 }
@@ -308,23 +308,23 @@ func adoptPreflight(ctx context.Context, opts Options) (root, source string, err
 		return "", "", err
 	}
 	if _, err := exec.LookPath("git"); err != nil {
-		return "", "", &Error{Reason: "no_git", Message: "本机没有 git，无法把目录接入更新源"}
+		return "", "", &Error{Reason: "no_git", Message: "git is not installed on this machine; cannot onboard the directory to an update source"}
 	}
 	if _, err := gitCmd(ctx, root, "rev-parse", "--is-inside-work-tree"); err == nil {
-		return "", "", &Error{Reason: "already_a_repo", Message: "这个目录已经是 git 工作树：用「一键更新」，不需要接入"}
+		return "", "", &Error{Reason: "already_a_repo", Message: "this directory is already a git worktree: use 'one-click update'; no onboarding needed"}
 	}
 	if fi, statErr := os.Stat(root); statErr != nil || !fi.IsDir() {
-		return "", "", &Error{Reason: "bad_root", Message: "安装目录不存在：" + root}
+		return "", "", &Error{Reason: "bad_root", Message: "install directory does not exist: " + root}
 	}
 	if _, statErr := os.Lstat(filepath.Join(root, ".git")); !os.IsNotExist(statErr) {
-		return "", "", &Error{Reason: "existing_git_metadata", Message: "安装目录已存在 .git 元数据，接入不会覆盖它；请先人工检查仓库状态"}
+		return "", "", &Error{Reason: "existing_git_metadata", Message: "the install directory already has .git metadata; onboarding will not overwrite it. Check the repository state manually first"}
 	}
 	source = opts.repoURL()
 	if !ValidRemoteURL(source) {
 		return "", "", &Error{Reason: "bad_source", Message: "更新源仓库地址不合法（只允许 https/http/ssh/git/file://、git@host:owner/repo.git 或本机绝对路径）"}
 	}
 	if ch := NormalizeChannel(opts.Channel); ch != "" && !ValidChannel(ch) {
-		return "", "", &Error{Reason: "bad_channel", Message: "更新通道不合法（只允许 stable 或 beta）"}
+		return "", "", &Error{Reason: "bad_channel", Message: "invalid update channel (only stable or beta allowed)"}
 	}
 	if proxy := strings.TrimSpace(opts.Proxy); proxy != "" && !ValidProxyURL(proxy) {
 		return "", "", &Error{Reason: "bad_proxy", Message: "更新代理地址不合法（只允许 http/https/socks5/socks5h://host:port）"}
@@ -350,12 +350,12 @@ func fetchSourceTarget(ctx context.Context, repo, source string, opts Options) (
 		}
 		if _, err := gitNetworkCmd(ctx, repo, proxy, source, "fetch", "--quiet", "--no-tags", "--recurse-submodules=no",
 			source, "+refs/tags/"+tag+":refs/remotes/origin/tags/"+tag); err != nil {
-			return fetchedTarget{}, &Error{Reason: "fetch_failed", Message: formatRemoteAccessError("拉取正式版标签 "+tag+" 失败", source, proxy, err)}
+			return fetchedTarget{}, &Error{Reason: "fetch_failed", Message: formatRemoteAccessError("pull release tag "+tag+" failed", source, proxy, err)}
 		}
 		ref := "refs/remotes/origin/tags/" + tag + "^{commit}"
 		commit, err := gitCmd(ctx, repo, "rev-parse", "--short", ref)
 		if err != nil {
-			return fetchedTarget{}, &Error{Reason: "no_tag", Message: fmt.Sprintf("远端没有正式版标签 %s", tag)}
+			return fetchedTarget{}, &Error{Reason: "no_tag", Message: fmt.Sprintf("remote has no release tag %s", tag)}
 		}
 		subject, _ := gitCmd(ctx, repo, "log", "-1", "--format=%s", ref)
 		localBranch := "main"
@@ -399,23 +399,23 @@ func fetchSourceBranch(ctx context.Context, repo, source, configuredBranch, conf
 	if branch == "" {
 		out, err := gitNetworkCmd(ctx, repo, proxy, source, "ls-remote", "--symref", source, "HEAD")
 		if err != nil {
-			return "", "", "", &Error{Reason: "fetch_failed", Message: formatRemoteAccessError("读取远端默认分支失败", source, proxy, err)}
+			return "", "", "", &Error{Reason: "fetch_failed", Message: formatRemoteAccessError("failed to read remote default branch", source, proxy, err)}
 		}
 		branch = parseDefaultBranch(out)
 		if branch == "" {
-			return "", "", "", &Error{Reason: "no_branch", Message: "无法确定远端默认分支：" + source}
+			return "", "", "", &Error{Reason: "no_branch", Message: "cannot determine remote default branch: " + source}
 		}
 	} else if !ValidName(branch) {
-		return "", "", "", &Error{Reason: "bad_branch", Message: "配置的目标分支名不合法：" + branch}
+		return "", "", "", &Error{Reason: "bad_branch", Message: "configured target branch name illegal: " + branch}
 	}
 	if _, err := gitNetworkCmd(ctx, repo, proxy, source, "fetch", "--quiet", "--no-tags", "--recurse-submodules=no",
 		source, "+refs/heads/"+branch+":refs/remotes/origin/"+branch); err != nil {
-		return "", "", "", &Error{Reason: "fetch_failed", Message: formatRemoteAccessError("拉取失败", source, proxy, err)}
+		return "", "", "", &Error{Reason: "fetch_failed", Message: formatRemoteAccessError("pull failed", source, proxy, err)}
 	}
 	ref := "origin/" + branch
 	commit, err := gitCmd(ctx, repo, "rev-parse", "--short", ref)
 	if err != nil {
-		return "", "", "", &Error{Reason: "no_branch", Message: fmt.Sprintf("远端没有分支 %s", branch)}
+		return "", "", "", &Error{Reason: "no_branch", Message: fmt.Sprintf("remote has no branch %s", branch)}
 	}
 	subject, _ := gitCmd(ctx, repo, "log", "-1", "--format=%s", ref)
 	return branch, commit, subject, nil

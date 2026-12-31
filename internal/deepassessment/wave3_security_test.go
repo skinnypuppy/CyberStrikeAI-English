@@ -115,10 +115,10 @@ func TestEncryptedCredentialsAADAndReceiptRedaction(t *testing.T) {
 func TestExclusionGuardBlocksDomainsWildcardsCIDRsAndPercentEncodedTargets(t *testing.T) {
 	task := &Task{
 		Objective: "Assess https://app.corp.example",
-		Scope:     "禁止测试生产支付网关 pay.corp.example 及内网段 10.42.0.0/16，排除 *.staging.corp.example",
+		Scope:     "forbiddentest生产支付网off pay.corp.example 及内网段 10.42.0.0/16，exclude *.staging.corp.example",
 	}
 	deny := []AssessmentConstraint{
-		{ID: "c1", Kind: "deny", Text: "不得触碰 192.168.99.88 与 hr.corp.example"},
+		{ID: "c1", Kind: "deny", Text: "must not触碰 192.168.99.88 vs. hr.corp.example"},
 	}
 	guard := BuildExclusionGuard(task, deny, "sso.corp.example")
 

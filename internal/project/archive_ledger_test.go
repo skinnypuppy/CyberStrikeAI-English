@@ -104,7 +104,7 @@ func TestConversationLedgerPreviewCommitAndResumeInjection(t *testing.T) {
 						"fact_key": "target/api.portal.example.com",
 						"category": "target",
 						"summary": "Portal API v1/v2 fronted by Nginx 1.25.3",
-						"body": "## 摘要\nNginx 1.25.3 reverse proxy exposing /v1 and /v2",
+						"body": "## Summary\nNginx 1.25.3 reverse proxy exposing /v1 and /v2",
 						"asset_ids": ["` + assetID + `", "cross-project-invalid"],
 						"execution_ids": ["exec-ok-1", "nonexistent-exec"]
 					},
@@ -112,7 +112,7 @@ func TestConversationLedgerPreviewCommitAndResumeInjection(t *testing.T) {
 						"fact_key": "test/api.portal.example.com-graphql-introspection",
 						"category": "note",
 						"summary": "api.portal.example.com /graphql 匿名条件下 introspection 已禁用(403)",
-						"body": "## 已测条件\n匿名 POST /graphql\n\n## 方法与证据\n返回 403 Forbidden\n\n## 结论与边界\n匿名 introspection 在已测条件下未开放\n\n## 复测触发条件\n获取认证态 Token 后复测",
+						"body": "## Tested conditions\n匿名 POST /graphql\n\n## 方法与evidence\n返回 403 Forbidden\n\n## 结论与boundary\n匿名 introspection 在已测条件下未on放\n\n## 复测触发条件\n获取authentication态 Token 后复测",
 						"asset_ids": ["` + assetID + `"],
 						"execution_ids": ["exec-ok-1"],
 						"links": [{"from": "target/api.portal.example.com", "type": "discovered_on"}]

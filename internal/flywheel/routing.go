@@ -102,7 +102,7 @@ func classifyTechKeywords(text string, add func(string)) {
 		{"cloudflare", "waf:cloudflare"},
 		{"aliyunwaf", "waf:aliyun"},
 		{"safeline", "waf:safeline"},
-		{"雷池", "waf:safeline"},
+		{"Leichi", "waf:safeline"},
 		{"modsecurity", "waf:modsecurity"},
 		{"akamai", "waf:akamai"},
 		{"waf", "waf:present"},
@@ -129,7 +129,7 @@ func classifyTechKeywords(text string, add func(string)) {
 		{"oauth", "auth:oauth"},
 		{"wordpress", "cms:wordpress"},
 		{"ruoyi", "framework:ruoyi"},
-		{"若依", "framework:ruoyi"},
+		{"RuoYi", "framework:ruoyi"},
 	}
 	for _, p := range patterns {
 		if strings.Contains(low, p.substr) {
@@ -150,7 +150,7 @@ func ClassifyToolExecutionOutcome(status, resultText, errText string) string {
 	}
 	if strings.Contains(combined, "cloudflare") && (strings.Contains(combined, "403") || strings.Contains(combined, "attention required")) ||
 		strings.Contains(combined, "429 too many requests") ||
-		strings.Contains(combined, "waf") && (strings.Contains(combined, "blocked") || strings.Contains(combined, "intercept") || strings.Contains(combined, "拦截")) {
+		strings.Contains(combined, "waf") && (strings.Contains(combined, "blocked") || strings.Contains(combined, "intercept") || strings.Contains(combined, "blocked")) {
 		return database.FlywheelToolWAFBlocked
 	}
 	if st == "failed" || st == "error" || (strings.TrimSpace(errText) != "" && st != "completed") {
@@ -308,7 +308,7 @@ func (s *Service) BuildTacticalRoutingPrompt(projectID, conversationID, assessme
 	}
 
 	maxRunes := fwCfg.TacticalRouting.MaxPromptRunesEffective()
-	header := "## 历史工具战术路由统计（同技术栈脱敏遥测参考，非强制指令）\n"
+	header := "## Historical tool tactical routing statistics (sanitized same-tech-stack telemetry reference, not mandatory instructions)\n"
 	used := utf8.RuneCountInString(header)
 	var lines []string
 	exposedFPs := map[string]bool{}
@@ -322,13 +322,13 @@ func (s *Service) BuildTacticalRoutingPrompt(projectID, conversationID, assessme
 		case st.CustomHint != "":
 			line = fmt.Sprintf("- [%s] `%s`：%s\n", st.TechFingerprint, st.ToolName, st.CustomHint)
 		case st.ProductiveCalls > 0 && st.ProductiveRate >= 0.25:
-			line = fmt.Sprintf("- [%s] 优选 `%s`：有效产出率 %.0f%%（%d/%d 次，均耗时 %dms）\n",
+			line = fmt.Sprintf("- [%s] preferred `%s`: effective yield %.0f%% (%d/%d runs, avg %dms)\n",
 				st.TechFingerprint, st.ToolName, st.ProductiveRate*100, st.ProductiveCalls, st.TotalCalls, st.AvgDurationMS)
 		case st.WAFBlockedCalls >= 2 && float64(st.WAFBlockedCalls)/float64(st.TotalCalls) >= 0.40:
-			line = fmt.Sprintf("- [%s] 避坑 `%s`：WAF 拦截率 %.0f%%（%d/%d 次），建议降速或改用被动/单点精细请求\n",
+			line = fmt.Sprintf("- [%s] pitfall `%s`: WAF block rate %.0f%% (%d/%d runs); lower the rate or use passive/precise single-point requests instead\n",
 				st.TechFingerprint, st.ToolName, float64(st.WAFBlockedCalls)*100/float64(st.TotalCalls), st.WAFBlockedCalls, st.TotalCalls)
 		case (st.TimeoutCalls+st.ExecErrorCalls) >= 2 && st.FrictionRate >= 0.50:
-			line = fmt.Sprintf("- [%s] 注意 `%s`：超时/失败率 %.0f%%（%d/%d 次），请缩小目标粒度或收紧超时参数\n",
+			line = fmt.Sprintf("- [%s] caution `%s`: timeout/failure rate %.0f%% (%d/%d runs); narrow target granularity or tighten timeout parameters\n",
 				st.TechFingerprint, st.ToolName, st.FrictionRate*100, st.TimeoutCalls+st.ExecErrorCalls, st.TotalCalls)
 		default:
 			continue
@@ -345,7 +345,7 @@ func (s *Service) BuildTacticalRoutingPrompt(projectID, conversationID, assessme
 		return ""
 	}
 	for fp := range exposedFPs {
-		_ = s.db.RecordFlywheelExposure("routing", fp, "战术路由 "+fp, projectID, conversationID, assessmentID)
+		_ = s.db.RecordFlywheelExposure("routing", fp, "tactical routing "+fp, projectID, conversationID, assessmentID)
 	}
 	return header + strings.Join(lines, "")
 }
@@ -422,9 +422,9 @@ func (s *Service) ToolGuidelineHints(projectID string) map[string]string {
 		case st.CustomHint != "":
 			hints[st.ToolName] = fmt.Sprintf("[Flywheel %s] %s", st.TechFingerprint, clipRunes(st.CustomHint, 120))
 		case st.WAFBlockedCalls >= 2 && float64(st.WAFBlockedCalls)/float64(st.TotalCalls) >= 0.45:
-			hints[st.ToolName] = fmt.Sprintf("[Flywheel %s] 历史高 WAF 拦截率(%.0f%%)，请降低并发速率或结合被动发现", st.TechFingerprint, float64(st.WAFBlockedCalls)*100/float64(st.TotalCalls))
+			hints[st.ToolName] = fmt.Sprintf("[Flywheel %s] historically high WAF block rate (%.0f%%); lower the concurrency rate or combine with passive discovery", st.TechFingerprint, float64(st.WAFBlockedCalls)*100/float64(st.TotalCalls))
 		case st.TimeoutCalls >= 2 && float64(st.TimeoutCalls)/float64(st.TotalCalls) >= 0.45:
-			hints[st.ToolName] = fmt.Sprintf("[Flywheel %s] 历史高超时率(%.0f%%)，请缩小扫描范围", st.TechFingerprint, float64(st.TimeoutCalls)*100/float64(st.TotalCalls))
+			hints[st.ToolName] = fmt.Sprintf("[Flywheel %s] historically high timeout rate (%.0f%%); narrow the scan scope", st.TechFingerprint, float64(st.TimeoutCalls)*100/float64(st.TotalCalls))
 		}
 	}
 	return hints

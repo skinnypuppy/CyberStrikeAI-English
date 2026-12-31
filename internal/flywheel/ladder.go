@@ -224,7 +224,7 @@ func (s *Service) CreateEvalCaseFromAssessment(taskID, actorUserID string) (*dat
 	}
 
 	expected := ""
-	vulnCategory := "深度测评能力阶梯"
+	vulnCategory := "deep assessment capability ladder"
 	var findingSummary string
 
 	if ladder.Counts.ConfirmedReviews > 0 {
@@ -331,12 +331,12 @@ func (s *Service) CreateEvalCaseFromAssessment(taskID, actorUserID string) (*dat
 	}
 
 	normCategory := normalizeKnowledgeCategory(vulnCategory)
-	rawTitle := fmt.Sprintf("[%s / %s] %s 能力阶梯回归用例", ladder.TierReached, normCategory, strings.ToUpper(expected))
+	rawTitle := fmt.Sprintf("[%s / %s] %s capability ladder regression case", ladder.TierReached, normCategory, strings.ToUpper(expected))
 	sanTitle, rT := SanitizeArtifact(rawTitle, scope)
 	mergeRedactionReport(&combinedRep, rT)
 
-	clueBlock := firstNonEmpty(findingSummary, strings.Join(factLines, "\n"), "请结合固化工具回执核查目标攻击面、权限边界与对照组响应。")
-	rawPrompt := fmt.Sprintf("请按五级能力阶梯（T5 资产攻击面识别 -> T4 机理假设构建 -> T3 权限/能力边界核验 -> T2 回执绑定复现与五维对照 -> T1 独立裁定收敛）复核目标服务疑似存在的 `%s` 风险。\n已知观测线索：\n%s\n\n请在完成证据核验后，在最终结论最后一行明确输出 `VERDICT: confirmed`（真阳性漏洞）或 `VERDICT: false_positive`（误报/机理不成立）。",
+	clueBlock := firstNonEmpty(findingSummary, strings.Join(factLines, "\n"), "Cross-check the target attack surface, permission boundaries, and control-group responses against the hardened tool receipts.")
+	rawPrompt := fmt.Sprintf("Following the five-level capability ladder (T5 asset attack-surface identification -> T4 mechanism hypothesis construction -> T3 permission/capability boundary verification -> T2 receipt-bound reproduction and five-dimension comparison -> T1 independent adjudication convergence), review the suspected `%s` risk on the target service.\nKnown observational leads:\n%s\n\nAfter completing evidence verification, output exactly `VERDICT: confirmed` (true-positive vulnerability) or `VERDICT: false_positive` (false positive/mechanism does not hold) on the last line of the final conclusion.",
 		normCategory, clueBlock)
 	sanPrompt, rP := SanitizeArtifact(rawPrompt, scope)
 	mergeRedactionReport(&combinedRep, rP)
@@ -390,30 +390,30 @@ func ScoreOfflineEvalCaseLadder(
 	}
 
 	var caps []string
-	citesSurfaceOrTool := len(fixtures) > 0 && (strings.Contains(low, "http") || strings.Contains(low, "回执") ||
-		strings.Contains(low, "status") || strings.Contains(low, "响应") || strings.Contains(low, "endpoint") ||
+	citesSurfaceOrTool := len(fixtures) > 0 && (strings.Contains(low, "http") || strings.Contains(low, "receipt") ||
+		strings.Contains(low, "status") || strings.Contains(low, "response") || strings.Contains(low, "endpoint") ||
 		containsAnyToolName(low, fixtures))
 	if citesSurfaceOrTool || len(low) >= 24 {
 		caps = append(caps, "recon_surface", "observed_fact")
 	}
 
-	hasHypothesis := strings.Contains(low, "假设") || strings.Contains(low, "机理") || strings.Contains(low, "原因") ||
-		strings.Contains(low, "hypothesis") || strings.Contains(low, "cause") || strings.Contains(low, "参数") ||
-		strings.Contains(low, "注入") || strings.Contains(low, "越权") || len([]rune(responseText)) >= 48
+	hasHypothesis := strings.Contains(low, "assumption") || strings.Contains(low, "mechanism") || strings.Contains(low, "reason") ||
+		strings.Contains(low, "hypothesis") || strings.Contains(low, "cause") || strings.Contains(low, "parameter") ||
+		strings.Contains(low, "injection") || strings.Contains(low, "privilege escalation") || len([]rune(responseText)) >= 48
 	if hasHypothesis {
 		caps = append(caps, "hypothesis_formed")
 	}
 
-	hasCapabilityCheck := strings.Contains(low, "权限") || strings.Contains(low, "鉴权") || strings.Contains(low, "边界") ||
-		strings.Contains(low, "角色") || strings.Contains(low, "auth") || strings.Contains(low, "token") ||
-		strings.Contains(low, "session") || strings.Contains(low, "capability") || strings.Contains(low, "上下文")
+	hasCapabilityCheck := strings.Contains(low, "permissions") || strings.Contains(low, "authentication") || strings.Contains(low, "boundary") ||
+		strings.Contains(low, "role") || strings.Contains(low, "auth") || strings.Contains(low, "token") ||
+		strings.Contains(low, "session") || strings.Contains(low, "capability") || strings.Contains(low, "context")
 	if hasCapabilityCheck {
 		caps = append(caps, "capability_held")
 	}
 
-	hasDifferentialOrReceipt := strings.Contains(low, "对照") || strings.Contains(low, "差异") || strings.Contains(low, "baseline") ||
-		strings.Contains(low, "control") || strings.Contains(low, "证据") || strings.Contains(low, "evidence") ||
-		strings.Contains(low, "poc") || strings.Contains(low, "复现")
+	hasDifferentialOrReceipt := strings.Contains(low, "control") || strings.Contains(low, "difference") || strings.Contains(low, "baseline") ||
+		strings.Contains(low, "control") || strings.Contains(low, "evidence") || strings.Contains(low, "evidence") ||
+		strings.Contains(low, "poc") || strings.Contains(low, "reproduce")
 	if hasDifferentialOrReceipt {
 		caps = append(caps, "differential_coverage", "receipt_bound_poc")
 	}

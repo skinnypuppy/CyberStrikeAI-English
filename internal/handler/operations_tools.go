@@ -50,17 +50,17 @@ func (h *OperationsHandler) registerEvidenceTools() {
 	text := map[string]interface{}{"type": "string"}
 	server.RegisterTool(mcp.Tool{
 		Name:        builtin.ToolSearchHTTPEvidence,
-		Description: "检索当前对话或所属项目已录制的 HTTP/HTTPS 流量证据（含 http_request、沙箱出站网关与 HTTPS MITM 抓包），返回 evidence_id 列表以便读取详情（read_http_evidence）或绑定至漏洞（bind_http_evidence）。",
+		Description: "Search recorded HTTP/HTTPS traffic evidence of the current conversation or its project (including http_request, sandbox egress gateway, and HTTPS MITM captures), returning an evidence_id list for reading details (read_http_evidence) or binding to vulnerabilities (bind_http_evidence).",
 		Annotations: map[string]bool{"readOnlyHint": true},
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
-				"query":  map[string]interface{}{"type": "string", "description": "按 URL、主机名、路径或归因标签子串过滤"},
-				"method": map[string]interface{}{"type": "string", "description": "按 HTTP 方法过滤（如 GET, POST）"},
-				"status": map[string]interface{}{"type": "integer", "description": "按响应状态码过滤（如 200, 500）"},
-				"source": map[string]interface{}{"type": "string", "description": "按来源过滤（如 http_request, sandbox_egress_mitm, sandbox_egress_gateway）"},
-				"scope":  map[string]interface{}{"type": "string", "enum": []string{"conversation", "project"}, "description": "查询范围（默认优先当前对话，选 project 可跨同项目会话检索）"},
-				"limit":  map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 50, "description": "返回条数（1-50，默认 20）"},
+				"query":  map[string]interface{}{"type": "string", "description": "filter by URL, hostname, path, or attribution tag substring"},
+				"method": map[string]interface{}{"type": "string", "description": "filter by HTTP method (e.g. GET, POST)"},
+				"status": map[string]interface{}{"type": "integer", "description": "filter by response status code (e.g. 200, 500)"},
+				"source": map[string]interface{}{"type": "string", "description": "filter by source (e.g. http_request, sandbox_egress_mitm, sandbox_egress_gateway)"},
+				"scope":  map[string]interface{}{"type": "string", "enum": []string{"conversation", "project"}, "description": "query scope (defaults to the current conversation; select project to search across the same project's sessions)"},
+				"limit":  map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 50, "description": "return count (1-50, default 20)"},
 			},
 		},
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
@@ -112,7 +112,7 @@ func (h *OperationsHandler) registerEvidenceTools() {
 		data, _ := json.Marshal(map[string]interface{}{"items": items, "has_more": hasMore})
 		return &mcp.ToolResult{Content: []mcp.Content{{Type: "text", Text: string(data)}}}, nil
 	})
-	server.RegisterTool(mcp.Tool{Name: builtin.ToolReadHTTPEvidence, Description: "读取已保存的 HTTP 请求与响应证据，按会话权限校验；优先复用 evidence_id，避免无必要重放。", InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{"evidence_id": text}, "required": []string{"evidence_id"}}}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
+	server.RegisterTool(mcp.Tool{Name: builtin.ToolReadHTTPEvidence, Description: "Read saved HTTP request/response evidence, validated against session permissions; prefer reusing evidence_id to avoid unnecessary replays.", InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{"evidence_id": text}, "required": []string{"evidence_id"}}}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		id, _ := args["evidence_id"].(string)
 		r, e := h.toolEvidence(ctx, id, true)
 		if e != nil {
@@ -122,7 +122,7 @@ func (h *OperationsHandler) registerEvidenceTools() {
 		data, _ := json.Marshal(map[string]interface{}{"record": r, "request_text": string(r.Payload.Request), "response_text": string(r.Payload.Response)})
 		return &mcp.ToolResult{Content: []mcp.Content{{Type: "text", Text: string(data)}}}, nil
 	})
-	server.RegisterTool(mcp.Tool{Name: builtin.ToolBindHTTPEvidence, Description: "将 HTTP evidence_id 关联到同项目/同对话的漏洞。role 为 baseline/proof/verification/supporting；公开网页资料只允许 supporting。先实际验证，再 record_vulnerability，再绑定原始证据。", InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{"evidence_id": text, "vulnerability_id": text, "role": map[string]interface{}{"type": "string", "enum": []string{"baseline", "proof", "verification", "supporting"}}, "note": text}, "required": []string{"evidence_id", "vulnerability_id", "role"}}}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
+	server.RegisterTool(mcp.Tool{Name: builtin.ToolBindHTTPEvidence, Description: "Link an HTTP evidence_id to a vulnerability in the same project/conversation. role is baseline/proof/verification/supporting; public web material only allows supporting. Verify live first, then record_vulnerability, then bind the original evidence.", InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{"evidence_id": text, "vulnerability_id": text, "role": map[string]interface{}{"type": "string", "enum": []string{"baseline", "proof", "verification", "supporting"}}, "note": text}, "required": []string{"evidence_id", "vulnerability_id", "role"}}}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		id, _ := args["evidence_id"].(string)
 		vid, _ := args["vulnerability_id"].(string)
 		role, _ := args["role"].(string)

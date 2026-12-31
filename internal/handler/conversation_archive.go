@@ -160,12 +160,12 @@ func (h *ConversationHandler) SetConversationArchived(c *gin.Context) {
 	}
 	var req setConversationArchivedRequest
 	if err := c.ShouldBindJSON(&req); err != nil || req.Archived == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "archived 字段必填（true 或 false）"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the archived field is required (true or false)"})
 		return
 	}
 	conv, err := h.archiveChanges().Set(id, *req.Archived)
 	if errors.Is(err, archive.ErrRunning) {
-		c.JSON(http.StatusConflict, gin.H{"error": "对话正在运行任务，请先停止任务后再归档"})
+		c.JSON(http.StatusConflict, gin.H{"error": "the conversation is running a task; stop it before archiving"})
 		return
 	}
 	if err != nil {
@@ -174,10 +174,10 @@ func (h *ConversationHandler) SetConversationArchived(c *gin.Context) {
 	}
 	if h.audit != nil {
 		action := "restore"
-		msg := "恢复归档对话"
+		msg := "restore archived conversation"
 		if *req.Archived {
 			action = "archive"
-			msg = "归档对话"
+			msg = "archive conversation"
 		}
 		h.audit.RecordOK(c, "conversation", action, msg, "conversation", id, map[string]any{
 			"archived":   conv.Archived,
@@ -200,7 +200,7 @@ type previewArchiveLedgerRequest struct {
 func (h *ConversationHandler) PreviewConversationArchiveLedger(c *gin.Context) {
 	id := strings.TrimSpace(c.Param("id"))
 	if h.summarizer == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "账本摘要服务尚未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "ledger summary service not initialized"})
 		return
 	}
 	var req previewArchiveLedgerRequest
@@ -208,7 +208,7 @@ func (h *ConversationHandler) PreviewConversationArchiveLedger(c *gin.Context) {
 
 	conv, err := h.db.GetConversationLite(id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
@@ -216,7 +216,7 @@ func (h *ConversationHandler) PreviewConversationArchiveLedger(c *gin.Context) {
 		projectID = strings.TrimSpace(conv.ProjectID)
 	}
 	if projectID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "该对话尚未绑定项目，请先指定目标项目后再提炼项目账本"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "this conversation is not bound to a project; specify the target project before distilling the project ledger"})
 		return
 	}
 
@@ -263,7 +263,7 @@ func (h *ConversationHandler) CommitConversationArchiveLedger(c *gin.Context) {
 
 	conv, err := h.db.GetConversationLite(id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 
@@ -272,7 +272,7 @@ func (h *ConversationHandler) CommitConversationArchiveLedger(c *gin.Context) {
 		archive = *req.Archive
 	}
 	if archive && h.isConversationTaskRunning(id) {
-		c.JSON(http.StatusConflict, gin.H{"error": "对话正在运行任务，请先停止任务后再归档"})
+		c.JSON(http.StatusConflict, gin.H{"error": "the conversation is running a task; stop it before archiving"})
 		return
 	}
 	if archive {
@@ -287,7 +287,7 @@ func (h *ConversationHandler) CommitConversationArchiveLedger(c *gin.Context) {
 		projectID = strings.TrimSpace(conv.ProjectID)
 	}
 	if projectID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "该对话尚未绑定项目，请先指定目标项目后再沉淀项目账本"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "this conversation is not bound to a project; specify the target project before distilling into the project ledger"})
 		return
 	}
 
@@ -300,7 +300,7 @@ func (h *ConversationHandler) CommitConversationArchiveLedger(c *gin.Context) {
 	digest := req.Digest
 	if req.AutoGenerate {
 		if h.summarizer == nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "账本摘要服务尚未初始化"})
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "ledger summary service not initialized"})
 			return
 		}
 		preview, genErr := project.GenerateConversationLedgerPreview(
@@ -345,7 +345,7 @@ func (h *ConversationHandler) CommitConversationArchiveLedger(c *gin.Context) {
 	}
 
 	if h.audit != nil {
-		h.audit.RecordOK(c, "conversation", "summarize_archive", "总结对话至项目账本并归档", "conversation", id, map[string]any{
+		h.audit.RecordOK(c, "conversation", "summarize_archive", "summarize conversation into the project ledger and archive", "conversation", id, map[string]any{
 			"project_id":    projectID,
 			"archived":      result.Archived,
 			"facts_created": result.FactsCreated,
@@ -394,7 +394,7 @@ func (h *ConversationHandler) BatchArchiveConversations(c *gin.Context) {
 		return
 	}
 	if h.summarizer == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "账本摘要服务尚未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "ledger summary service not initialized"})
 		return
 	}
 
@@ -427,16 +427,16 @@ func (h *ConversationHandler) BatchArchiveConversations(c *gin.Context) {
 
 	for _, id := range ids {
 		if !allowed(id) {
-			failed = append(failed, archive.Failure{ID: id, Error: "无权修改该对话"})
+			failed = append(failed, archive.Failure{ID: id, Error: "no permission to modify conversation"})
 			continue
 		}
 		if archived && h.isConversationTaskRunning(id) {
-			failed = append(failed, archive.Failure{ID: id, Error: "对话正在运行任务"})
+			failed = append(failed, archive.Failure{ID: id, Error: "conversation is running a task"})
 			continue
 		}
 
 		if !canReadChat || (hasSession && !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("chat:read"), "conversation", id)) {
-			failed = append(failed, archive.Failure{ID: id, Error: "无权读取该对话内容"})
+			failed = append(failed, archive.Failure{ID: id, Error: "no permission to read conversation content"})
 			continue
 		}
 		conv, err := h.db.GetConversationLite(id)
@@ -454,11 +454,11 @@ func (h *ConversationHandler) BatchArchiveConversations(c *gin.Context) {
 			targetProjectID = strings.TrimSpace(req.ProjectID)
 		}
 		if targetProjectID == "" {
-			failed = append(failed, archive.Failure{ID: id, Error: "对话未绑定项目，无法提炼至项目账本"})
+			failed = append(failed, archive.Failure{ID: id, Error: "conversation not bound to a project; cannot distill into the project ledger"})
 			continue
 		}
 		if !canWriteProject || (hasSession && !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("project:write"), "project", targetProjectID)) {
-			failed = append(failed, archive.Failure{ID: id, Error: "无目标项目写入权限"})
+			failed = append(failed, archive.Failure{ID: id, Error: "no write permission on target project"})
 			continue
 		}
 
@@ -509,7 +509,7 @@ func (h *ConversationHandler) writeBatchArchiveResult(c *gin.Context, result arc
 		} else if summarize {
 			action = "batch_summarize_archive"
 		}
-		h.audit.RecordOK(c, "conversation", action, "批量归档/恢复对话", "conversation", strings.Join(succeeded, ","), map[string]any{
+		h.audit.RecordOK(c, "conversation", action, "batch archive/restore conversations", "conversation", strings.Join(succeeded, ","), map[string]any{
 			"count":         len(succeeded),
 			"failed":        len(failed),
 			"summarize":     summarize,
@@ -539,12 +539,12 @@ func (h *ConversationHandler) authorizeConversationLedgerAccess(c *gin.Context, 
 	}
 	if !security.SessionHasPermission(c, "chat:read") ||
 		!h.db.UserCanAccessResource(session.UserID, session.ScopeFor("chat:read"), "conversation", conversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "缺少读取该对话内容的权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "missing permission to read conversation content"})
 		return database.FactVisibility{}, database.RBACListAccess{}, false
 	}
 	if !security.SessionHasPermission(c, "project:write") ||
 		!h.db.UserCanAccessResource(session.UserID, session.ScopeFor("project:write"), "project", projectID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "缺少目标项目的写入权限（project:write）"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "missing target project write permission (project:write)"})
 		return database.FactVisibility{}, database.RBACListAccess{}, false
 	}
 	vis, err := h.db.FactVisibilityFor(session.UserID)

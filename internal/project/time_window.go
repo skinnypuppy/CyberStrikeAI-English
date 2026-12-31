@@ -62,13 +62,13 @@ func (v *TimeWindowViolation) Error() string {
 	var b strings.Builder
 	switch v.Kind {
 	case "invalid_config":
-		b.WriteString("授权时间窗硬门禁拦截（配置无效，默认拒绝执行）：")
+		b.WriteString("authorization window hard gate (invalid configuration; deny by default): ")
 		b.WriteString(v.Detail)
 		return b.String()
 	case "blackout":
-		b.WriteString("授权时间窗硬门禁拦截：当前处于禁测封网期")
+		b.WriteString("authorization window hard gate: currently in a no-test blackout period")
 	default:
-		b.WriteString("授权时间窗硬门禁拦截：当前不在允许测试时间窗内")
+		b.WriteString("authorization window hard gate: currently outside the allowed testing window")
 	}
 	if strings.TrimSpace(v.Label) != "" {
 		fmt.Fprintf(&b, "（%s）", strings.TrimSpace(v.Label))
@@ -77,9 +77,9 @@ func (v *TimeWindowViolation) Error() string {
 		b.WriteString(" — " + v.Detail)
 	}
 	if v.ResumeAt != nil {
-		fmt.Fprintf(&b, "；下次开放时间：%s", v.ResumeAt.UTC().Format(time.RFC3339))
+		fmt.Fprintf(&b, "; next open window: %s", v.ResumeAt.UTC().Format(time.RFC3339))
 	} else if v.NoFutureWindow {
-		b.WriteString("；无后续可用授权时间窗")
+		b.WriteString("; no subsequent authorization window available")
 	}
 	return b.String()
 }
@@ -492,14 +492,14 @@ func EvaluateTimeWindows(now time.Time, authorized, blackout []TimeWindowRule) *
 		return &TimeWindowViolation{
 			Kind:           "blackout",
 			Label:          blackHit.label,
-			Detail:         fmt.Sprintf("当前 UTC 时间 %s 命中禁测窗口", now.Format(time.RFC3339)),
+			Detail:         fmt.Sprintf("current UTC time %s falls in a no-test window", now.Format(time.RFC3339)),
 			ResumeAt:       resumeAt,
 			NoFutureWindow: noFuture,
 		}
 	}
 	return &TimeWindowViolation{
 		Kind:           "outside_window",
-		Detail:         fmt.Sprintf("当前 UTC 时间 %s 不在已配置的 %d 条允许测试时间窗内", now.Format(time.RFC3339), len(authComp)),
+		Detail:         fmt.Sprintf("the current UTC time %s is outside the %d configured allowed testing windows", now.Format(time.RFC3339), len(authComp)),
 		ResumeAt:       resumeAt,
 		NoFutureWindow: noFuture,
 	}

@@ -28,7 +28,7 @@ func TestEnsureSchemaCancelsPendingInterruptsAfterRestart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create conversation: %v", err)
 	}
-	message, err := db.AddMessage(conversation.ID, "assistant", "处理中...", nil)
+	message, err := db.AddMessage(conversation.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("create assistant placeholder: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestEnsureSchemaCancelsPendingInterruptsAfterRestart(t *testing.T) {
 		Scan(&content, &updatedAt); err != nil {
 		t.Fatalf("query reconciled assistant message: %v", err)
 	}
-	if content != "任务因服务重启已中断，审批已取消。" {
+	if content != "task因service重启已medium断，approval已cancel。" {
 		t.Fatalf("assistant content=%q, want restart interruption notice", content)
 	}
 	if !updatedAt.Valid {
@@ -97,11 +97,11 @@ func TestEnsureSchemaFinalizesOnlyHistoricalPlaceholdersWithTerminalEvidence(t *
 	if err != nil {
 		t.Fatalf("create superseded conversation: %v", err)
 	}
-	superseded, err := db.AddMessage(supersededConversation.ID, "assistant", "处理中...", nil)
+	superseded, err := db.AddMessage(supersededConversation.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("create superseded placeholder: %v", err)
 	}
-	later, err := db.AddMessage(supersededConversation.ID, "user", "继续", nil)
+	later, err := db.AddMessage(supersededConversation.ID, "user", "continue", nil)
 	if err != nil {
 		t.Fatalf("create later message: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestEnsureSchemaFinalizesOnlyHistoricalPlaceholdersWithTerminalEvidence(t *
 	if err != nil {
 		t.Fatalf("create timeout conversation: %v", err)
 	}
-	timedOut, err := db.AddMessage(timeoutConversation.ID, "assistant", "处理中...", nil)
+	timedOut, err := db.AddMessage(timeoutConversation.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("create timeout placeholder: %v", err)
 	}
@@ -131,7 +131,7 @@ func TestEnsureSchemaFinalizesOnlyHistoricalPlaceholdersWithTerminalEvidence(t *
 	if err != nil {
 		t.Fatalf("create rejected conversation: %v", err)
 	}
-	rejected, err := db.AddMessage(rejectedConversation.ID, "assistant", "处理中...", nil)
+	rejected, err := db.AddMessage(rejectedConversation.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("create rejected placeholder: %v", err)
 	}
@@ -146,11 +146,11 @@ func TestEnsureSchemaFinalizesOnlyHistoricalPlaceholdersWithTerminalEvidence(t *
 	if err != nil {
 		t.Fatalf("create active conversation: %v", err)
 	}
-	earlier, err := db.AddMessage(activeConversation.ID, "user", "开始", nil)
+	earlier, err := db.AddMessage(activeConversation.ID, "user", "on始", nil)
 	if err != nil {
 		t.Fatalf("create preceding message: %v", err)
 	}
-	potentiallyActive, err := db.AddMessage(activeConversation.ID, "assistant", "处理中...", nil)
+	potentiallyActive, err := db.AddMessage(activeConversation.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatalf("create potentially active placeholder: %v", err)
 	}
@@ -180,15 +180,15 @@ func TestEnsureSchemaFinalizesOnlyHistoricalPlaceholdersWithTerminalEvidence(t *
 			t.Fatalf("message %s event=%q, want %q", messageID, eventType, wantEvent)
 		}
 	}
-	assertTerminal(superseded.ID, "任务因服务重启已中断。", "cancelled")
-	assertTerminal(timedOut.ID, "任务等待审批超时，已自动拒绝。", "timeout")
-	assertTerminal(rejected.ID, "任务审批已拒绝，执行已停止。", "cancelled")
+	assertTerminal(superseded.ID, "task因service重启已medium断。", "cancelled")
+	assertTerminal(timedOut.ID, "task等待approvaltimeout，已自动rejected。", "timeout")
+	assertTerminal(rejected.ID, "taskapproval已rejected，执行已stop。", "cancelled")
 
 	var activeContent string
 	if err := db.QueryRow(`SELECT content FROM messages WHERE id = ?`, potentiallyActive.ID).Scan(&activeContent); err != nil {
 		t.Fatalf("query potentially active message: %v", err)
 	}
-	if activeContent != "处理中..." {
+	if activeContent != "处理medium..." {
 		t.Fatalf("potentially active message was rewritten to %q", activeContent)
 	}
 	var terminalCount int

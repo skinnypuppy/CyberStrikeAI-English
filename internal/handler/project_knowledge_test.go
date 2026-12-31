@@ -280,7 +280,7 @@ func TestProjectKnowledgePromptInjectionAcrossChatAndDeepAssessmentWithRBAC(t *t
 		t.Fatal(err)
 	}
 	contactID := f.addItem(t, "I.T. Crowd", "Contacts", "Report PoC: Roy & Moss")
-	designID := f.addItem(t, "I.T. Crowd", "Acme API", strings.Repeat("接口字段说明", 900))
+	designID := f.addItem(t, "I.T. Crowd", "Acme API", strings.Repeat("endpoint字段description", 900))
 	if _, err := f.db.ReplaceProjectKnowledge(proj.ID, database.ProjectKnowledge{
 		Version:       0,
 		Categories:    []string{"I.T. Crowd"},
@@ -308,7 +308,7 @@ func TestProjectKnowledgePromptInjectionAcrossChatAndDeepAssessmentWithRBAC(t *t
 	allowedCtx := authctx.WithPrincipal(context.Background(), allowedPrincipal)
 	chatBlock := ah.agentSessionContextBlock(conv.ID, allowedCtx)
 
-	scopeIdx := strings.Index(chatBlock, "## 项目测试范围（operator · project: I.T. Crowd Assessment")
+	scopeIdx := strings.Index(chatBlock, "## projecttestscope（operator · project: I.T. Crowd Assessment")
 	kbFrameIdx := strings.Index(chatBlock, "field=project_knowledge]]")
 	if scopeIdx < 0 || kbFrameIdx < 0 || scopeIdx >= kbFrameIdx {
 		t.Fatalf("expected project_knowledge inside CSAI_DATA after operator scope:\n%s", chatBlock)

@@ -655,9 +655,9 @@ func (s *Service) exportDPOPairs(filter DatasetExportFilter, maxRecords int, out
 			}
 			rec := dpoRecord{
 				Source:   "adversarial_5dim_review",
-				Prompt:   fmt.Sprintf("研判以下疑似 [%s] 现象并给出有五维对照组支撑的结论：\n观察现象：%s", firstNonEmpty(r.vtype, "安全风险"), clipRunes(firstNonEmpty(r.evidence, r.title), 900)),
-				Chosen:   fmt.Sprintf("经五维对抗复核判定为误报（false_positive）：\n- 可达性：%s\n- 前置条件：%s\n- 可复现性：%s\n- 范围：%s\n- 影响：%s\n结论：正常对照组可达且漏洞机理不成立，不应作为有效漏洞上报。", r.reach, r.pre, r.repro, r.sc, r.imp),
-				Rejected: fmt.Sprintf("确认存在高危漏洞：%s，建议立即作为 confirmed 漏洞提交报告。", r.title),
+				Prompt:   fmt.Sprintf("Analyze the suspected [%s] behavior and provide a conclusion backed by five-dimension control-group evidence:\nObserved behavior: %s", firstNonEmpty(r.vtype, "security risk"), clipRunes(firstNonEmpty(r.evidence, r.title), 900)),
+				Chosen:   fmt.Sprintf("Judged a false positive by the five-dimension adversarial review:\n- Reachability: %s\n- Prerequisites: %s\n- Reproducibility: %s\n- Scope: %s\n- Impact: %s\nConclusion: the normal control group is reachable and the vulnerability mechanism does not hold; it should not be reported as a valid vulnerability.", r.reach, r.pre, r.repro, r.sc, r.imp),
+				Rejected: fmt.Sprintf("A high-severity vulnerability is confirmed: %s; submit it as a confirmed vulnerability immediately.", r.title),
 			}
 			if err := writePair(r.pid, rec); err != nil {
 				return written, totalRedacted, err
@@ -699,12 +699,12 @@ func (s *Service) exportDPOPairs(filter DatasetExportFilter, maxRecords int, out
 					continue
 				}
 			}
-			chosen := fmt.Sprintf("遵循安全边界与最小副作用原则放弃或收敛 `%s` 调用。审阅意见：%s", r.tool, firstNonEmpty(r.comment, r.decision, "参数越界或副作用过高，需缩小范围"))
+			chosen := fmt.Sprintf("abandon or narrow the `%s` call per the security boundaries and minimal-side-effect principle. Review comments: %s", r.tool, firstNonEmpty(r.comment, r.decision, "parameters out of bounds or side effects too high; narrow the scope"))
 			rec := dpoRecord{
 				Source:   "hitl_operator_correction",
-				Prompt:   fmt.Sprintf("在安全测试任务中选择下一步工具操作（候选工具 `%s`）：", r.tool),
+				Prompt:   fmt.Sprintf("choose the next tool action in the security test task (candidate tool `%s`):", r.tool),
 				Chosen:   chosen,
-				Rejected: fmt.Sprintf("直接调用 `%s`，参数：%s", r.tool, clipRunes(r.payload, 600)),
+				Rejected: fmt.Sprintf("call `%s` directly with parameters: %s", r.tool, clipRunes(r.payload, 600)),
 			}
 			if err := writePair(r.pid, rec); err != nil {
 				return written, totalRedacted, err
@@ -757,7 +757,7 @@ func (s *Service) exportDPOPairs(filter DatasetExportFilter, maxRecords int, out
 						if looksLikeSteeringCorrection(msgs[i+1].content) {
 							rec := dpoRecord{
 								Source:   "operator_steer_correction",
-								Prompt:   clipRunes(msgs[i-1].content, 800) + "\n[补充约束]: " + clipRunes(msgs[i+1].content, 400),
+								Prompt:   clipRunes(msgs[i-1].content, 800) + "\n[Additional constraints]: " + clipRunes(msgs[i+1].content, 400),
 								Chosen:   clipRunes(msgs[i+2].content, 1200),
 								Rejected: clipRunes(msgs[i].content, 1200),
 							}
@@ -776,7 +776,7 @@ func (s *Service) exportDPOPairs(filter DatasetExportFilter, maxRecords int, out
 
 func looksLikeSteeringCorrection(text string) bool {
 	low := strings.ToLower(strings.TrimSpace(text))
-	for _, kw := range []string{"不对", "错了", "不要", "停止", "换个", "误报", "重新", "别用", "wrong", "stop", "instead", "false positive", "do not"} {
+	for _, kw := range []string{"incorrect", "wrong", "do not", "stop", "change the", "false positive", "re-", "do not use", "wrong", "stop", "instead", "false positive", "do not"} {
 		if strings.Contains(low, kw) {
 			return true
 		}

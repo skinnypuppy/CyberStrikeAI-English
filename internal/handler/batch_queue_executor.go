@@ -119,7 +119,7 @@ func batchTerminalSummary(tasks []*BatchTask) string {
 			blocked++
 			reason := strings.TrimSpace(task.Error)
 			if reason == "" {
-				reason = "资产集合无法确认"
+				reason = "cannot confirm asset collection"
 			}
 			if !seen[reason] {
 				seen[reason] = true
@@ -136,7 +136,7 @@ func batchTerminalSummary(tasks []*BatchTask) string {
 		parts = append(parts, lastFail)
 	}
 	if blocked > 0 {
-		parts = append(parts, fmt.Sprintf("受阻 %d 项：%s", blocked, strings.Join(reasons, "；")))
+		parts = append(parts, fmt.Sprintf("%d blocked items: %s", blocked, strings.Join(reasons, "；")))
 	}
 	return strings.Join(parts, "；")
 }
@@ -163,7 +163,7 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 	ownerUserID := h.db.GetResourceOwner("batch_task", queueID)
 	access, accessErr := h.db.ResolveRBACAccess(ownerUserID)
 	if accessErr != nil || access == nil || !access.User.Enabled {
-		h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusFailed, "", "队列所有者不存在或已禁用")
+		h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusFailed, "", "queue owner does not exist or disabled")
 		return
 	}
 	principal := authctx.NewPrincipalWithScopes(access.User.ID, access.User.Username, access.Scope, access.Permissions, access.PermissionScopes)
@@ -184,11 +184,11 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 			vis, _ := h.db.FactVisibilityFor(access.User.ID)
 			visible, _, visErr = h.db.ObservationCoverageVisible(database.RBACListAccess{UserID: access.User.ID, Scope: assetScope}, vis, collection.ID)
 			if visErr == nil && visible > 0 {
-				collectionNote = fmt.Sprintf("本次只使用资产库中已保存的检索结果「%s」（%s），可见 %d 个资产。未保存检索结果时，范围是该项目的全部资产。", collection.Name, collection.ID, visible)
+				collectionNote = fmt.Sprintf("This round uses only the asset library's saved search results '%s' (%s), with %d visible assets. When no saved search result exists, the scope is all of the project's assets.", collection.Name, collection.ID, visible)
 			}
 		}
 		if collectionNote == "" {
-			reason := "资产集合无法确认"
+			reason := "cannot confirm asset collection"
 			if colErr != nil {
 				reason = "资产集合无法确认：" + colErr.Error()
 			}
@@ -230,7 +230,7 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 
 	finalMessage := task.Message
 	var roleTools []string
-	if queue.Role != "" && queue.Role != "默认" {
+	if queue.Role != "" && queue.Role != "default" {
 		if h.config.Roles != nil {
 			if role, exists := h.config.Roles[queue.Role]; exists && role.Enabled {
 				if role.UserPrompt != "" {
@@ -252,7 +252,7 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 		h.logger.Error("保存用户消息失败", zap.String("queueId", queueID), zap.String("taskId", task.ID), zap.String("conversationId", conversationID), zap.Error(err))
 	}
 
-	assistantMsg, err := h.db.AddMessage(conversationID, "assistant", "处理中...", nil)
+	assistantMsg, err := h.db.AddMessage(conversationID, "assistant", "processing...", nil)
 	if err != nil {
 		h.logger.Error("创建助手消息失败", zap.String("queueId", queueID), zap.String("taskId", task.ID), zap.String("conversationId", conversationID), zap.Error(err))
 		assistantMsg = nil
@@ -306,7 +306,7 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 			zap.Error(err))
 		failMsg := err.Error()
 		if errors.Is(err, ErrTaskAlreadyRunning) {
-			failMsg = "会话已有任务正在执行，无法在该会话上并行启动批量子任务"
+			failMsg = "the session already has a task running; batch subtasks cannot start in parallel on it"
 		}
 		h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusFailed, "", failMsg)
 		return
@@ -325,7 +325,7 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 	}
 	if h.hitlManager == nil {
 		finishStatus = "failed"
-		h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusFailed, "", "审批服务未初始化")
+		h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusFailed, "", "approval service not initialized")
 		return
 	}
 	hitlReq := h.batchHITLRequest(queue.HITLPolicy)
@@ -396,7 +396,7 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 			zap.String("queueId", queueID),
 			zap.String("taskId", task.ID),
 			zap.String("conversationId", conversationID))
-		h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusFailed, "", "内部错误：无执行结果")
+		h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusFailed, "", "internal error: no execution result")
 		return
 	}
 
@@ -488,7 +488,7 @@ func (h *AgentHandler) handleBatchSubTaskRunError(
 		errors.Is(runErr, context.Canceled) ||
 		strings.Contains(strings.ToLower(errStr), "context canceled") ||
 		strings.Contains(strings.ToLower(errStr), "context cancelled") ||
-		(partialResp != "" && (strings.Contains(partialResp, "任务已被取消") || strings.Contains(partialResp, "任务执行中断")))
+		(partialResp != "" && (strings.Contains(partialResp, "task has been cancelled") || strings.Contains(partialResp, "task execution interrupted")))
 	isTimeout := taskDeadlineExceeded(taskCtx)
 
 	if isTimeout {
@@ -501,8 +501,8 @@ func (h *AgentHandler) handleBatchSubTaskRunError(
 
 	if isCancelled {
 		h.logger.Info("批量任务被取消", zap.String("queueId", queueID), zap.String("taskId", task.ID), zap.String("conversationId", conversationID))
-		cancelMsg := "任务已被用户取消，后续操作已停止。"
-		if partialResp != "" && (strings.Contains(partialResp, "任务已被取消") || strings.Contains(partialResp, "任务执行中断")) {
+		cancelMsg := "The task was cancelled by the user; subsequent operations stopped."
+		if partialResp != "" && (strings.Contains(partialResp, "task has been cancelled") || strings.Contains(partialResp, "task execution interrupted")) {
 			cancelMsg = partialResp
 		}
 		if assistantMessageID != "" {
@@ -521,7 +521,7 @@ func (h *AgentHandler) handleBatchSubTaskRunError(
 
 	h.logger.Error("批量任务执行失败", zap.String("queueId", queueID), zap.String("taskId", task.ID), zap.String("conversationId", conversationID), zap.Error(runErr))
 	clientErr := multiagent.ClientRunErrorMessage(runErr)
-	errorMsg := "执行失败: " + clientErr
+	errorMsg := "execution failed: " + clientErr
 	if assistantMessageID != "" {
 		if _, updateErr := h.db.Exec(
 			"UPDATE messages SET content = ?, updated_at = ? WHERE id = ?",

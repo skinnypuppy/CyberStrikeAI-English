@@ -76,7 +76,7 @@ func (r *deepAssessmentRuntime) Decompose(ctx context.Context, t *deepassessment
 			func(*deepassessment.Task) error { return nil })
 		return "", nil
 	}
-	return "请补充明确的可核验测评目标与范围后再继续。", nil
+	return "Add a clear, verifiable assessment target and scope before continuing.", nil
 }
 
 // decompositionAbortErr reports that this attempt was canceled. Cancellation is
@@ -103,7 +103,7 @@ func (r *deepAssessmentRuntime) runDecomposeOnce(ctx context.Context, cfg anyCon
 	defs := []agentruntime.Tool{
 		{
 			Name:        "set_constraints",
-			Description: "提取用户在目标或补充限制中显式声明的 allow/deny 操作边界（可选，无显式边界时不调用；禁止凭空编造）。",
+			Description: "extract allow/deny operational boundaries explicitly stated by the user in the objective or additional restrictions (optional; do not call when none are explicit; fabricating is forbidden).",
 			Exposure:    "direct",
 			Parameters: assessmentObject(map[string]any{
 				"constraints": map[string]any{
@@ -118,7 +118,7 @@ func (r *deepAssessmentRuntime) runDecomposeOnce(ctx context.Context, cfg anyCon
 		},
 		{
 			Name:        "set_goals",
-			Description: "提交可独立核验的最终交付子目标（禁止将信息收集、端口扫描、枚举过程写成子目标）。目标完全缺失或严重歧义时填 question。",
+			Description: "Submit final deliverable sub-goals that can be independently verified (do not write information gathering, port scanning, or enumeration as sub-goals). When the objective is entirely missing or severely ambiguous, fill in question.",
 			Exposure:    "direct",
 			Parameters: assessmentObject(map[string]any{
 				"goals": map[string]any{
@@ -202,9 +202,9 @@ func (r *deepAssessmentRuntime) runDecomposeOnce(ctx context.Context, cfg anyCon
    - 不改写、不扩充用户未声明的目标。`
 	scopeText := t.EffectiveScope()
 	if scopeText == "" {
-		scopeText = "无（未声明额外限制或排除项）"
+		scopeText = "none (no additional restrictions or exclusions declared)"
 	}
-	contextBlock := fmt.Sprintf("目标:\n%s\n\n补充限制与排除项:\n%s\n\n原始验收条件（保持原样不改写）:\n%s\n\n已识别目标主机: %s",
+	contextBlock := fmt.Sprintf("Objective:\n%s\n\nAdditional restrictions and exclusions:\n%s\n\nOriginal acceptance criteria (kept verbatim):\n%s\n\nIdentified target hosts: %s",
 		t.Objective, scopeText, t.Criteria, strings.Join(targets, ", "))
 	if strings.TrimSpace(t.ProjectID) != "" && r.h != nil && r.h.db != nil {
 		if proj, projErr := r.h.db.GetProject(t.ProjectID); projErr == nil && proj != nil && proj.Status != database.ProjectStatusArchived {
@@ -230,7 +230,7 @@ func (r *deepAssessmentRuntime) runDecomposeOnce(ctx context.Context, cfg anyCon
 			WrapupTurns:    2,
 		}))
 		res, err = multiagent.RunNativeControl(candCtx, cand.cfg, t.ID+"/goals/"+uuid.NewString(),
-			instruction+"\n必须通过调用 set_goals 结束，不要直接输出纯文本。",
+			instruction+"\nYou must finish by calling set_goals; do not output plain text directly.",
 			agentruntime.NativeWorkflow{Context: contextBlock, CompletionTool: "set_goals"}, defs, execute, func(e agentruntime.Event) {
 				if e.Type == "session_metrics" {
 					var data map[string]any

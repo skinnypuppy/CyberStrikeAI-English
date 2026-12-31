@@ -14,7 +14,7 @@ const (
 	outputTruncationContinueAttemptCap         = 5
 	truncationOverlapMinRunes                  = 3
 	truncationOverlapMaxRunes                  = 480
-	outputTruncationContinueMarker             = "【系统自动续写 / Auto continue】"
+	outputTruncationContinueMarker             = "[System auto-continue]"
 )
 
 // OutputTruncationContinueMaxAttemptsFromConfig 是长度截断后的自动续写上限。
@@ -33,7 +33,7 @@ func OutputTruncationContinueMaxAttemptsFromConfig(mw *config.AgentTuningConfig)
 }
 
 func outputTruncationContinueInstruction() string {
-	return outputTruncationContinueMarker + "\n上一段助手输出因达到长度上限在中途截断。请从中断处紧接续写，不要重复已写出的正文，不要重新开题，也不要总结前文。若内容已经完整，直接结束。"
+	return outputTruncationContinueMarker + "\nThe previous assistant output was truncated mid-way at the length limit. Continue directly from the interruption point - do not repeat already-written body text, do not restart the topic, and do not summarize earlier text. If the content is already complete, simply finish."
 }
 
 func isOutputContinuationPrompt(content string) bool {

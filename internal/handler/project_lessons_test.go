@@ -36,7 +36,7 @@ func TestProjectLessonRoutesAndShadowPrompt(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := db.CreateVulnerability(&database.Vulnerability{
-		ConversationID: conv.ID, Title: "Private record", Status: "fixed", Severity: "low", Type: "访问控制",
+		ConversationID: conv.ID, Title: "Private record", Status: "fixed", Severity: "low", Type: "access control",
 	}); err != nil {
 		t.Fatal(err)
 	}

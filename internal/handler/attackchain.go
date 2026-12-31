@@ -77,7 +77,7 @@ func (h *AttackChainHandler) GetAttackChain(c *gin.Context) {
 	// 检查对话是否存在（轻量校验，避免在命中缓存时加载全量过程详情）
 	if exists, err := h.db.ConversationExists(conversationID); err != nil || !exists {
 		h.logger.Warn("对话不存在", zap.String("conversationId", conversationID), zap.Error(err))
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 
@@ -102,7 +102,7 @@ func (h *AttackChainHandler) GetAttackChain(c *gin.Context) {
 	acquired := lock.TryLock()
 	if !acquired {
 		h.logger.Info("攻击链正在生成中，请稍后再试", zap.String("conversationId", conversationID))
-		c.JSON(http.StatusConflict, gin.H{"error": "攻击链正在生成中，请稍后再试"})
+		c.JSON(http.StatusConflict, gin.H{"error": "attack chain is being generated; try again later"})
 		return
 	}
 	defer lock.Unlock()
@@ -145,7 +145,7 @@ func (h *AttackChainHandler) RegenerateAttackChain(c *gin.Context) {
 	// 检查对话是否存在（轻量校验，避免在命中缓存时加载全量过程详情）
 	if exists, err := h.db.ConversationExists(conversationID); err != nil || !exists {
 		h.logger.Warn("对话不存在", zap.String("conversationId", conversationID), zap.Error(err))
-		c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 		return
 	}
 
@@ -156,7 +156,7 @@ func (h *AttackChainHandler) RegenerateAttackChain(c *gin.Context) {
 	acquired := lock.TryLock()
 	if !acquired {
 		h.logger.Info("攻击链正在生成中，请稍后再试", zap.String("conversationId", conversationID))
-		c.JSON(http.StatusConflict, gin.H{"error": "攻击链正在生成中，请稍后再试"})
+		c.JSON(http.StatusConflict, gin.H{"error": "attack chain is being generated; try again later"})
 		return
 	}
 	defer lock.Unlock()

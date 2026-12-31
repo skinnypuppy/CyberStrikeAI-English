@@ -516,7 +516,7 @@ func recordRetestEvidence(tx *sql.Tx, vulnerabilityID, status, notes, conversati
 	}
 	executions = FilterProjectExecutions(tx, projectID, executions)
 	if projectID != "" {
-		summary := clipEvidenceText(title+" 复测："+status, 500)
+		summary := clipEvidenceText(title+" Retest: "+status, 500)
 		if strings.TrimSpace(notes) != "" {
 			summary = clipEvidenceText(notes, 500)
 		}

@@ -37,18 +37,18 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 
 	finalizationRequestSchema := map[string]interface{}{
 		"type":        "object",
-		"description": "最终回复交付策略。后端不会从自然语言内容推断执行意图；执行入口应显式声明是否要求 completed 工具证据。",
+		"description": "Final-reply delivery policy. The backend does not infer execution intent from natural language content; the execution entry point must explicitly declare whether completed tool evidence is required.",
 		"properties": map[string]interface{}{
 			"requireExecutionEvidence": map[string]interface{}{
 				"type":        "boolean",
-				"description": "为 true 时，缺少 completed 工具执行记录会触发无注入续跑或最终阻断；普通聊天可省略或设为 false。",
+				"description": "when true, missing completed tool execution records trigger a no-injection continuation or final block; ordinary chats may omit it or set false.",
 			},
 		},
 	}
 	vulnerabilityArchiveParameter := map[string]interface{}{
 		"name":        "archived",
 		"in":          "query",
-		"description": "false 仅查看未归档漏洞，true 仅查看已归档漏洞，all 查看全部。",
+		"description": "false shows only unarchived, true only archived, all shows everything.",
 		"schema":      map[string]interface{}{"type": "string", "enum": []string{"false", "true", "all"}, "default": "false"},
 	}
 
@@ -56,7 +56,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 		"openapi": "3.0.0",
 		"info": map[string]interface{}{
 			"title":       "CyberStrikeAI API",
-			"description": "AI驱动的自动化安全测试平台API文档",
+			"description": "AI-driven automated security testing platform API documentation",
 			"version":     "1.0.0",
 			"contact": map[string]interface{}{
 				"name": "CyberStrikeAI",
@@ -65,7 +65,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 		"servers": []map[string]interface{}{
 			{
 				"url":         scheme + "://" + host,
-				"description": "当前服务器",
+				"description": "current server",
 			},
 		},
 		"components": map[string]interface{}{
@@ -74,7 +74,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"type":         "http",
 					"scheme":       "bearer",
 					"bearerFormat": "JWT",
-					"description":  "使用Bearer Token进行认证。Token通过 /api/auth/login 接口获取。",
+					"description":  "Authenticate with a Bearer token. Obtain the token via the /api/auth/login endpoint.",
 				},
 			},
 			"schemas": map[string]interface{}{
@@ -83,12 +83,12 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "对话标题",
-							"example":     "Web应用安全测试",
+							"description": "conversation title",
+							"example":     "web application security testing",
 						},
 						"projectId": map[string]interface{}{
 							"type":        "string",
-							"description": "绑定的项目 ID（可选，共享事实黑板）",
+							"description": "bound project ID (optional; shared fact blackboard)",
 						},
 					},
 				},
@@ -97,70 +97,70 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"projectId": map[string]interface{}{
 							"type":        "string",
-							"description": "项目 ID；空字符串表示解除绑定",
+							"description": "project ID; an empty string means unbind",
 						},
 					},
 					"required": []string{"projectId"},
 				},
 				"AgentChatResponse": map[string]interface{}{
 					"type":        "object",
-					"description": "Agent 非流式响应。response 只是交付文本；是否为成功最终回复必须以 finalized/finalizable/status 为准。",
+					"description": "Agent non-streaming response. response is deliverable text only; whether it is a successful final reply is determined by finalized/finalizable/status.",
 					"properties": map[string]interface{}{
 						"response": map[string]interface{}{
 							"type":        "string",
-							"description": "交付给用户的文本。finalized=false 时为阻断/未完成说明，不是成功结论。",
+							"description": "Text delivered to the user. When finalized=false it is a block/incomplete note, not a success conclusion.",
 						},
 						"conversationId": map[string]interface{}{
 							"type":        "string",
-							"description": "对话 ID",
+							"description": "conversation ID",
 						},
 						"assistantMessageId": map[string]interface{}{
 							"type":        "string",
-							"description": "助手消息 ID（部分接口返回）",
+							"description": "assistant message ID (returned by some endpoints)",
 						},
 						"mcpExecutionIds": map[string]interface{}{
 							"type":        "array",
-							"description": "本轮关联的 MCP 工具执行 ID",
+							"description": "MCP tool execution IDs linked this round",
 							"items":       map[string]interface{}{"type": "string"},
 						},
 						"agentMode": map[string]interface{}{
 							"type":        "string",
-							"description": "agent 模式，例如 single、deep、workflow",
+							"description": "agent mode, e.g. single, deep, workflow",
 						},
 						"finalized": map[string]interface{}{
 							"type":        "boolean",
-							"description": "是否已经通过最终回复检查。只有 true 才能当成功最终回复。",
+							"description": "whether the final-reply check passed; only true counts as a successful final reply.",
 						},
 						"finalizable": map[string]interface{}{
 							"type":        "boolean",
-							"description": "候选输出是否可提升为最终回复。",
+							"description": "whether the candidate output can be promoted to the final reply.",
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "最终化状态",
+							"description": "finalized status",
 							"enum":        []string{"completed", "in_progress", "blocked", "failed", "cancelled", "awaiting_hitl"},
 						},
 						"completionReason": map[string]interface{}{
 							"type":        "string",
-							"description": "最终化或阻断原因，例如 verified、pending_tool_executions、missing_execution_evidence",
+							"description": "finalization or block reason, e.g. verified, pending_tool_executions, missing_execution_evidence",
 						},
 						"evidenceVerified": map[string]interface{}{
 							"type":        "boolean",
-							"description": "证据是否满足最终化要求",
+							"description": "whether evidence meets finalization requirements",
 						},
 						"evidenceRefs": map[string]interface{}{
 							"type":        "array",
-							"description": "证据引用，例如 mcp_execution:<id>",
+							"description": "evidence citation, e.g. mcp_execution:<id>",
 							"items":       map[string]interface{}{"type": "string"},
 						},
 						"pendingExecutionIds": map[string]interface{}{
 							"type":        "array",
-							"description": "仍处于 queued/running 的工具执行 ID",
+							"description": "tool execution IDs still queued/running",
 							"items":       map[string]interface{}{"type": "string"},
 						},
 						"missingChecks": map[string]interface{}{
 							"type":        "array",
-							"description": "未通过最终化检查的原因列表",
+							"description": "list of reasons for failing finalization checks",
 							"items":       map[string]interface{}{"type": "string"},
 						},
 					},
@@ -171,27 +171,27 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
 							"type":        "string",
-							"description": "对话ID",
+							"description": "conversation ID",
 							"example":     "550e8400-e29b-41d4-a716-446655440000",
 						},
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "对话标题",
-							"example":     "Web应用安全测试",
+							"description": "conversation title",
+							"example":     "web application security testing",
 						},
 						"createdAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "创建时间",
+							"description": "created at",
 						},
 						"updatedAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "更新时间",
+							"description": "updated at",
 						},
 						"projectId": map[string]interface{}{
 							"type":        "string",
-							"description": "绑定的项目 ID（可选）",
+							"description": "bound project ID (optional)",
 						},
 					},
 				},
@@ -200,37 +200,37 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
 							"type":        "string",
-							"description": "对话ID",
+							"description": "conversation ID",
 						},
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "对话标题",
+							"description": "conversation title",
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "对话状态：active（进行中）、completed（已完成）、failed（失败）",
+							"description": "conversation status: active (in progress), completed, failed",
 							"enum":        []string{"active", "completed", "failed"},
 						},
 						"createdAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "创建时间",
+							"description": "created at",
 						},
 						"updatedAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "更新时间",
+							"description": "updated at",
 						},
 						"messages": map[string]interface{}{
 							"type":        "array",
-							"description": "消息列表",
+							"description": "message list",
 							"items": map[string]interface{}{
 								"$ref": "#/components/schemas/Message",
 							},
 						},
 						"messageCount": map[string]interface{}{
 							"type":        "integer",
-							"description": "消息数量",
+							"description": "message count",
 						},
 					},
 				},
@@ -239,25 +239,25 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
 							"type":        "string",
-							"description": "消息ID",
+							"description": "message ID",
 						},
 						"conversationId": map[string]interface{}{
 							"type":        "string",
-							"description": "对话ID",
+							"description": "conversation ID",
 						},
 						"role": map[string]interface{}{
 							"type":        "string",
-							"description": "消息角色：user（用户）、assistant（助手）",
+							"description": "message role: user or assistant",
 							"enum":        []string{"user", "assistant"},
 						},
 						"content": map[string]interface{}{
 							"type":        "string",
-							"description": "消息内容",
+							"description": "message content",
 						},
 						"createdAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "创建时间",
+							"description": "created at",
 						},
 					},
 				},
@@ -266,25 +266,25 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"conversationId": map[string]interface{}{
 							"type":        "string",
-							"description": "对话ID",
+							"description": "conversation ID",
 						},
 						"messages": map[string]interface{}{
 							"type":        "array",
-							"description": "消息列表",
+							"description": "message list",
 							"items": map[string]interface{}{
 								"$ref": "#/components/schemas/Message",
 							},
 						},
 						"vulnerabilities": map[string]interface{}{
 							"type":        "array",
-							"description": "发现的漏洞列表",
+							"description": "list of discovered vulnerabilities",
 							"items": map[string]interface{}{
 								"$ref": "#/components/schemas/Vulnerability",
 							},
 						},
 						"executionResults": map[string]interface{}{
 							"type":        "array",
-							"description": "执行结果列表",
+							"description": "execution result list",
 							"items": map[string]interface{}{
 								"$ref": "#/components/schemas/ExecutionResult",
 							},
@@ -296,39 +296,39 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞ID",
+							"description": "vulnerability ID",
 						},
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞标题",
+							"description": "vulnerability title",
 						},
 						"description": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞描述",
+							"description": "vulnerability description",
 						},
 						"severity": map[string]interface{}{
 							"type":        "string",
-							"description": "严重程度",
+							"description": "severity",
 							"enum":        []string{"critical", "high", "medium", "low", "info"},
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "状态",
+							"description": "status",
 							"enum":        []string{"open", "confirmed", "fixed", "false_positive", "ignored"},
 						},
-						"archived":         map[string]interface{}{"type": "boolean", "description": "漏洞已单独归档或随所属项目归档"},
-						"project_archived": map[string]interface{}{"type": "boolean", "description": "所属项目处于归档状态"},
+						"archived":         map[string]interface{}{"type": "boolean", "description": "vulnerability archived individually or with its project"},
+						"project_archived": map[string]interface{}{"type": "boolean", "description": "owning project is archived"},
 						"target": map[string]interface{}{
 							"type":        "string",
-							"description": "受影响的目标",
+							"description": "affected target",
 						},
 					},
 				},
 				"AssetImportItem": map[string]interface{}{
 					"type":        "object",
-					"description": "待导入资产；host、ip、domain 至少一项非空",
+					"description": "assets to import; at least one of host/ip/domain must be non-empty",
 					"properties": map[string]interface{}{
-						"project_id":         map[string]interface{}{"type": "string", "description": "所属项目 ID；调用者必须有权访问"},
+						"project_id":         map[string]interface{}{"type": "string", "description": "owning project ID; the caller must have access"},
 						"host":               map[string]interface{}{"type": "string", "maxLength": 500, "example": "https://app.example.com:443"},
 						"ip":                 map[string]interface{}{"type": "string", "example": "192.0.2.10"},
 						"port":               map[string]interface{}{"type": "integer", "minimum": 0, "maximum": 65535, "example": 443},
@@ -339,9 +339,9 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						"country":            map[string]interface{}{"type": "string"},
 						"province":           map[string]interface{}{"type": "string"},
 						"city":               map[string]interface{}{"type": "string"},
-						"responsible_person": map[string]interface{}{"type": "string", "maxLength": 255, "description": "资产负责人"},
-						"department":         map[string]interface{}{"type": "string", "maxLength": 255, "description": "所属部门"},
-						"business_system":    map[string]interface{}{"type": "string", "maxLength": 255, "description": "所属业务系统"},
+						"responsible_person": map[string]interface{}{"type": "string", "maxLength": 255, "description": "asset owner"},
+						"department":         map[string]interface{}{"type": "string", "maxLength": 255, "description": "department"},
+						"business_system":    map[string]interface{}{"type": "string", "maxLength": 255, "description": "owning business system"},
 						"environment":        map[string]interface{}{"type": "string", "enum": []string{"production", "staging", "testing", "development", "other"}},
 						"criticality":        map[string]interface{}{"type": "string", "enum": []string{"critical", "high", "medium", "low"}},
 						"source":             map[string]interface{}{"type": "string"},
@@ -364,16 +364,16 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"maxItems": 100000,
 							"items":    map[string]interface{}{"$ref": "#/components/schemas/AssetImportItem"},
 						},
-						"source":       map[string]interface{}{"type": "string", "description": "未在资产中填写来源时使用的默认来源"},
-						"source_query": map[string]interface{}{"type": "string", "description": "默认来源查询或导入文件名"},
+						"source":       map[string]interface{}{"type": "string", "description": "default source used when an asset's source is not filled"},
+						"source_query": map[string]interface{}{"type": "string", "description": "default source query or import filename"},
 					},
 				},
 				"AssetImportResult": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"created": map[string]interface{}{"type": "integer", "description": "新建数量", "example": 120},
-						"updated": map[string]interface{}{"type": "integer", "description": "去重合并数量", "example": 8},
-						"skipped": map[string]interface{}{"type": "integer", "description": "跳过数量", "example": 2},
+						"created": map[string]interface{}{"type": "integer", "description": "new count", "example": 120},
+						"updated": map[string]interface{}{"type": "integer", "description": "deduplication merge count", "example": 8},
+						"skipped": map[string]interface{}{"type": "integer", "description": "skip count", "example": 2},
 					},
 				},
 				"ExecutionResult": map[string]interface{}{
@@ -381,25 +381,25 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
 							"type":        "string",
-							"description": "执行ID",
+							"description": "execution ID",
 						},
 						"toolName": map[string]interface{}{
 							"type":        "string",
-							"description": "工具名称",
+							"description": "tool name",
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "执行状态",
+							"description": "execution status",
 							"enum":        []string{"queued", "running", "completed", "failed", "cancelled", "hard_timeout", "orphaned"},
 						},
 						"result": map[string]interface{}{
 							"type":        "string",
-							"description": "执行结果",
+							"description": "execution result",
 						},
 						"createdAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "创建时间",
+							"description": "created at",
 						},
 					},
 				},
@@ -408,7 +408,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"error": map[string]interface{}{
 							"type":        "string",
-							"description": "错误信息",
+							"description": "error message",
 						},
 					},
 				},
@@ -418,7 +418,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"password": map[string]interface{}{
 							"type":        "string",
-							"description": "登录密码",
+							"description": "login password",
 						},
 					},
 				},
@@ -427,16 +427,16 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"token": map[string]interface{}{
 							"type":        "string",
-							"description": "认证Token",
+							"description": "auth token",
 						},
 						"expires_at": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "Token过期时间",
+							"description": "token expiry time",
 						},
 						"session_duration_hr": map[string]interface{}{
 							"type":        "integer",
-							"description": "会话持续时间（小时）",
+							"description": "session duration (hours)",
 						},
 					},
 				},
@@ -446,11 +446,11 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"oldPassword": map[string]interface{}{
 							"type":        "string",
-							"description": "当前密码",
+							"description": "current password",
 						},
 						"newPassword": map[string]interface{}{
 							"type":        "string",
-							"description": "新密码（至少8位）",
+							"description": "new password (at least 8 characters)",
 						},
 					},
 				},
@@ -460,7 +460,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "对话标题",
+							"description": "conversation title",
 						},
 					},
 				},
@@ -470,36 +470,36 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "任务标题（可选）",
+							"description": "task title (optional)",
 						},
 						"tasks": map[string]interface{}{
 							"type":        "array",
-							"description": "任务列表，每行一个任务",
+							"description": "task list, one per line",
 							"items": map[string]interface{}{
 								"type": "string",
 							},
 						},
 						"role": map[string]interface{}{
 							"type":        "string",
-							"description": "角色名称（可选）",
+							"description": "role name (optional)",
 						},
 						"agentMode": map[string]interface{}{
 							"type":        "string",
-							"description": "代理模式：single（Pi 单代理，默认）| deep | plan_execute | supervisor",
+							"description": "agent modes: single (Pi single-agent, default) | deep | plan_execute | supervisor",
 							"enum":        []string{"single", "deep", "plan_execute", "supervisor"},
 						},
 						"scheduleMode": map[string]interface{}{
 							"type":        "string",
-							"description": "调度方式（manual | cron）",
+							"description": "scheduling mode (manual | cron)",
 							"enum":        []string{"manual", "cron"},
 						},
 						"cronExpr": map[string]interface{}{
 							"type":        "string",
-							"description": "Cron 表达式（scheduleMode=cron 时必填）",
+							"description": "cron expression (required when scheduleMode=cron)",
 						},
 						"executeNow": map[string]interface{}{
 							"type":        "boolean",
-							"description": "是否创建后立即执行（默认 false）",
+							"description": "execute immediately after creation (default false)",
 						},
 					},
 				},
@@ -508,20 +508,20 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
 							"type":        "string",
-							"description": "队列ID",
+							"description": "queue ID",
 						},
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "队列标题",
+							"description": "queue title",
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "队列状态",
+							"description": "queue status",
 							"enum":        []string{"pending", "running", "paused", "completed", "failed"},
 						},
 						"tasks": map[string]interface{}{
 							"type":        "array",
-							"description": "任务列表",
+							"description": "task list",
 							"items": map[string]interface{}{
 								"type": "object",
 							},
@@ -529,7 +529,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						"createdAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "创建时间",
+							"description": "created at",
 						},
 					},
 				},
@@ -539,15 +539,15 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"conversationId": map[string]interface{}{
 							"type":        "string",
-							"description": "对话ID",
+							"description": "conversation ID",
 						},
 						"reason": map[string]interface{}{
 							"type":        "string",
-							"description": "可选。与 MCP 监控页「终止并说明」一致：非空时合并进当前工具返回给模型的文本（含 USER INTERRUPT NOTE 块）",
+							"description": "optional. Same as the MCP monitoring page's 'terminate and explain': when non-empty, merged into the text the current tool returns to the model (including the USER INTERRUPT NOTE block)",
 						},
 						"continueAfter": map[string]interface{}{
 							"type":        "boolean",
-							"description": "为 true 时仅终止当前进行中的 MCP 工具调用（不取消整轮任务）；须已有工具在执行，否则 400",
+							"description": "when true, only the currently running MCP tool call is terminated (the whole round is not cancelled); a tool must be executing, otherwise 400",
 						},
 					},
 				},
@@ -556,17 +556,17 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"conversationId": map[string]interface{}{
 							"type":        "string",
-							"description": "对话ID",
+							"description": "conversation ID",
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "任务状态",
+							"description": "task status",
 							"enum":        []string{"running", "completed", "failed", "cancelled", "timeout"},
 						},
 						"startedAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "开始时间",
+							"description": "start time",
 						},
 					},
 				},
@@ -576,47 +576,47 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"conversation_id": map[string]interface{}{
 							"type":        "string",
-							"description": "对话ID",
+							"description": "conversation ID",
 						},
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞标题",
+							"description": "vulnerability title",
 						},
 						"description": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞描述",
+							"description": "vulnerability description",
 						},
 						"severity": map[string]interface{}{
 							"type":        "string",
-							"description": "严重程度",
+							"description": "severity",
 							"enum":        []string{"critical", "high", "medium", "low", "info"},
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "状态",
+							"description": "status",
 							"enum":        []string{"open", "closed", "fixed"},
 						},
 						"type": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞类型",
+							"description": "vulnerability type",
 						},
 						"target": map[string]interface{}{
 							"type":        "string",
-							"description": "受影响的目标",
+							"description": "affected target",
 						},
-						"preconditions":      map[string]interface{}{"type": "string", "description": "前置条件"},
-						"reproduction_steps": map[string]interface{}{"type": "string", "description": "复现步骤"},
-						"evidence":           map[string]interface{}{"type": "string", "description": "证据/POC，包含请求响应、命令输出、截图说明、日志等"},
+						"preconditions":      map[string]interface{}{"type": "string", "description": "prerequisites"},
+						"reproduction_steps": map[string]interface{}{"type": "string", "description": "reproduction steps"},
+						"evidence":           map[string]interface{}{"type": "string", "description": "evidence/POC including request/response, command output, screenshot descriptions, logs, etc."},
 						"impact": map[string]interface{}{
 							"type":        "string",
-							"description": "影响",
+							"description": "impact",
 						},
 						"recommendation": map[string]interface{}{
 							"type":        "string",
-							"description": "修复建议",
+							"description": "remediation",
 						},
-						"retest_notes": map[string]interface{}{"type": "string", "description": "复测方式"},
-						"retest_log":   map[string]interface{}{"type": "string", "description": "复测记录（只读，由复测流程追加）"},
+						"retest_notes": map[string]interface{}{"type": "string", "description": "retest method"},
+						"retest_log":   map[string]interface{}{"type": "string", "description": "retest records (read-only, appended by the retest flow)"},
 					},
 				},
 				"UpdateVulnerabilityRequest": map[string]interface{}{
@@ -624,42 +624,42 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"title": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞标题",
+							"description": "vulnerability title",
 						},
 						"description": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞描述",
+							"description": "vulnerability description",
 						},
 						"severity": map[string]interface{}{
 							"type":        "string",
-							"description": "严重程度",
+							"description": "severity",
 							"enum":        []string{"critical", "high", "medium", "low", "info"},
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "状态",
+							"description": "status",
 							"enum":        []string{"open", "confirmed", "fixed", "false_positive", "ignored"},
 						},
 						"type": map[string]interface{}{
 							"type":        "string",
-							"description": "漏洞类型",
+							"description": "vulnerability type",
 						},
 						"target": map[string]interface{}{
 							"type":        "string",
-							"description": "受影响的目标",
+							"description": "affected target",
 						},
-						"preconditions":      map[string]interface{}{"type": "string", "description": "前置条件"},
-						"reproduction_steps": map[string]interface{}{"type": "string", "description": "复现步骤"},
-						"evidence":           map[string]interface{}{"type": "string", "description": "证据/POC，包含请求响应、命令输出、截图说明、日志等"},
+						"preconditions":      map[string]interface{}{"type": "string", "description": "prerequisites"},
+						"reproduction_steps": map[string]interface{}{"type": "string", "description": "reproduction steps"},
+						"evidence":           map[string]interface{}{"type": "string", "description": "evidence/POC including request/response, command output, screenshot descriptions, logs, etc."},
 						"impact": map[string]interface{}{
 							"type":        "string",
-							"description": "影响",
+							"description": "impact",
 						},
 						"recommendation": map[string]interface{}{
 							"type":        "string",
-							"description": "修复建议",
+							"description": "remediation",
 						},
-						"retest_notes": map[string]interface{}{"type": "string", "description": "复测方式"},
+						"retest_notes": map[string]interface{}{"type": "string", "description": "retest method"},
 					},
 				},
 				"ListVulnerabilitiesResponse": map[string]interface{}{
@@ -667,26 +667,26 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"vulnerabilities": map[string]interface{}{
 							"type":        "array",
-							"description": "漏洞列表",
+							"description": "vulnerability list",
 							"items": map[string]interface{}{
 								"$ref": "#/components/schemas/Vulnerability",
 							},
 						},
 						"total": map[string]interface{}{
 							"type":        "integer",
-							"description": "总数",
+							"description": "total",
 						},
 						"page": map[string]interface{}{
 							"type":        "integer",
-							"description": "当前页",
+							"description": "current page",
 						},
 						"page_size": map[string]interface{}{
 							"type":        "integer",
-							"description": "每页数量",
+							"description": "page size",
 						},
 						"total_pages": map[string]interface{}{
 							"type":        "integer",
-							"description": "总页数",
+							"description": "total pages",
 						},
 					},
 				},
@@ -695,15 +695,15 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"total": map[string]interface{}{
 							"type":        "integer",
-							"description": "总漏洞数",
+							"description": "total vulnerabilities",
 						},
 						"by_severity": map[string]interface{}{
 							"type":        "object",
-							"description": "按严重程度统计",
+							"description": "statistics by severity",
 						},
 						"by_status": map[string]interface{}{
 							"type":        "object",
-							"description": "按状态统计",
+							"description": "statistics by status",
 						},
 					},
 				},
@@ -712,27 +712,27 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"name": map[string]interface{}{
 							"type":        "string",
-							"description": "角色名称",
+							"description": "role name",
 						},
 						"description": map[string]interface{}{
 							"type":        "string",
-							"description": "角色描述",
+							"description": "role description",
 						},
 						"enabled": map[string]interface{}{
 							"type":        "boolean",
-							"description": "是否启用",
+							"description": "enable",
 						},
 						"systemPrompt": map[string]interface{}{
 							"type":        "string",
-							"description": "系统提示词",
+							"description": "system prompt",
 						},
 						"userPrompt": map[string]interface{}{
 							"type":        "string",
-							"description": "用户提示词",
+							"description": "user prompt",
 						},
 						"tools": map[string]interface{}{
 							"type":        "array",
-							"description": "工具列表",
+							"description": "tool list",
 							"items": map[string]interface{}{
 								"type": "string",
 							},
@@ -744,15 +744,15 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"name": map[string]interface{}{
 							"type":        "string",
-							"description": "Skill名称",
+							"description": "skill name",
 						},
 						"description": map[string]interface{}{
 							"type":        "string",
-							"description": "Skill描述",
+							"description": "skill description",
 						},
 						"path": map[string]interface{}{
 							"type":        "string",
-							"description": "Skill路径",
+							"description": "skill path",
 						},
 					},
 				},
@@ -762,11 +762,11 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"name": map[string]interface{}{
 							"type":        "string",
-							"description": "Skill名称",
+							"description": "skill name",
 						},
 						"description": map[string]interface{}{
 							"type":        "string",
-							"description": "Skill描述",
+							"description": "skill description",
 						},
 					},
 				},
@@ -775,7 +775,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"description": map[string]interface{}{
 							"type":        "string",
-							"description": "Skill描述",
+							"description": "skill description",
 						},
 					},
 				},
@@ -784,21 +784,21 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
 							"type":        "string",
-							"description": "执行ID",
+							"description": "execution ID",
 						},
 						"toolName": map[string]interface{}{
 							"type":        "string",
-							"description": "工具名称",
+							"description": "tool name",
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "执行状态",
+							"description": "execution status",
 							"enum":        []string{"queued", "running", "completed", "failed", "cancelled", "hard_timeout", "orphaned"},
 						},
 						"createdAt": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "创建时间",
+							"description": "created at",
 						},
 					},
 				},
@@ -807,18 +807,18 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"executions": map[string]interface{}{
 							"type":        "array",
-							"description": "执行记录列表（轻量字段，不含 arguments/result）",
+							"description": "execution record list (lightweight fields; no arguments/result)",
 							"items": map[string]interface{}{
 								"$ref": "#/components/schemas/ToolExecution",
 							},
 						},
 						"summary": map[string]interface{}{
 							"type":        "object",
-							"description": "工具调用汇总",
+							"description": "tool call summary",
 						},
 						"topTools": map[string]interface{}{
 							"type":        "array",
-							"description": "调用量 Top N 工具",
+							"description": "top N tools by call volume",
 							"items": map[string]interface{}{
 								"type": "object",
 							},
@@ -826,33 +826,33 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						"timestamp": map[string]interface{}{
 							"type":        "string",
 							"format":      "date-time",
-							"description": "时间戳",
+							"description": "timestamp",
 						},
 						"total": map[string]interface{}{
 							"type":        "integer",
-							"description": "执行记录总数",
+							"description": "total execution records",
 						},
 						"page": map[string]interface{}{
 							"type":        "integer",
-							"description": "当前页",
+							"description": "current page",
 						},
 						"pageSize": map[string]interface{}{
 							"type":        "integer",
-							"description": "每页数量",
+							"description": "page size",
 						},
 						"totalPages": map[string]interface{}{
 							"type":        "integer",
-							"description": "总页数",
+							"description": "total pages",
 						},
 						"retentionDays": map[string]interface{}{
 							"type":        "integer",
-							"description": "执行记录保留天数",
+							"description": "execution record retention days",
 						},
 					},
 				},
 				"ConfigResponse": map[string]interface{}{
 					"type":        "object",
-					"description": "配置信息（含 openai、vision、multi_agent 等）",
+					"description": "configuration info (including openai, vision, multi_agent, etc.)",
 					"properties": map[string]interface{}{
 						"proxy": map[string]interface{}{"type": "object", "description": "HTTP-tool-only egress policy: mode manual/fixed/pool, masked proxy_url/proxy_pool/proxy_source, strategy sticky/round_robin, max_attempts 1-10 (0=3), cooldown and min_switch_interval 0-86400 seconds. PUT persists and applies to subsequent HTTP invocations; model/other tool egress is unchanged."},
 						"agent": map[string]interface{}{
@@ -865,7 +865,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 				},
 				"UpdateConfigRequest": map[string]interface{}{
 					"type":        "object",
-					"description": "更新配置请求",
+					"description": "update configuration request",
 					"properties": map[string]interface{}{
 						"proxy": map[string]interface{}{"type": "object", "description": "HTTP-tool-only egress policy: mode manual/fixed/pool, masked proxy_url/proxy_pool/proxy_source, strategy sticky/round_robin, max_attempts 1-10 (0=3), cooldown and min_switch_interval 0-86400 seconds. PUT persists and applies to subsequent HTTP invocations; model/other tool egress is unchanged."},
 						"agent": map[string]interface{}{
@@ -878,50 +878,50 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 				},
 				"AgentConfig": map[string]interface{}{
 					"type":        "object",
-					"description": "Agent 运行与外部 MCP 防卡死保护配置",
+					"description": "Agent run and external MCP anti-stall protection configuration",
 					"properties": map[string]interface{}{
-						"max_iterations":                         map[string]interface{}{"type": "integer", "description": "最大迭代次数"},
-						"tool_timeout_minutes":                   map[string]interface{}{"type": "integer", "description": "单次工具执行硬超时（分钟）"},
-						"tool_wait_timeout_seconds":              map[string]interface{}{"type": "integer", "description": "工具单轮等待秒数；到时返回 execution_id，worker 继续后台执行"},
-						"external_mcp_max_concurrent_per_server": map[string]interface{}{"type": "integer", "description": "单个外部 MCP server 并发上限；0=默认2；负数=不限制"},
-						"external_mcp_max_concurrent_total":      map[string]interface{}{"type": "integer", "description": "外部 MCP 全局并发上限；0=默认16；负数=不限制"},
-						"external_mcp_circuit_failure_threshold": map[string]interface{}{"type": "integer", "description": "连续失败熔断阈值；0=默认3；负数=关闭熔断"},
-						"external_mcp_circuit_cooldown_seconds":  map[string]interface{}{"type": "integer", "description": "熔断冷却秒数；0=默认60"},
-						"shell_no_output_timeout_seconds":        map[string]interface{}{"type": "integer", "description": "execute/exec 连续无输出终止秒数"},
-						"workspace_root_dir":                     map[string]interface{}{"type": "string", "description": "会话工作目录根路径"},
-						"system_prompt_path":                     map[string]interface{}{"type": "string", "description": "单代理系统提示文件路径"},
+						"max_iterations":                         map[string]interface{}{"type": "integer", "description": "max iterations"},
+						"tool_timeout_minutes":                   map[string]interface{}{"type": "integer", "description": "hard timeout per tool execution (minutes)"},
+						"tool_wait_timeout_seconds":              map[string]interface{}{"type": "integer", "description": "tool wait seconds per round; on expiry returns execution_id and the worker continues in the background"},
+						"external_mcp_max_concurrent_per_server": map[string]interface{}{"type": "integer", "description": "per-server external MCP concurrency cap; 0 = default 2; negative = unlimited"},
+						"external_mcp_max_concurrent_total":      map[string]interface{}{"type": "integer", "description": "external MCP global concurrency cap; 0 = default 16; negative = unlimited"},
+						"external_mcp_circuit_failure_threshold": map[string]interface{}{"type": "integer", "description": "consecutive-failure circuit breaker threshold; 0 = default 3; negative = disabled"},
+						"external_mcp_circuit_cooldown_seconds":  map[string]interface{}{"type": "integer", "description": "circuit breaker cooldown seconds; 0 = default 60"},
+						"shell_no_output_timeout_seconds":        map[string]interface{}{"type": "integer", "description": "execute/exec no-output termination seconds"},
+						"workspace_root_dir":                     map[string]interface{}{"type": "string", "description": "session working directory root"},
+						"system_prompt_path":                     map[string]interface{}{"type": "string", "description": "single-agent system prompt file path"},
 					},
 				},
 				"VisionConfig": map[string]interface{}{
 					"type":        "object",
-					"description": "视觉分析（analyze_image MCP 工具）；enabled 且有效模型名非空（可由所选通道继承）时注册工具",
+					"description": "vision analysis (the analyze_image MCP tool); the tool is registered when enabled and a valid model name is non-empty (it may be inherited from the selected channel)",
 					"properties": map[string]interface{}{
-						"enabled":                     map[string]interface{}{"type": "boolean", "description": "是否启用 analyze_image"},
-						"channel_id":                  map[string]interface{}{"type": "string", "description": "复用的 AI 通道 ID（ai.channels）；留空跟随默认通道"},
-						"model":                       map[string]interface{}{"type": "string", "description": "视觉模型名；留空复用所选通道的 model", "example": "qwen-vl-max"},
-						"api_key":                     map[string]interface{}{"type": "string", "description": "API Key；留空复用所选通道 api_key"},
-						"base_url":                    map[string]interface{}{"type": "string", "description": "Base URL；留空复用所选通道 base_url"},
-						"provider":                    map[string]interface{}{"type": "string", "description": "提供商；留空复用所选通道 provider"},
-						"timeout_seconds":             map[string]interface{}{"type": "integer", "description": "VL 调用超时（秒）"},
-						"max_image_bytes":             map[string]interface{}{"type": "integer", "description": "原始文件大小上限（字节）"},
-						"max_dimension":               map[string]interface{}{"type": "integer", "description": "长边缩放像素"},
-						"jpeg_quality":                map[string]interface{}{"type": "integer", "description": "JPEG 质量 60-100"},
-						"max_payload_bytes":           map[string]interface{}{"type": "integer", "description": "送 API 体积上限（字节）"},
-						"skip_preprocess_below_bytes": map[string]interface{}{"type": "integer", "description": "低于该字节且尺寸合规时可原图直传；0=始终压缩"},
-						"detail":                      map[string]interface{}{"type": "string", "enum": []string{"low", "high", "auto"}, "description": "OpenAI 兼容 image detail"},
+						"enabled":                     map[string]interface{}{"type": "boolean", "description": "enable analyze_image"},
+						"channel_id":                  map[string]interface{}{"type": "string", "description": "reused AI channel ID (ai.channels); leave empty to follow the default channel"},
+						"model":                       map[string]interface{}{"type": "string", "description": "vision model name; leave empty to reuse the selected channel's model", "example": "qwen-vl-max"},
+						"api_key":                     map[string]interface{}{"type": "string", "description": "API key; leave empty to reuse the selected channel's api_key"},
+						"base_url":                    map[string]interface{}{"type": "string", "description": "Base URL; leave empty to reuse the selected channel's base_url"},
+						"provider":                    map[string]interface{}{"type": "string", "description": "provider; leave empty to reuse the selected channel's provider"},
+						"timeout_seconds":             map[string]interface{}{"type": "integer", "description": "VL call timeout (seconds)"},
+						"max_image_bytes":             map[string]interface{}{"type": "integer", "description": "raw file size limit (bytes)"},
+						"max_dimension":               map[string]interface{}{"type": "integer", "description": "long-edge scaled pixels"},
+						"jpeg_quality":                map[string]interface{}{"type": "integer", "description": "JPEG quality 60-100"},
+						"max_payload_bytes":           map[string]interface{}{"type": "integer", "description": "submit API size limit (bytes)"},
+						"skip_preprocess_below_bytes": map[string]interface{}{"type": "integer", "description": "below this size and compliant, the original image can be uploaded as-is; 0 = always compress"},
+						"detail":                      map[string]interface{}{"type": "string", "enum": []string{"low", "high", "auto"}, "description": "OpenAI-compatible image detail"},
 					},
 				},
 				"AnalyzeImageToolCall": map[string]interface{}{
 					"type":        "object",
-					"description": "内置 MCP 工具 analyze_image：分析服务器本地图片，返回纯文本（验证码/UI/报错等）",
+					"description": "built-in MCP tool analyze_image: analyze a local image on the server and return plain text (captchas/UI/errors, etc.)",
 					"properties": map[string]interface{}{
 						"path": map[string]interface{}{
 							"type":        "string",
-							"description": "图片绝对路径或相对于进程工作目录的路径",
+							"description": "absolute image path or a path relative to the process working directory",
 						},
 						"question": map[string]interface{}{
 							"type":        "string",
-							"description": "可选：重点问题；验证码建议「只输出验证码字符」",
+							"description": "optional: focus question; for captchas, 'output captcha characters only' is recommended",
 						},
 					},
 					"required": []string{"path"},
@@ -931,15 +931,15 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"enabled": map[string]interface{}{
 							"type":        "boolean",
-							"description": "是否启用",
+							"description": "enable",
 						},
 						"command": map[string]interface{}{
 							"type":        "string",
-							"description": "命令",
+							"description": "command",
 						},
 						"args": map[string]interface{}{
 							"type":        "array",
-							"description": "参数列表",
+							"description": "parameter list",
 							"items": map[string]interface{}{
 								"type": "string",
 							},
@@ -954,16 +954,16 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 						"status": map[string]interface{}{
 							"type":        "string",
-							"description": "状态",
+							"description": "status",
 							"enum":        []string{"connected", "disconnected", "error", "disabled"},
 						},
 						"toolCount": map[string]interface{}{
 							"type":        "integer",
-							"description": "工具数量",
+							"description": "tool count",
 						},
 						"error": map[string]interface{}{
 							"type":        "string",
-							"description": "错误信息",
+							"description": "error message",
 						},
 					},
 				},
@@ -978,15 +978,15 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 				},
 				"AttackChain": map[string]interface{}{
 					"type":        "object",
-					"description": "攻击链数据",
+					"description": "attack chain data",
 				},
 				"MCPMessage": map[string]interface{}{
 					"type":        "object",
-					"description": "MCP消息（符合JSON-RPC 2.0规范）",
+					"description": "MCP message (JSON-RPC 2.0 compliant)",
 					"required":    []string{"jsonrpc"},
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
-							"description": "消息ID，可以是字符串、数字或null。对于请求，必须提供；对于通知，可以省略",
+							"description": "message ID, which may be a string, number, or null. Required for requests; may be omitted for notifications",
 							"oneOf": []map[string]interface{}{
 								{"type": "string"},
 								{"type": "number"},
@@ -996,7 +996,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 						"method": map[string]interface{}{
 							"type":        "string",
-							"description": "方法名。支持的方法：\n- `initialize`: 初始化MCP连接\n- `tools/list`: 列出所有可用工具\n- `tools/call`: 调用工具\n- `prompts/list`: 列出所有提示词模板\n- `prompts/get`: 获取提示词模板\n- `resources/list`: 列出所有资源\n- `resources/read`: 读取资源内容\n- `sampling/request`: 采样请求",
+							"description": "Method name. Supported methods:\n- `initialize`: initialize the MCP connection\n- `tools/list`: list all available tools\n- `tools/call`: invoke a tool\n- `prompts/list`: list all prompt templates\n- `prompts/get`: get a prompt template\n- `resources/list`: list all resources\n- `resources/read`: read resource content\n- `sampling/request`: sampling request",
 							"enum": []string{
 								"initialize",
 								"tools/list",
@@ -1010,12 +1010,12 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"example": "tools/list",
 						},
 						"params": map[string]interface{}{
-							"description": "方法参数（JSON对象），根据不同的method有不同的结构",
+							"description": "method parameters (JSON object); the structure varies by method",
 							"type":        "object",
 						},
 						"jsonrpc": map[string]interface{}{
 							"type":        "string",
-							"description": "JSON-RPC版本，固定为\"2.0\"",
+							"description": "JSON-RPC version, fixed to \"2.0\"",
 							"enum":        []string{"2.0"},
 							"example":     "2.0",
 						},
@@ -1027,12 +1027,12 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"protocolVersion": map[string]interface{}{
 							"type":        "string",
-							"description": "协议版本",
+							"description": "protocol version",
 							"example":     "2024-11-05",
 						},
 						"capabilities": map[string]interface{}{
 							"type":        "object",
-							"description": "客户端能力",
+							"description": "client capabilities",
 						},
 						"clientInfo": map[string]interface{}{
 							"type":     "object",
@@ -1040,12 +1040,12 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"properties": map[string]interface{}{
 								"name": map[string]interface{}{
 									"type":        "string",
-									"description": "客户端名称",
+									"description": "client name",
 									"example":     "MyClient",
 								},
 								"version": map[string]interface{}{
 									"type":        "string",
-									"description": "客户端版本",
+									"description": "client version",
 									"example":     "1.0.0",
 								},
 							},
@@ -1058,12 +1058,12 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"properties": map[string]interface{}{
 						"name": map[string]interface{}{
 							"type":        "string",
-							"description": "工具名称",
+							"description": "tool name",
 							"example":     "nmap",
 						},
 						"arguments": map[string]interface{}{
 							"type":        "object",
-							"description": "工具参数（键值对），具体参数取决于工具定义",
+							"description": "tool parameters (key-value pairs); specifics depend on the tool definition",
 							"example": map[string]interface{}{
 								"target": "192.168.1.1",
 								"ports":  "80,443",
@@ -1075,7 +1075,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					"type": "object",
 					"properties": map[string]interface{}{
 						"id": map[string]interface{}{
-							"description": "消息ID（与请求中的id相同）",
+							"description": "message ID (same as the id in the request)",
 							"oneOf": []map[string]interface{}{
 								{"type": "string"},
 								{"type": "number"},
@@ -1083,31 +1083,31 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"result": map[string]interface{}{
-							"description": "方法执行结果（JSON对象），结构取决于调用的方法",
+							"description": "method execution result (JSON object); structure depends on the method invoked",
 							"type":        "object",
 						},
 						"error": map[string]interface{}{
 							"type":        "object",
-							"description": "错误信息（如果执行失败）",
+							"description": "error message (if execution failed)",
 							"properties": map[string]interface{}{
 								"code": map[string]interface{}{
 									"type":        "integer",
-									"description": "错误代码",
+									"description": "error code",
 									"example":     -32600,
 								},
 								"message": map[string]interface{}{
 									"type":        "string",
-									"description": "错误消息",
+									"description": "error message",
 									"example":     "Invalid Request",
 								},
 								"data": map[string]interface{}{
-									"description": "错误详情（可选）",
+									"description": "error details (optional)",
 								},
 							},
 						},
 						"jsonrpc": map[string]interface{}{
 							"type":        "string",
-							"description": "JSON-RPC版本",
+							"description": "JSON-RPC version",
 							"example":     "2.0",
 						},
 					},
@@ -1122,9 +1122,9 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 		"paths": map[string]interface{}{
 			"/api/auth/login": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"认证"},
-					"summary":     "用户登录",
-					"description": "使用密码登录获取认证Token",
+					"tags":        []string{"authentication"},
+					"summary":     "user login",
+					"description": "log in with password to obtain an auth token",
 					"operationId": "login",
 					"security":    []map[string]interface{}{},
 					"requestBody": map[string]interface{}{
@@ -1139,7 +1139,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "登录成功",
+							"description": "login successful",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1149,20 +1149,20 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"401": map[string]interface{}{
-							"description": "密码错误",
+							"description": "wrong password",
 						},
 					},
 				},
 			},
 			"/api/auth/logout": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"认证"},
-					"summary":     "用户登出",
-					"description": "登出当前会话，使Token失效",
+					"tags":        []string{"authentication"},
+					"summary":     "user logout",
+					"description": "log out the current session and invalidate the token",
 					"operationId": "logout",
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "登出成功",
+							"description": "logged out successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1170,7 +1170,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"message": map[string]interface{}{
 												"type":    "string",
-												"example": "已退出登录",
+												"example": "logged out",
 											},
 										},
 									},
@@ -1178,16 +1178,16 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/auth/change-password": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"认证"},
-					"summary":     "修改密码",
-					"description": "修改登录密码，修改后所有会话将失效",
+					"tags":        []string{"authentication"},
+					"summary":     "change password",
+					"description": "change the login password; all sessions become invalid afterwards",
 					"operationId": "changePassword",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1201,7 +1201,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "密码修改成功",
+							"description": "password changed successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1209,7 +1209,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"message": map[string]interface{}{
 												"type":    "string",
-												"example": "密码已更新，请使用新密码重新登录",
+												"example": "password updated; log in again with the new password",
 											},
 										},
 									},
@@ -1217,23 +1217,23 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"400": map[string]interface{}{
-							"description": "请求参数错误",
+							"description": "request parameter error",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/auth/validate": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"认证"},
-					"summary":     "验证Token",
-					"description": "验证当前Token是否有效",
+					"tags":        []string{"authentication"},
+					"summary":     "validate token",
+					"description": "verify whether the current token is valid",
 					"operationId": "validateToken",
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "Token有效",
+							"description": "token valid",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1246,7 +1246,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 											"expires_at": map[string]interface{}{
 												"type":        "string",
 												"format":      "date-time",
-												"description": "过期时间",
+												"description": "expiry time",
 											},
 										},
 									},
@@ -1254,16 +1254,16 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"401": map[string]interface{}{
-							"description": "Token无效或已过期",
+							"description": "token invalid or expired",
 						},
 					},
 				},
 			},
 			"/api/conversations": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "创建对话",
-					"description": "创建一个新的安全测试对话。\n**重要说明**：\n- ✅ 创建的对话会**立即保存到数据库**\n- ✅ 前端页面会**自动刷新**显示新对话\n- ✅ 与前端创建的对话**完全一致**\n**创建对话的两种方式**：\n**方式1（推荐）：** 直接使用 `/api/agent` 发送消息，**不提供** `conversationId` 参数，系统会自动创建新对话并发送消息。这是最简单的方式，一步完成创建和发送。\n**方式2：** 先调用此端点创建空对话，然后使用返回的 `conversationId` 调用 `/api/agent` 发送消息。适用于需要先创建对话，稍后再发送消息的场景。\n**示例**：\n```json\n{\n  \"title\": \"Web应用安全测试\"\n}\n```",
+					"tags":        []string{"conversation management"},
+					"summary":     "create conversation",
+					"description": "Create a new security testing conversation.\n**Important notes**:\n- ✅ The created conversation is **saved to the database immediately**\n- ✅ The frontend page **auto-refreshes** to show the new conversation\n- ✅ **Identical** to conversations created by the frontend\n**Two ways to create a conversation**:\n**Method 1 (recommended):** call `/api/agent` to send a message **without** the `conversationId` parameter; the system automatically creates a new conversation and sends the message. This is the simplest one-step approach.\n**Method 2:** call this endpoint to create an empty conversation first, then call `/api/agent` with the returned `conversationId` to send the message. Suitable when the conversation must exist before the message is sent.\n**Example**:\n```json\n{\n  \"title\": \"Web Application Security Testing\"\n}\n```",
 					"operationId": "createConversation",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1277,7 +1277,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "对话创建成功",
+							"description": "conversation created",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1287,13 +1287,13 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"400": map[string]interface{}{
-							"description": "请求参数错误",
+							"description": "request parameter error",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权，需要有效的Token",
+							"description": "unauthorized; a valid token is required",
 						},
 						"500": map[string]interface{}{
-							"description": "服务器内部错误",
+							"description": "internal server error",
 						},
 					},
 				},
@@ -1301,16 +1301,16 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 			},
 			"/api/conversations/{id}": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "查看对话详情",
-					"description": "获取指定对话的详细信息，包括对话信息和消息列表",
+					"tags":        []string{"conversation management"},
+					"summary":     "view conversation details",
+					"description": "get details of the specified conversation, including conversation info and the message list",
 					"operationId": "getConversation",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "id",
 							"in":          "path",
 							"required":    true,
-							"description": "对话ID",
+							"description": "conversation ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -1318,7 +1318,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "获取成功",
+							"description": "fetched successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1328,24 +1328,24 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "对话不存在",
+							"description": "conversation does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权，需要有效的Token",
+							"description": "unauthorized; a valid token is required",
 						},
 					},
 				},
 				"put": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "更新对话",
-					"description": "更新对话标题",
+					"tags":        []string{"conversation management"},
+					"summary":     "update conversation",
+					"description": "update conversation title",
 					"operationId": "updateConversation",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "id",
 							"in":          "path",
 							"required":    true,
-							"description": "对话ID",
+							"description": "conversation ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -1363,7 +1363,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "更新成功",
+							"description": "updated successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1373,27 +1373,27 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"400": map[string]interface{}{
-							"description": "请求参数错误",
+							"description": "request parameter error",
 						},
 						"404": map[string]interface{}{
-							"description": "对话不存在",
+							"description": "conversation does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权，需要有效的Token",
+							"description": "unauthorized; a valid token is required",
 						},
 					},
 				},
 				"delete": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "删除对话",
-					"description": "删除指定的对话及其会话数据（消息、攻击链等）。**漏洞记录会保留**，仅解除与会话的关联。**此操作不可恢复**。",
+					"tags":        []string{"conversation management"},
+					"summary":     "delete conversation",
+					"description": "Delete the specified conversation and its session data (messages, attack chains, etc.). **Vulnerability records are kept**; only their association with the session is removed. **This operation is irreversible**.",
 					"operationId": "deleteConversation",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "id",
 							"in":          "path",
 							"required":    true,
-							"description": "对话ID",
+							"description": "conversation ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -1401,7 +1401,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "删除成功",
+							"description": "deleted successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1409,8 +1409,8 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"message": map[string]interface{}{
 												"type":        "string",
-												"description": "成功消息",
-												"example":     "删除成功",
+												"description": "success message",
+												"example":     "deleted successfully",
 											},
 										},
 									},
@@ -1418,36 +1418,36 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "对话不存在",
+							"description": "conversation does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权，需要有效的Token",
+							"description": "unauthorized; a valid token is required",
 						},
 						"500": map[string]interface{}{
-							"description": "服务器内部错误",
+							"description": "internal server error",
 						},
 					},
 				},
 			},
 			"/api/conversations/{id}/export": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "导出对话全过程",
-					"description": "按一致性快照流式导出指定对话的全部消息与过程详情（process_details），默认返回按时间顺序排列的 Markdown 附件，也可通过 format=json 导出完整原始 JSON",
+					"tags":        []string{"conversation management"},
+					"summary":     "export full conversation process",
+					"description": "streaming export of all messages and process details of the specified conversation as a consistency snapshot; returns a time-ordered Markdown attachment by default, or the full raw JSON via format=json",
 					"operationId": "exportConversation",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "id",
 							"in":          "path",
 							"required":    true,
-							"description": "对话ID",
+							"description": "conversation ID",
 							"schema":      map[string]interface{}{"type": "string"},
 						},
 						{
 							"name":        "format",
 							"in":          "query",
 							"required":    false,
-							"description": "导出格式：md（默认）或 json",
+							"description": "export format: md (default) or json",
 							"schema": map[string]interface{}{
 								"type":    "string",
 								"enum":    []string{"md", "json"},
@@ -1457,7 +1457,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "文件下载",
+							"description": "file download",
 							"content": map[string]interface{}{
 								"text/markdown": map[string]interface{}{
 									"schema": map[string]interface{}{"type": "string"},
@@ -1467,24 +1467,24 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 								},
 							},
 						},
-						"400": map[string]interface{}{"description": "请求参数错误"},
-						"401": map[string]interface{}{"description": "未授权，需要有效的Token"},
-						"403": map[string]interface{}{"description": "无权访问"},
-						"404": map[string]interface{}{"description": "对话不存在"},
-						"500": map[string]interface{}{"description": "服务器内部错误"},
+						"400": map[string]interface{}{"description": "request parameter error"},
+						"401": map[string]interface{}{"description": "unauthorized; a valid token is required"},
+						"403": map[string]interface{}{"description": "no access"},
+						"404": map[string]interface{}{"description": "conversation does not exist"},
+						"500": map[string]interface{}{"description": "internal server error"},
 					},
 				},
 			},
 			"/api/conversations/{id}/project": map[string]interface{}{
 				"put": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "设置对话所属项目",
-					"description": "绑定或解除对话与项目的关联，用于共享事实黑板",
+					"tags":        []string{"conversation management"},
+					"summary":     "set conversation's project",
+					"description": "bind or unbind the conversation's project, used for the shared fact blackboard",
 					"operationId": "setConversationProject",
 					"parameters": []map[string]interface{}{
 						{
 							"name": "id", "in": "path", "required": true,
-							"description": "对话ID",
+							"description": "conversation ID",
 							"schema":      map[string]interface{}{"type": "string"},
 						},
 					},
@@ -1499,25 +1499,25 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "设置成功"},
-						"400": map[string]interface{}{"description": "项目不存在或参数错误"},
-						"404": map[string]interface{}{"description": "对话不存在"},
-						"401": map[string]interface{}{"description": "未授权"},
+						"200": map[string]interface{}{"description": "set successfully"},
+						"400": map[string]interface{}{"description": "project does not exist or parameter error"},
+						"404": map[string]interface{}{"description": "conversation does not exist"},
+						"401": map[string]interface{}{"description": "unauthorized"},
 					},
 				},
 			},
 			"/api/conversations/{id}/results": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "获取对话结果",
-					"description": "获取指定对话的执行结果，包括消息、漏洞信息和执行结果",
+					"tags":        []string{"conversation management"},
+					"summary":     "get conversation result",
+					"description": "get the specified conversation's execution results, including messages, vulnerabilities, and execution results",
 					"operationId": "getConversationResults",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "id",
 							"in":          "path",
 							"required":    true,
-							"description": "对话ID",
+							"description": "conversation ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -1525,7 +1525,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "获取成功",
+							"description": "fetched successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1535,19 +1535,19 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "对话不存在或结果不存在",
+							"description": "conversation or result does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权，需要有效的Token",
+							"description": "unauthorized; a valid token is required",
 						},
 					},
 				},
 			},
 			"/api/agent": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话交互"},
-					"summary":     "发送消息并获取 AI 回复（Pi 单代理，非流式）",
-					"description": "向 AI 发送消息并获取回复（非流式）。由 **Pi** 原生运行时执行单代理 MCP 工具链，工具调用交回 Go 网关。**不依赖** `multi_agent.enabled`；`multi_agent.skills` / `multi_agent.runtime` 等与多代理主代理一致时可生效。支持 `webshellConnectionId`、角色与附件。",
+					"tags":        []string{"conversation interaction"},
+					"summary":     "send message and get AI reply (Pi single-agent, non-streaming)",
+					"description": "Send a message to the AI and get a reply (non-streaming). The **Pi** native runtime executes the single-agent MCP tool chain, handing tool calls back to the Go gateway. Does **not** depend on `multi_agent.enabled`; `multi_agent.skills` / `multi_agent.runtime` etc. take effect when they match the multi-agent main agent. Supports `webshellConnectionId`, roles, and attachments.",
 					"operationId": "sendMessageAgentSingleAgent",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1569,24 +1569,24 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "成功。只有 finalized=true 表示成功最终回复；finalized=false 时 response 为未完成/阻断说明。",
+							"description": "Succeeded. Only finalized=true means a successful final reply; with finalized=false, response is an incomplete/blocked note.",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{"$ref": "#/components/schemas/AgentChatResponse"},
 								},
 							},
 						},
-						"400": map[string]interface{}{"description": "参数错误"},
-						"401": map[string]interface{}{"description": "未授权"},
-						"500": map[string]interface{}{"description": "执行失败"},
+						"400": map[string]interface{}{"description": "parameter error"},
+						"401": map[string]interface{}{"description": "unauthorized"},
+						"500": map[string]interface{}{"description": "execution failed"},
 					},
 				},
 			},
 			"/api/agent/stream": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话交互"},
-					"summary":     "发送消息并获取 AI 回复（Pi 单代理，SSE）",
-					"description": "向 AI 发送消息并获取流式回复（SSE）。由 Agent **单代理** ADK 执行；事件类型与多代理流式一致（含 `tool_call` / `response_delta` / `thinking` 等）。`response_start` / `response_delta` 仅为候选/过程输出；只有 `type: response` 且 `data.finalized=true` 才表示成功最终回复。缺 completed 执行证据时可能先发送 `finalization_auto_continue`，表示服务端基于已有 trace 无注入续跑。`data.finalized=false` 时 message 为未完成/阻断说明。**不依赖** `multi_agent.enabled`。",
+					"tags":        []string{"conversation interaction"},
+					"summary":     "send message and get AI reply (Pi single-agent, SSE)",
+					"description": "Send a message to the AI and get a streaming reply (SSE). Executed by the Agent **single-agent** ADK; event types match the multi-agent stream (including `tool_call` / `response_delta` / `thinking`, etc.). `response_start` / `response_delta` are candidate/interim output only; only `type: response` with `data.finalized=true` means a successful final reply. When completed execution evidence is missing, `finalization_auto_continue` may be sent first, meaning the server continues without injection based on the existing trace. When `data.finalized=false`, message is an incomplete/blocked note. Does **not** depend on `multi_agent.enabled`.",
 					"operationId": "sendMessageAgentSingleAgentStream",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1613,20 +1613,20 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 								"text/event-stream": map[string]interface{}{
 									"schema": map[string]interface{}{
 										"type":        "string",
-										"description": "SSE 流。终态 response 事件 data 包含 finalized、finalizable、status、completionReason、evidenceVerified、evidenceRefs、pendingExecutionIds、missingChecks；过程事件可能包含 finalization_auto_continue。",
+										"description": "SSE stream. The terminal response event's data includes finalized, finalizable, status, completionReason, evidenceVerified, evidenceRefs, pendingExecutionIds, and missingChecks; process events may include finalization_auto_continue.",
 									},
 								},
 							},
 						},
-						"401": map[string]interface{}{"description": "未授权"},
+						"401": map[string]interface{}{"description": "unauthorized"},
 					},
 				},
 			},
 			"/api/multi-agent": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话交互"},
-					"summary":     "发送消息并获取 AI 回复（Agent 多代理，非流式）",
-					"description": "与 `POST /api/agent` 请求体相同，但由 **Pi** 多代理执行。编排由请求体 `orchestration`（`deep` | `plan_execute` | `supervisor`）指定，缺省为 `deep`。**前提**：`multi_agent.enabled: true`；未启用时返回 404 JSON。支持 `webshellConnectionId`。",
+					"tags":        []string{"conversation interaction"},
+					"summary":     "send message and get AI reply (Agent multi-agent, non-streaming)",
+					"description": "Same request body as `POST /api/agent`, but executed by the **Pi** multi-agent. Orchestration is specified by the request body's `orchestration` (`deep` | `plan_execute` | `supervisor`), defaulting to `deep`. **Prerequisite**: `multi_agent.enabled: true`; returns a 404 JSON when not enabled. Supports `webshellConnectionId`.",
 					"operationId": "sendMessageMultiAgent",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1637,29 +1637,29 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 									"properties": map[string]interface{}{
 										"message": map[string]interface{}{
 											"type":        "string",
-											"description": "要发送的消息（必需）",
+											"description": "message to send (required)",
 										},
 										"conversationId": map[string]interface{}{
 											"type":        "string",
-											"description": "对话 ID（可选，不提供则新建）",
+											"description": "conversation ID (optional; a new one is created if omitted)",
 										},
 										"role": map[string]interface{}{
 											"type":        "string",
-											"description": "角色名称（可选）",
+											"description": "role name (optional)",
 										},
 										"webshellConnectionId": map[string]interface{}{
 											"type":        "string",
-											"description": "WebShell 连接 ID（可选，与 Agent 单/多代理流式行为一致）",
+											"description": "WebShell connection ID (optional; same streaming behavior as the Agent single/multi-agent)",
 										},
 										"finalization": finalizationRequestSchema,
 										"orchestration": map[string]interface{}{
 											"type":        "string",
-											"description": "Agent 预置编排：deep | plan_execute | supervisor；缺省 deep",
+											"description": "agent preset orchestration: deep | plan_execute | supervisor; default deep",
 											"enum":        []string{"deep", "plan_execute", "supervisor"},
 										},
 										"agentProfile": map[string]interface{}{
 											"type":        "string",
-											"description": "编排配置（主代理 ID，见 GET /api/multi-agent/profiles）。省略时沿用对话已保存的选择；空字符串表示使用项目默认或该模式的默认主代理。指定后其编排模式覆盖 orchestration，且只能委派其子代理白名单中的子代理。",
+											"description": "orchestration configuration (main agent ID; see GET /api/multi-agent/profiles). When omitted, the conversation's saved selection is used; an empty string means the project default or the mode's default main agent. When specified, its orchestration mode overrides orchestration, and only sub-agents in its allowlist may be delegated.",
 										},
 									},
 									"required": []string{"message"},
@@ -1669,25 +1669,25 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "成功。只有 finalized=true 表示成功最终回复；finalized=false 时 response 为未完成/阻断说明。",
+							"description": "Succeeded. Only finalized=true means a successful final reply; with finalized=false, response is an incomplete/blocked note.",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{"$ref": "#/components/schemas/AgentChatResponse"},
 								},
 							},
 						},
-						"400": map[string]interface{}{"description": "参数错误"},
-						"401": map[string]interface{}{"description": "未授权"},
-						"404": map[string]interface{}{"description": "多代理未启用或对话不存在"},
-						"500": map[string]interface{}{"description": "执行失败"},
+						"400": map[string]interface{}{"description": "parameter error"},
+						"401": map[string]interface{}{"description": "unauthorized"},
+						"404": map[string]interface{}{"description": "multi-agent not enabled or conversation does not exist"},
+						"500": map[string]interface{}{"description": "execution failed"},
 					},
 				},
 			},
 			"/api/multi-agent/stream": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话交互"},
-					"summary":     "发送消息并获取 AI 回复（Agent 多代理，SSE）",
-					"description": "与 `POST /api/agent/stream` 类似；由 Agent 多代理执行。`orchestration` 指定 deep / plan_execute / supervisor，缺省 deep。`response_start` / `response_delta` 仅为候选/过程输出；只有 `type: response` 且 `data.finalized=true` 才表示成功最终回复。缺 completed 执行证据时可能先发送 `finalization_auto_continue`，表示服务端基于已有 trace 无注入续跑。**前提**：`multi_agent.enabled: true`；未启用时 SSE 内首条为 `type: error` 后接 `done`。支持 `webshellConnectionId`。",
+					"tags":        []string{"conversation interaction"},
+					"summary":     "send message and get AI reply (Agent multi-agent, SSE)",
+					"description": "Same as `POST /api/agent/stream`; executed by the Agent multi-agent. `orchestration` specifies deep / plan_execute / supervisor, default deep. `response_start` / `response_delta` are candidate/interim output only; only `type: response` with `data.finalized=true` means a successful final reply. When completed execution evidence is missing, `finalization_auto_continue` may be sent first, meaning the server continues without injection based on the existing trace. **Prerequisite**: `multi_agent.enabled: true`; when not enabled, the SSE stream starts with `type: error` followed by `done`. Supports `webshellConnectionId`.",
 					"operationId": "sendMessageMultiAgentStream",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1703,7 +1703,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"finalization":         finalizationRequestSchema,
 										"orchestration": map[string]interface{}{
 											"type":        "string",
-											"description": "deep | plan_execute | supervisor；缺省 deep",
+											"description": "deep | plan_execute | supervisor; default deep",
 											"enum":        []string{"deep", "plan_execute", "supervisor"},
 										},
 									},
@@ -1719,20 +1719,20 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 								"text/event-stream": map[string]interface{}{
 									"schema": map[string]interface{}{
 										"type":        "string",
-										"description": "SSE 流。终态 response 事件 data 包含 finalized、finalizable、status、completionReason、evidenceVerified、evidenceRefs、pendingExecutionIds、missingChecks；过程事件可能包含 finalization_auto_continue。",
+										"description": "SSE stream. The terminal response event's data includes finalized, finalizable, status, completionReason, evidenceVerified, evidenceRefs, pendingExecutionIds, and missingChecks; process events may include finalization_auto_continue.",
 									},
 								},
 							},
 						},
-						"401": map[string]interface{}{"description": "未授权"},
+						"401": map[string]interface{}{"description": "unauthorized"},
 					},
 				},
 			},
 			"/api/agent-loop/cancel": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话交互"},
-					"summary":     "取消任务",
-					"description": "取消正在执行的Agent Loop任务",
+					"tags":        []string{"conversation interaction"},
+					"summary":     "cancel task",
+					"description": "cancel running Agent Loop tasks",
 					"operationId": "cancelAgentLoop",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1746,7 +1746,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "取消请求已提交",
+							"description": "cancellation request submitted",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1758,11 +1758,11 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 											},
 											"conversationId": map[string]interface{}{
 												"type":        "string",
-												"description": "对话ID",
+												"description": "conversation ID",
 											},
 											"message": map[string]interface{}{
 												"type":    "string",
-												"example": "已提交取消请求，任务将在当前步骤完成后停止。",
+												"example": "Cancellation submitted; the task will stop after the current step completes.",
 											},
 										},
 									},
@@ -1770,23 +1770,23 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "未找到正在执行的任务",
+							"description": "no running task found",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/agent-loop/tasks": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"对话交互"},
-					"summary":     "列出运行中的任务",
-					"description": "获取所有正在运行的Agent Loop任务",
+					"tags":        []string{"conversation interaction"},
+					"summary":     "list running tasks",
+					"description": "get all running Agent Loop tasks",
 					"operationId": "listAgentTasks",
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "获取成功",
+							"description": "fetched successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1794,7 +1794,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"tasks": map[string]interface{}{
 												"type":        "array",
-												"description": "任务列表",
+												"description": "task list",
 												"items": map[string]interface{}{
 													"$ref": "#/components/schemas/AgentTask",
 												},
@@ -1805,20 +1805,20 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/agent-loop/tasks/completed": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"对话交互"},
-					"summary":     "列出已完成的任务",
-					"description": "获取最近完成的Agent Loop任务历史",
+					"tags":        []string{"conversation interaction"},
+					"summary":     "list completed tasks",
+					"description": "get recent Agent Loop task history",
 					"operationId": "listCompletedTasks",
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "获取成功",
+							"description": "fetched successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1826,7 +1826,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"tasks": map[string]interface{}{
 												"type":        "array",
-												"description": "已完成任务列表",
+												"description": "completed task list",
 												"items": map[string]interface{}{
 													"$ref": "#/components/schemas/AgentTask",
 												},
@@ -1837,16 +1837,16 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/batch-tasks": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "创建批量任务队列",
-					"description": "创建一个批量任务队列，包含多个任务",
+					"tags":        []string{"batch tasks"},
+					"summary":     "create batch task queue",
+					"description": "create a batch task queue containing multiple tasks",
 					"operationId": "createBatchQueue",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -1860,7 +1860,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "创建成功",
+							"description": "created successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1868,14 +1868,14 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"queueId": map[string]interface{}{
 												"type":        "string",
-												"description": "队列ID",
+												"description": "queue ID",
 											},
 											"queue": map[string]interface{}{
 												"$ref": "#/components/schemas/BatchQueue",
 											},
 											"started": map[string]interface{}{
 												"type":        "boolean",
-												"description": "是否已立即启动执行",
+												"description": "whether execution started immediately",
 											},
 										},
 									},
@@ -1883,21 +1883,21 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"400": map[string]interface{}{
-							"description": "请求参数错误",
+							"description": "request parameter error",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 				"get": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "列出批量任务队列",
-					"description": "获取所有批量任务队列",
+					"tags":        []string{"batch tasks"},
+					"summary":     "list batch task queues",
+					"description": "get all batch task queues",
 					"operationId": "listBatchQueues",
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "获取成功",
+							"description": "fetched successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1905,7 +1905,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"queues": map[string]interface{}{
 												"type":        "array",
-												"description": "队列列表",
+												"description": "queue list",
 												"items": map[string]interface{}{
 													"$ref": "#/components/schemas/BatchQueue",
 												},
@@ -1916,23 +1916,23 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/batch-tasks/{queueId}": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "获取批量任务队列",
-					"description": "获取指定批量任务队列的详细信息",
+					"tags":        []string{"batch tasks"},
+					"summary":     "get batch task queue",
+					"description": "get details of the specified batch task queue",
 					"operationId": "getBatchQueue",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "queueId",
 							"in":          "path",
 							"required":    true,
-							"description": "队列ID",
+							"description": "queue ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -1940,7 +1940,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "获取成功",
+							"description": "fetched successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -1950,24 +1950,24 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"404": map[string]interface{}{
-							"description": "队列不存在",
+							"description": "queue does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 				"delete": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "删除批量任务队列",
-					"description": "删除指定的批量任务队列",
+					"tags":        []string{"batch tasks"},
+					"summary":     "delete batch task queue",
+					"description": "delete the specified batch task queue",
 					"operationId": "deleteBatchQueue",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "queueId",
 							"in":          "path",
 							"required":    true,
-							"description": "队列ID",
+							"description": "queue ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -1975,29 +1975,29 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "删除成功",
+							"description": "deleted successfully",
 						},
 						"404": map[string]interface{}{
-							"description": "队列不存在",
+							"description": "queue does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/batch-tasks/{queueId}/start": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "启动批量任务队列",
-					"description": "开始执行批量任务队列中的任务",
+					"tags":        []string{"batch tasks"},
+					"summary":     "start batch task queue",
+					"description": "start executing the tasks in the batch task queue",
 					"operationId": "startBatchQueue",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "queueId",
 							"in":          "path",
 							"required":    true,
-							"description": "队列ID",
+							"description": "queue ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -2005,29 +2005,29 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "启动成功",
+							"description": "started successfully",
 						},
 						"404": map[string]interface{}{
-							"description": "队列不存在",
+							"description": "queue does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/batch-tasks/{queueId}/pause": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "暂停批量任务队列",
-					"description": "暂停正在执行的批量任务队列",
+					"tags":        []string{"batch tasks"},
+					"summary":     "pause batch task queue",
+					"description": "pause the running batch task queue",
 					"operationId": "pauseBatchQueue",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "queueId",
 							"in":          "path",
 							"required":    true,
-							"description": "队列ID",
+							"description": "queue ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -2035,21 +2035,21 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "暂停成功",
+							"description": "paused successfully",
 						},
 						"404": map[string]interface{}{
-							"description": "队列不存在",
+							"description": "queue does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/batch-tasks/{queueId}/tasks": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "添加任务到队列",
+					"tags":        []string{"batch tasks"},
+					"summary":     "add task to queue",
 					"description": "向批量任务队列添加新任务。任务会添加到队列末尾，按照队列顺序依次执行。每个任务会创建一个独立的对话，支持完整的状态跟踪。\n**任务格式**：\n任务内容是一个字符串，描述要执行的安全测试任务。例如：\n- \"扫描 http://example.com 的SQL注入漏洞\"\n- \"对 192.168.1.1 进行端口扫描\"\n- \"检测 https://target.com 的XSS漏洞\"\n**使用示例**：\n```json\n{\n  \"task\": \"扫描 http://example.com 的SQL注入漏洞\"\n}\n```",
 					"operationId": "addBatchTask",
 					"parameters": []map[string]interface{}{
@@ -2057,7 +2057,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"name":        "queueId",
 							"in":          "path",
 							"required":    true,
-							"description": "队列ID",
+							"description": "queue ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -2073,24 +2073,24 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 									"properties": map[string]interface{}{
 										"task": map[string]interface{}{
 											"type":        "string",
-											"description": "任务内容，描述要执行的安全测试任务（必需）",
+											"description": "task content describing the security test to run (required)",
 											"example":     "扫描 http://example.com 的SQL注入漏洞",
 										},
 									},
 								},
 								"examples": map[string]interface{}{
 									"sqlInjection": map[string]interface{}{
-										"summary":     "SQL注入扫描",
-										"description": "扫描目标网站的SQL注入漏洞",
+										"summary":     "SQL injection scan",
+										"description": "scan the target website for SQL injection vulnerabilities",
 										"value": map[string]interface{}{
 											"task": "扫描 http://example.com 的SQL注入漏洞",
 										},
 									},
 									"portScan": map[string]interface{}{
-										"summary":     "端口扫描",
-										"description": "对目标IP进行端口扫描",
+										"summary":     "port scan",
+										"description": "port scan the target IP",
 										"value": map[string]interface{}{
-											"task": "对 192.168.1.1 进行端口扫描",
+											"task": "port scan 192.168.1.1",
 										},
 									},
 								},
@@ -2099,7 +2099,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "添加成功",
+							"description": "added successfully",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{
@@ -2107,12 +2107,12 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 										"properties": map[string]interface{}{
 											"taskId": map[string]interface{}{
 												"type":        "string",
-												"description": "新添加的任务ID",
+												"description": "newly added task ID",
 											},
 											"message": map[string]interface{}{
 												"type":        "string",
-												"description": "成功消息",
-												"example":     "任务已添加到队列",
+												"description": "success message",
+												"example":     "task added to queue",
 											},
 										},
 									},
@@ -2120,29 +2120,29 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 						"400": map[string]interface{}{
-							"description": "请求参数错误（如task为空）",
+							"description": "request parameter error (e.g. task is empty)",
 						},
 						"404": map[string]interface{}{
-							"description": "队列不存在",
+							"description": "queue does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/batch-tasks/{queueId}/tasks/{taskId}": map[string]interface{}{
 				"put": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "更新批量任务",
-					"description": "更新批量任务队列中的指定任务",
+					"tags":        []string{"batch tasks"},
+					"summary":     "update batch task",
+					"description": "update the specified task in the batch task queue",
 					"operationId": "updateBatchTask",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "queueId",
 							"in":          "path",
 							"required":    true,
-							"description": "队列ID",
+							"description": "queue ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -2151,7 +2151,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"name":        "taskId",
 							"in":          "path",
 							"required":    true,
-							"description": "任务ID",
+							"description": "task ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -2166,7 +2166,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 									"properties": map[string]interface{}{
 										"task": map[string]interface{}{
 											"type":        "string",
-											"description": "任务内容",
+											"description": "task content",
 										},
 									},
 								},
@@ -2175,27 +2175,27 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "更新成功",
+							"description": "updated successfully",
 						},
 						"404": map[string]interface{}{
-							"description": "任务不存在",
+							"description": "task does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 				"delete": map[string]interface{}{
-					"tags":        []string{"批量任务"},
-					"summary":     "删除批量任务",
-					"description": "从批量任务队列中删除指定任务",
+					"tags":        []string{"batch tasks"},
+					"summary":     "delete batch task",
+					"description": "delete the specified task from the batch task queue",
 					"operationId": "deleteBatchTask",
 					"parameters": []map[string]interface{}{
 						{
 							"name":        "queueId",
 							"in":          "path",
 							"required":    true,
-							"description": "队列ID",
+							"description": "queue ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -2204,7 +2204,7 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"name":        "taskId",
 							"in":          "path",
 							"required":    true,
-							"description": "任务ID",
+							"description": "task ID",
 							"schema": map[string]interface{}{
 								"type": "string",
 							},
@@ -2212,22 +2212,22 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "删除成功",
+							"description": "deleted successfully",
 						},
 						"404": map[string]interface{}{
-							"description": "任务不存在",
+							"description": "task does not exist",
 						},
 						"401": map[string]interface{}{
-							"description": "未授权",
+							"description": "unauthorized",
 						},
 					},
 				},
 			},
 			"/api/assets/import": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"资产管理"},
-					"summary":     "批量导入资产",
-					"description": "新增或按“目标 + 端口 + 协议”去重更新资产。接收 JSON，不直接接收 XLSX/CSV 文件；单次最多 100000 条，需要 asset:write 权限。",
+					"tags":        []string{"asset management"},
+					"summary":     "batch import assets",
+					"description": "Add assets, or dedup-update by 'target + port + protocol'. Accepts JSON, not XLSX/CSV files directly; up to 100,000 records per call; requires asset:write permission.",
 					"operationId": "importAssets",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -2239,37 +2239,37 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 					},
 					"responses": map[string]interface{}{
 						"200": map[string]interface{}{
-							"description": "导入完成",
+							"description": "import completed",
 							"content": map[string]interface{}{
 								"application/json": map[string]interface{}{
 									"schema": map[string]interface{}{"$ref": "#/components/schemas/AssetImportResult"},
 								},
 							},
 						},
-						"400": map[string]interface{}{"description": "数量或资产字段校验失败"},
-						"401": map[string]interface{}{"description": "未授权"},
-						"403": map[string]interface{}{"description": "缺少 asset:write 权限或无权访问指定项目"},
-						"500": map[string]interface{}{"description": "导入事务失败"},
+						"400": map[string]interface{}{"description": "count or asset field validation failed"},
+						"401": map[string]interface{}{"description": "unauthorized"},
+						"403": map[string]interface{}{"description": "missing asset:write permission or no access to the specified project"},
+						"500": map[string]interface{}{"description": "import transaction failed"},
 					},
 				},
 			},
 			"/api/projects": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags":        []string{"项目管理"},
-					"summary":     "列出项目",
+					"tags":        []string{"project management"},
+					"summary":     "list projects",
 					"operationId": "listProjects",
 					"parameters": []map[string]interface{}{
 						{"name": "status", "in": "query", "schema": map[string]interface{}{"type": "string", "enum": []string{"active", "archived"}}},
 						{"name": "limit", "in": "query", "schema": map[string]interface{}{"type": "integer", "default": 200}},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "项目列表"},
-						"401": map[string]interface{}{"description": "未授权"},
+						"200": map[string]interface{}{"description": "project list"},
+						"401": map[string]interface{}{"description": "unauthorized"},
 					},
 				},
 				"post": map[string]interface{}{
-					"tags":        []string{"项目管理"},
-					"summary":     "创建项目",
+					"tags":        []string{"project management"},
+					"summary":     "create project",
 					"operationId": "createProject",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -2289,83 +2289,83 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "创建成功"},
-						"401": map[string]interface{}{"description": "未授权"},
+						"200": map[string]interface{}{"description": "created successfully"},
+						"401": map[string]interface{}{"description": "unauthorized"},
 					},
 				},
 			},
 			"/api/projects/{id}": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "获取项目", "operationId": "getProject",
+					"tags": []string{"project management"}, "summary": "get project", "operationId": "getProject",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "项目详情"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "project details"}},
 				},
 				"put": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "更新项目", "operationId": "updateProject",
+					"tags": []string{"project management"}, "summary": "update project", "operationId": "updateProject",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "更新成功"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "updated successfully"}},
 				},
 				"delete": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "删除项目", "operationId": "deleteProject",
+					"tags": []string{"project management"}, "summary": "delete project", "operationId": "deleteProject",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
-					"description": "永久删除项目及其对话、漏洞、深度测评、项目数据和服务器工作目录。",
+					"description": "permanently delete the project along with its conversations, vulnerabilities, deep assessments, project data, and server working directory.",
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "项目及文件已删除"},
-						"202": map[string]interface{}{"description": "项目已删除，服务器将重试文件清理"},
-						"403": map[string]interface{}{"description": "无权删除该项目或其关联的其他用户资源"},
-						"404": map[string]interface{}{"description": "项目不存在"},
-						"409": map[string]interface{}{"description": "项目仍有运行中的任务"},
+						"200": map[string]interface{}{"description": "project and files deleted"},
+						"202": map[string]interface{}{"description": "project deleted; the server will retry file cleanup"},
+						"403": map[string]interface{}{"description": "no permission to delete the project or other users' linked resources"},
+						"404": map[string]interface{}{"description": "project does not exist"},
+						"409": map[string]interface{}{"description": "project still has running tasks"},
 					},
 				},
 			},
 			"/api/projects/{id}/knowledge": projectKnowledgePath(),
 			"/api/projects/{id}/lessons": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "列出项目处置经验", "operationId": "listProjectLessons",
-					"description": "具备相关漏洞读取权限时，响应包含可读证据支持的 vulnerability_type 和 summary 字段。",
+					"tags": []string{"project management"}, "summary": "list project disposition experience", "operationId": "listProjectLessons",
+					"description": "with vulnerability read permission, the response includes vulnerability_type and summary fields backed by readable evidence.",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "项目经验及当前记录模式"},
-						"403": map[string]interface{}{"description": "缺少项目读取权限"},
-						"404": map[string]interface{}{"description": "项目不存在"},
+						"200": map[string]interface{}{"description": "project experience and current recording mode"},
+						"403": map[string]interface{}{"description": "missing project read permission"},
+						"404": map[string]interface{}{"description": "project does not exist"},
 					},
 				},
 			},
 			"/api/projects/{id}/lessons/extract": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "提炼或更新项目处置经验", "operationId": "extractProjectLessons",
+					"tags": []string{"project management"}, "summary": "distill or update project disposition experience", "operationId": "extractProjectLessons",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
 					"responses": map[string]interface{}{
-						"204": map[string]interface{}{"description": "提炼完成"},
-						"403": map[string]interface{}{"description": "缺少项目编辑权限"},
-						"404": map[string]interface{}{"description": "项目不存在"},
-						"409": map[string]interface{}{"description": "项目经验记录已关闭"},
+						"204": map[string]interface{}{"description": "distillation completed"},
+						"403": map[string]interface{}{"description": "missing project edit permission"},
+						"404": map[string]interface{}{"description": "project does not exist"},
+						"409": map[string]interface{}{"description": "project experience record closed"},
 					},
 				},
 			},
 			"/api/projects/{id}/facts": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "列出或按 key 获取事实", "operationId": "listProjectFacts",
+					"tags": []string{"project management"}, "summary": "list facts or get by key", "operationId": "listProjectFacts",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 						{"name": "fact_key", "in": "query", "schema": map[string]interface{}{"type": "string"}},
 						{"name": "include_links", "in": "query", "schema": map[string]interface{}{"type": "boolean"}},
 						{"name": "include_link_counts", "in": "query", "schema": map[string]interface{}{"type": "boolean"}},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "事实列表或单条（可含 link_counts / outgoing_links）"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "fact list or single one (may include link_counts / outgoing_links)"}},
 				},
 				"post": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "创建/更新事实", "operationId": "upsertProjectFactREST",
+					"tags": []string{"project management"}, "summary": "create/update facts", "operationId": "upsertProjectFactREST",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
@@ -2388,18 +2388,18 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 												},
 											},
 										},
-										"links_text": map[string]interface{}{"type": "string", "description": "type: fact_key 每行一条"},
+										"links_text": map[string]interface{}{"type": "string", "description": "type: fact_key, one per line"},
 									},
 								},
 							},
 						},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "成功"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "success"}},
 				},
 			},
 			"/api/projects/{id}/fact-graph": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "获取项目事实攻击路径图", "operationId": "getProjectFactGraph",
+					"tags": []string{"project management"}, "summary": "get project fact attack path graph", "operationId": "getProjectFactGraph",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 						{"name": "view", "in": "query", "schema": map[string]interface{}{"type": "string", "enum": []string{"path", "full"}, "default": "path"}},
@@ -2410,14 +2410,14 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 			},
 			"/api/projects/{id}/fact-edges": map[string]interface{}{
 				"get": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "列出项目全部事实边", "operationId": "listProjectFactEdges",
+					"tags": []string{"project management"}, "summary": "list all project fact edges", "operationId": "listProjectFactEdges",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "边列表"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "edge list"}},
 				},
 				"post": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "添加事实边", "operationId": "createProjectFactEdge",
+					"tags": []string{"project management"}, "summary": "add fact edge", "operationId": "createProjectFactEdge",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
@@ -2438,34 +2438,34 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							},
 						},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "边已创建"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "edge created"}},
 				},
 			},
 			"/api/projects/{id}/fact-edges/{edgeId}": map[string]interface{}{
 				"delete": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "删除事实边", "operationId": "deleteProjectFactEdge",
+					"tags": []string{"project management"}, "summary": "delete fact edge", "operationId": "deleteProjectFactEdge",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 						{"name": "edgeId", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "删除成功"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "deleted successfully"}},
 				},
 			},
 			"/api/projects/{id}/promote-attack-chain/{conversationId}": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags": []string{"项目管理"}, "summary": "将对话攻击链沉淀到项目事实图", "operationId": "promoteAttackChainToProject",
+					"tags": []string{"project management"}, "summary": "distill the conversation attack chain into the project fact graph", "operationId": "promoteAttackChainToProject",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 						{"name": "conversationId", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
-					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "沉淀结果（facts/edges/graph）"}},
+					"responses": map[string]interface{}{"200": map[string]interface{}{"description": "distillation results (facts/edges/graph)"}},
 				},
 			},
 			"/api/conversations/{id}/archive": map[string]interface{}{
 				"put": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "归档或恢复对话",
-					"description": "软归档或恢复指定对话，隐藏列表噪音的同时完整保留消息、执行回执与项目证据关联",
+					"tags":        []string{"conversation management"},
+					"summary":     "archive or restore conversation",
+					"description": "soft-archive or restore the specified conversation, hiding list noise while fully preserving messages, execution receipts, and project evidence links",
 					"operationId": "setConversationArchived",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
@@ -2485,18 +2485,18 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "更新成功"},
-						"400": map[string]interface{}{"description": "请求参数错误"},
-						"404": map[string]interface{}{"description": "对话不存在"},
-						"409": map[string]interface{}{"description": "对话正在执行中"},
+						"200": map[string]interface{}{"description": "updated successfully"},
+						"400": map[string]interface{}{"description": "request parameter error"},
+						"404": map[string]interface{}{"description": "conversation does not exist"},
+						"409": map[string]interface{}{"description": "conversation is executing"},
 					},
 				},
 			},
 			"/api/conversations/batch-archive": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "批量归档、恢复或总结入账并归档对话",
-					"description": "支持批量归档/恢复对话，以及可选调用当前配置模型提炼非漏洞认知与已测路线至项目账本后归档",
+					"tags":        []string{"conversation management"},
+					"summary":     "batch archive, restore, or summarize-to-ledger and archive conversations",
+					"description": "supports batch archive/restore of conversations, plus optionally invoking the currently configured model to distill non-vulnerability insights and tested routes into the project ledger before archiving",
 					"operationId": "batchArchiveConversations",
 					"requestBody": map[string]interface{}{
 						"required": true,
@@ -2517,48 +2517,48 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "批量操作完成"},
-						"400": map[string]interface{}{"description": "请求参数错误"},
+						"200": map[string]interface{}{"description": "batch operation completed"},
+						"400": map[string]interface{}{"description": "request parameter error"},
 					},
 				},
 			},
 			"/api/conversations/{id}/archive-ledger/preview": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "预览对话提炼至项目账本的候选条目",
-					"description": "调用当前配置模型提炼会话中的环境/资产侧写、认证特征与已排除阴性路线，返回待确认账本条目预览（不写库）",
+					"tags":        []string{"conversation management"},
+					"summary":     "preview candidate entries for distilling the conversation into the project ledger",
+					"description": "invoke the currently configured model to distill the session's environment/asset profiles, authentication traits, and excluded negative routes, returning a preview of pending ledger entries (nothing written)",
 					"operationId": "previewConversationArchiveLedger",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "提炼预览结果"},
-						"400": map[string]interface{}{"description": "请求参数错误"},
-						"403": map[string]interface{}{"description": "缺少对话读取或目标项目写入权限"},
+						"200": map[string]interface{}{"description": "distillation preview result"},
+						"400": map[string]interface{}{"description": "request parameter error"},
+						"403": map[string]interface{}{"description": "missing conversation read or target project write permission"},
 					},
 				},
 			},
 			"/api/conversations/{id}/archive-ledger/commit": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"对话管理"},
-					"summary":     "提交项目账本条目并可选归档对话",
-					"description": "将审核确认（或自动提炼）的账本条目写入项目事实黑板与资产关联记录，并可选归档来源对话",
+					"tags":        []string{"conversation management"},
+					"summary":     "submit a project ledger entry and optionally archive the conversation",
+					"description": "write approved (or auto-distilled) ledger entries into the project fact blackboard and asset link records, optionally archiving the source conversation",
 					"operationId": "commitConversationArchiveLedger",
 					"parameters": []map[string]interface{}{
 						{"name": "id", "in": "path", "required": true, "schema": map[string]interface{}{"type": "string"}},
 					},
 					"responses": map[string]interface{}{
-						"200": map[string]interface{}{"description": "账本写入与归档结果"},
-						"400": map[string]interface{}{"description": "请求参数错误"},
-						"403": map[string]interface{}{"description": "缺少目标项目写入权限"},
-						"409": map[string]interface{}{"description": "对话正在执行中"},
+						"200": map[string]interface{}{"description": "ledger write and archive result"},
+						"400": map[string]interface{}{"description": "request parameter error"},
+						"403": map[string]interface{}{"description": "missing target project write permission"},
+						"409": map[string]interface{}{"description": "conversation is executing"},
 					},
 				},
 			},
 			"/api/deep-assessments/{id}/sync-ledger": map[string]interface{}{
 				"post": map[string]interface{}{
-					"tags":        []string{"任务管理"},
-					"summary":     "同步深度测评覆盖账本并归档步骤会话",
+					"tags":        []string{"task management"},
+					"summary":     "sync the deep assessment coverage ledger and archive step sessions",
 					"description": "将深度测评已排除/未发现的覆盖账本记录与已关闭假设汇总沉淀至项目 test/* 账本事实，并归档已完成的步骤执行会话",
 					"operationId": "syncDeepAssessmentProjectLedger",
 					"parameters": []map[string]interface{}{

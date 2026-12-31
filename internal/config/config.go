@@ -1492,11 +1492,11 @@ const hitlAuditAgentPromptBase = `你是 CyberStrikeAI 人机协同审计 Agent�
 
 const hitlAuditAgentPromptApprovalOutput = `
 仅输出一行 JSON，不要 markdown 代码块：
-{"decision":"approve"|"reject","comment":"实际操作：...；成功后的后果：...；命中规则：..."}`
+{"decision":"approve"|"reject","comment":"Actual action: ...; consequence on success: ...; matched rule: ..."}`
 
 const hitlAuditAgentPromptReviewEditOutput = `
 仅输出一行 JSON，不要 markdown 代码块：
-{"decision":"approve"|"reject","comment":"实际操作：...；成功后的后果：...；命中规则：...","editedArguments":{...}}
+{"decision":"approve"|"reject","comment":"Actual action: ...; consequence on success: ...; matched rule: ...","editedArguments":{...}}
 
 editedArguments 规则（仅 approve 且需要改参时填写，否则省略该字段）：
 - 提供完整替换后的工具参数对象，键名与 argumentsObj 一致
@@ -2384,9 +2384,9 @@ func PrintMCPConfigJSON(mcp MCPConfig) {
 		},
 	}
 	b, _ := json.MarshalIndent(out, "", "  ")
-	fmt.Println("[CyberStrikeAI] MCP 配置（可复制到 Cursor / Claude Code 使用）：")
-	fmt.Println("  Cursor: 放入 ~/.cursor/mcp.json 的 mcpServers，或项目 .cursor/mcp.json")
-	fmt.Println("  Claude Code: 放入 .mcp.json 或 ~/.claude.json 的 mcpServers")
+	fmt.Println("[CyberStrikeAI] MCP configuration (copyable into Cursor / Claude Code): ")
+	fmt.Println("  Cursor: put into ~/.cursor/mcp.json's mcpServers, or the project's .cursor/mcp.json")
+	fmt.Println("  Claude Code: put into the mcpServers of .mcp.json or ~/.claude.json")
 	fmt.Println("----------------------------------------------------------------")
 	fmt.Println(string(b))
 	fmt.Println("----------------------------------------------------------------")
@@ -2490,7 +2490,7 @@ func LoadToolsFromDir(dir string) ([]ToolConfig, error) {
 		tool, err := LoadToolFromFile(filePath)
 		if err != nil {
 			// 记录错误但继续加载其他文件
-			fmt.Printf("警告: 加载工具配置文件 %s 失败: %v\n", filePath, err)
+			fmt.Printf("warning: failed to load the tool configuration file %s: %v\n", filePath, err)
 			continue
 		}
 
@@ -2554,7 +2554,7 @@ func LoadRolesFromDir(dir string) (map[string]RoleConfig, error) {
 		role, err := LoadRoleFromFile(filePath)
 		if err != nil {
 			// 记录错误但继续加载其他文件
-			fmt.Printf("警告: 加载角色配置文件 %s 失败: %v\n", filePath, err)
+			fmt.Printf("warning: failed to load the role configuration file %s: %v\n", filePath, err)
 			continue
 		}
 

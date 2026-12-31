@@ -61,7 +61,7 @@ func destinationRoot(cfg *config.Config, configPath, dest string) (string, strin
 		}
 	}
 	if longest == "" {
-		return "", "", errors.New("恢复路径超出目标存储区")
+		return "", "", errors.New("restore path outside target storage area")
 	}
 	return longest, relative, nil
 }
@@ -111,7 +111,7 @@ func checkRestoreTarget(cfg *config.Config, configPath string, move restoreMove)
 	}
 	old, err := filepath.Rel(rootPath, move.Old)
 	if err != nil || !strings.HasPrefix(old, ".restore-previous-") || !strings.Contains(old, string(filepath.Separator)) || !filepath.IsLocal(old) || old == relative {
-		return target, errors.New("恢复日志路径校验失败")
+		return target, errors.New("restore log path validation failed")
 	}
 	root, err := os.OpenRoot(rootPath)
 	if err != nil {
@@ -133,7 +133,7 @@ func (t restoreTarget) hasOriginal(root *os.Root) (bool, error) {
 		return false, err
 	}
 	if dest != nil && !dest.Mode().IsRegular() {
-		return false, errors.New("恢复目标不是普通文件")
+		return false, errors.New("restore target is not a plain file")
 	}
 	if !t.existed {
 		return false, nil
@@ -141,7 +141,7 @@ func (t restoreTarget) hasOriginal(root *os.Root) (bool, error) {
 	prev, err := root.Lstat(t.previous)
 	if os.IsNotExist(err) {
 		if dest == nil {
-			return false, errors.New("原文件与回退副本均缺失，已保留恢复日志")
+			return false, errors.New("both the original file and the fallback copy are missing; the restore log is preserved")
 		}
 		return false, nil
 	}
@@ -149,7 +149,7 @@ func (t restoreTarget) hasOriginal(root *os.Root) (bool, error) {
 		return false, err
 	}
 	if !prev.Mode().IsRegular() {
-		return false, errors.New("回退副本不是普通文件")
+		return false, errors.New("rollback copy is not a plain file")
 	}
 	return true, nil
 }

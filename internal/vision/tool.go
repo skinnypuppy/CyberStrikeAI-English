@@ -51,20 +51,20 @@ func RegisterAnalyzeImageTool(mcpServer *mcp.Server, cfg *config.Config, logger 
 
 	tool := mcp.Tool{
 		Name: builtin.ToolAnalyzeImage,
-		Description: "分析服务器上的本地图片并返回文字描述（验证码、UI 元素、报错、架构图要点等）。" +
-			"输入为文件路径（如用户上传的 chat_uploads 路径或工具截图路径）。" +
-			"输出仅为文本，不含图片数据。不要对二进制图片使用 read_file 指望理解内容。",
-		ShortDescription: "分析本地图片并返回文字描述（验证码/UI/报错等）",
+		Description: "analyze a local image on the server and return a text description (captchas, UI elements, errors, architecture diagram highlights, etc.)." +
+			"the input is a file path (e.g. an uploaded chat_uploads path or a tool screenshot path)." +
+			"The output is text only, with no image data. Do not use read_file on binary images expecting to understand the content.",
+		ShortDescription: "analyze a local image and return a text description (captchas/UI/errors, etc.)",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"path": map[string]interface{}{
 					"type":        "string",
-					"description": "服务器本地图片的绝对路径或相对进程工作目录的路径，文件名须使用实际图片格式对应的扩展名，例如 .png 或 .jpg",
+					"description": "an absolute path to a local server image, or a path relative to the process working directory; the filename must use the extension matching the actual image format, e.g. .png or .jpg",
 				},
 				"question": map[string]interface{}{
 					"type":        "string",
-					"description": "可选：希望模型重点回答的问题。验证码图建议：只输出验证码字符，不要空格和解释",
+					"description": "optional: the question you want the model to focus on. For captcha images: output only the captcha characters, no spaces or explanations",
 				},
 			},
 			"required": []string{"path"},
@@ -77,17 +77,17 @@ func RegisterAnalyzeImageTool(mcpServer *mcp.Server, cfg *config.Config, logger 
 
 		abs, err := ResolveImagePath(path, cwd)
 		if err != nil {
-			return textResult(fmt.Sprintf("路径校验失败: %v", err), true), nil
+			return textResult(fmt.Sprintf("path validation failed: %v", err), true), nil
 		}
 
 		img, meta, err := PreprocessImageFile(abs, preOpt)
 		if err != nil {
-			return textResult(fmt.Sprintf("图片预处理失败: %v", err), true), nil
+			return textResult(fmt.Sprintf("image preprocessing failed: %v", err), true), nil
 		}
 
 		summary, err := client.Analyze(ctx, img, question)
 		if err != nil {
-			return textResult(fmt.Sprintf("视觉模型调用失败: %v", err), true), nil
+			return textResult(fmt.Sprintf("vision model call failed: %v", err), true), nil
 		}
 
 		body := formatAnalysisResult(abs, meta, summary)

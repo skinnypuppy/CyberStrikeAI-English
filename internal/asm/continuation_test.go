@@ -80,7 +80,7 @@ func TestAgentContinuationHistoryExposesInteractionModeAndExecutionProfile(t *te
 	task := &database.ASMTask{
 		ID: "asmtask-profile", ResourceID: "resource-profile", ResourceName: "ScopeSentry",
 		Provider: ProviderScopeSentry, RemoteTaskID: "remote-profile", Name: "template scan", Target: "192.0.2.55",
-		OptionsJSON: `{"template_id":"template-55","_execution_profile":{"kind":"template","label":"ScopeSentry 模板","id":"template-55","name":"外网全量模板"}}`,
+		OptionsJSON: `{"template_id":"template-55","_execution_profile":{"kind":"template","label":"ScopeSentry template","id":"template-55","name":"外网全量模板"}}`,
 		Status:      "completed", Progress: 100, SummaryJSON: "{}", DetailJSON: "{}",
 	}
 	if err := service.db.CreateASMTask(task); err != nil {
@@ -168,7 +168,7 @@ func TestTaskCenterManualASMTaskCreatesOptInAgentContinuation(t *testing.T) {
 		t.Fatal(err)
 	}
 	conversation, err := service.db.CreateConversation("ASM 自动分析", database.ConversationCreateMeta{
-		Source: "asm_task_center_auto_agent", RoleName: "默认", AgentMode: "eino_single",
+		Source: "asm_task_center_auto_agent", RoleName: "default", AgentMode: "eino_single",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -195,7 +195,7 @@ func TestTaskCenterManualASMTaskCreatesOptInAgentContinuation(t *testing.T) {
 	if err != nil || !pending {
 		t.Fatalf("task-center prompt was not prepared: prompt=%q pending=%v err=%v", prompt, pending, err)
 	}
-	if !strings.Contains(prompt, resource.ID) || !strings.Contains(prompt, "扫描结果与截图全部本地化后启动") || !strings.Contains(prompt, "192.0.2.32") {
+	if !strings.Contains(prompt, resource.ID) || !strings.Contains(prompt, "扫描结果与截图all本地化后启动") || !strings.Contains(prompt, "192.0.2.32") {
 		t.Fatalf("task-center prompt is missing completed local-result guidance: %q", prompt)
 	}
 	if strings.Contains(prompt, "sleep") || strings.Contains(prompt, "轮询") {
@@ -394,7 +394,7 @@ func TestCompletedASMTaskUsesIdlePromptWhenAgentAlreadyStopped(t *testing.T) {
 	if _, err = service.db.AddMessage(conversation.ID, "user", "authorized target", nil); err != nil {
 		t.Fatal(err)
 	}
-	pendingAssistant, err := service.db.AddMessage(conversation.ID, "assistant", "处理中...", nil)
+	pendingAssistant, err := service.db.AddMessage(conversation.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -645,7 +645,7 @@ func TestLegacyUserStopWithPersistedNotificationSelfHealsToSuccess(t *testing.T)
 		t.Fatal(err)
 	}
 	const taskID = "asmtask_legacy_delivered"
-	if _, err := service.db.AddMessage(conversation.ID, "user", "ASM 扫描结果已完成。\n任务 ID："+taskID, nil); err != nil {
+	if _, err := service.db.AddMessage(conversation.ID, "user", "ASM scan results completed.\ntask ID："+taskID, nil); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
@@ -695,11 +695,11 @@ func TestRepairMissingASMContinuationTurnTiming(t *testing.T) {
 	if _, err = service.db.AddMessage(conversation.ID, "user", "authorized target", nil); err != nil {
 		t.Fatal(err)
 	}
-	original, err := service.db.AddMessage(conversation.ID, "assistant", "处理中...", nil)
+	original, err := service.db.AddMessage(conversation.ID, "assistant", "处理medium...", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = service.db.AddMessage(conversation.ID, "user", "ASM 扫描结果已完成。\n任务 ID：asmtask_repair_timing", nil); err != nil {
+	if _, err = service.db.AddMessage(conversation.ID, "user", "ASM scan results completed.\ntask ID：asmtask_repair_timing", nil); err != nil {
 		t.Fatal(err)
 	}
 	resumed, err := service.db.AddMessage(conversation.ID, "assistant", "continuation complete", nil)
@@ -720,7 +720,7 @@ func TestRepairMissingASMContinuationTurnTiming(t *testing.T) {
 		byID[message.ID] = message
 	}
 	repairedOriginal := byID[original.ID]
-	if repairedOriginal.Content == "处理中..." || repairedOriginal.UpdatedAt.Before(repairedOriginal.CreatedAt) {
+	if repairedOriginal.Content == "处理medium..." || repairedOriginal.UpdatedAt.Before(repairedOriginal.CreatedAt) {
 		t.Fatalf("stale foreground timer was not finalized: %#v", repairedOriginal)
 	}
 	repairedResumed := byID[resumed.ID]
@@ -742,11 +742,11 @@ func TestRepairRestartInterruptedASMContinuationTurnTiming(t *testing.T) {
 	if _, err = service.db.AddMessage(conversation.ID, "user", "authorized target", nil); err != nil {
 		t.Fatal(err)
 	}
-	original, err := service.db.AddMessage(conversation.ID, "assistant", "任务因服务重启已中断。", nil)
+	original, err := service.db.AddMessage(conversation.ID, "assistant", "task因service重启已medium断。", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = service.db.AddMessage(conversation.ID, "user", "ASM 扫描结果已完成。\n任务 ID：asmtask_restart_timing", nil); err != nil {
+	if _, err = service.db.AddMessage(conversation.ID, "user", "ASM scan results completed.\ntask ID：asmtask_restart_timing", nil); err != nil {
 		t.Fatal(err)
 	}
 	resumed, err := service.db.AddMessage(conversation.ID, "assistant", "continuation complete", nil)

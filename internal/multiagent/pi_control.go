@@ -249,7 +249,7 @@ func RunNativeControl(ctx context.Context, cfg *config.Config, storageKey, instr
 	limits := resolveControlLimits(ctx)
 	if native.CompletionTool != "" {
 		if native.WrapupPrompt == "" {
-			native.WrapupPrompt = "本轮控制会话即将到达回合或时间上限，禁止继续调用查询工具；请立即基于已掌握的上下文调用 " + native.CompletionTool + " 提交结构化结果（禁止返回纯文本 JSON）。"
+			native.WrapupPrompt = "This control session is about to hit its turn or time limit; further query tool calls are forbidden. Immediately, based on the context you already have, call " + native.CompletionTool + ": submit structured results (plain-text JSON returns are forbidden)."
 		}
 		if native.WrapupTurns <= 0 {
 			native.WrapupTurns = limits.WrapupTurns

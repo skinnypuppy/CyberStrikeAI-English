@@ -28,26 +28,26 @@ func (h *ConfigHandler) updateStoragePolicy(c *gin.Context, patch config.Storage
 	// An optional baseline keeps older clients compatible. It contains only
 	// the previous, non-sensitive policy values for the fields being changed.
 	if raw := c.GetHeader("X-Storage-Base"); raw != "" && json.Unmarshal([]byte(raw), &base) != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的存储策略版本"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid storage policy version"})
 		return
 	}
 	err := h.saveStoragePolicy(patch, base)
 	if err != nil {
 		if h.audit != nil {
-			h.audit.RecordFail(c, "config", "update", "保存存储策略失败", nil)
+			h.audit.RecordFail(c, "config", "update", "failed to save storage policy", nil)
 		}
 		if errors.Is(err, errSettingsConflict) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": errSettingsConflict.Error()})
 			return
 		}
 		h.logger.Error("保存存储策略失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存配置失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save configuration"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "config", "update", "更新内存配置", "config", "", nil)
+		h.audit.RecordOK(c, "config", "update", "update in-memory configuration", "config", "", nil)
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "配置已更新"})
+	c.JSON(http.StatusOK, gin.H{"message": "configuration updated"})
 }
 
 func (h *ConfigHandler) saveStoragePolicy(patch, base config.StorageConfig) error {
@@ -65,7 +65,7 @@ func storedPolicy(doc *yaml.Node) (config.StorageConfig, error) {
 		Storage config.StorageConfig `yaml:"storage"`
 	}
 	if err := doc.Decode(&row); err != nil {
-		return config.StorageConfig{}, errors.New("无法读取存储保留策略")
+		return config.StorageConfig{}, errors.New("cannot read storage retention policy")
 	}
 	return row.Storage, nil
 }
@@ -92,7 +92,7 @@ func (h *ConfigHandler) persistSettings(file *settingsFile, patch *config.Storag
 			return err
 		}
 		if !reflect.DeepEqual(next, read) {
-			return errors.New("存储保留策略回读不一致")
+			return errors.New("storage retention policy read-back mismatch")
 		}
 		saved = read
 		return nil

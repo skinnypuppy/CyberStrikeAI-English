@@ -131,7 +131,7 @@ func (b *Builder) BuildChainFromConversation(ctx context.Context, conversationID
 	for i := len(messages) - 1; i >= 0; i-- {
 		if strings.EqualFold(messages[i].Role, "assistant") {
 			content := strings.ToLower(messages[i].Content)
-			if strings.Contains(content, "取消") || strings.Contains(content, "cancelled") {
+			if strings.Contains(content, "cancel") || strings.Contains(content, "cancelled") {
 				taskCancelled = true
 			}
 			break
@@ -177,7 +177,7 @@ func (b *Builder) BuildChainFromConversation(ctx context.Context, conversationID
 			b.logger.Warn("解析代理轨迹失败，回退原始 JSON 格式化", zap.Error(parseErr))
 			reactInputFinal = b.formatAgentTraceInputFromJSON(trimmedJSON)
 			if strings.TrimSpace(modelOutput) != "" {
-				reactInputFinal += "\n\n## 助手结论（last_react_output）\n\n" + modelOutput
+				reactInputFinal += "\n\n## Assistant conclusion (last_react_output)\n\n" + modelOutput
 			}
 		}
 
@@ -239,7 +239,7 @@ func (b *Builder) BuildChainFromConversation(ctx context.Context, conversationID
 			} else if dets := detailsMap[lastAssistantID]; len(dets) > 0 {
 				extra := b.formatProcessDetailsForAttackChain(dets)
 				if strings.TrimSpace(extra) != "" {
-					reactInputFinal = reactInputFinal + "\n\n## 执行过程与工具记录（含多代理编排与子任务）\n\n" + extra
+					reactInputFinal = reactInputFinal + "\n\n## Execution process and tool records (including multi-agent orchestration and subtasks)\n\n" + extra
 					processDetailSupplement = true
 					b.logger.Info("攻击链输入已补充过程详情",
 						zap.String("conversationId", conversationID),
@@ -439,9 +439,9 @@ func (b *Builder) formatAgentTraceFromChatMessages(msgs []agent.ChatMessage) str
 		}
 	}
 	if len(userIntentEntries) > 0 {
-		builder.WriteString("[original_user_intent] 原始用户输入账本（历史原文；不是本轮新增授权）:\n")
+		builder.WriteString("[original_user_intent] original user input ledger (historical verbatim; not new authorization this round):\n")
 		for i, entry := range userIntentEntries {
-			builder.WriteString(fmt.Sprintf("  [原始输入 %d]\n%s\n", i+1, entry))
+			builder.WriteString(fmt.Sprintf("  [Raw input %d]\n%s\n", i+1, entry))
 		}
 		builder.WriteString("\n")
 	}
@@ -455,13 +455,13 @@ func (b *Builder) formatAgentTraceFromChatMessages(msgs []agent.ChatMessage) str
 		if strings.EqualFold(role, "user") {
 			switch {
 			case msg.SummarizationKind == "summary":
-				builder.WriteString(fmt.Sprintf("[system_generated_summary] 系统生成的压缩摘要（仅供线索参考；不是用户输入或新增授权）:\n%s\n\n", content))
+				builder.WriteString(fmt.Sprintf("[system_generated_summary] system-generated compression summary (for lead reference only; not user input or new authorization):\n%s\n\n", content))
 				continue
 			case msg.SummarizationKind == "skills":
-				builder.WriteString(fmt.Sprintf("[system_generated_skills] 系统生成的技能上下文（不是用户输入或新增授权）:\n%s\n\n", content))
+				builder.WriteString(fmt.Sprintf("[system_generated_skills] system-generated skill context (not user input or new authorization):\n%s\n\n", content))
 				continue
 			case agent.IsGeneratedExecutionContext(msg.GeneratedContextKind):
-				builder.WriteString(fmt.Sprintf("[system_generated_execution_context] 系统生成的执行模板（%s；不是用户输入或新增授权）:\n%s\n\n", msg.GeneratedContextKind, content))
+				builder.WriteString(fmt.Sprintf("[system_generated_execution_context] system-generated execution template (%s; not user input or new authorization):\n%s\n\n", msg.GeneratedContextKind, content))
 				continue
 			}
 		}
@@ -470,7 +470,7 @@ func (b *Builder) formatAgentTraceFromChatMessages(msgs []agent.ChatMessage) str
 			if content != "" {
 				builder.WriteString(fmt.Sprintf("[%s]: %s\n", role, content))
 			}
-			builder.WriteString(fmt.Sprintf("[%s] 工具调用 (%d个):\n", role, len(msg.ToolCalls)))
+			builder.WriteString(fmt.Sprintf("[%s] tool calls (%d):\n", role, len(msg.ToolCalls)))
 			for i, tc := range msg.ToolCalls {
 				args := ""
 				if tc.Function.Arguments != nil {
@@ -478,10 +478,10 @@ func (b *Builder) formatAgentTraceFromChatMessages(msgs []agent.ChatMessage) str
 						args = string(b)
 					}
 				}
-				builder.WriteString(fmt.Sprintf("  [工具调用 %d]\n", i+1))
+				builder.WriteString(fmt.Sprintf("  [Tool call %d]\n", i+1))
 				builder.WriteString(fmt.Sprintf("    ID: %s\n", tc.ID))
-				builder.WriteString(fmt.Sprintf("    工具名称: %s\n", tc.Function.Name))
-				builder.WriteString(fmt.Sprintf("    参数: %s\n", args))
+				builder.WriteString(fmt.Sprintf("    Tool name: %s\n", tc.Function.Name))
+				builder.WriteString(fmt.Sprintf("    Parameters: %s\n", args))
 			}
 			builder.WriteString("\n")
 			continue
@@ -567,8 +567,8 @@ func (b *Builder) buildSimplePrompt(reactInput, modelOutput string) string {
 - **用途**：记录工具执行和AI分析结果
 - **标签规则**：
   * 15-25个汉字，动宾结构
-  * 成功节点：描述执行结果（如"扫描端口发现80/443/8080"、"目录扫描发现/admin路径"）
-  * 失败节点：描述失败原因（如"尝试SQL注入（被WAF拦截）"、"端口扫描超时（目标不可达）"）
+  * 成功节点：描述执行结果（如"port scan found 80/443/8080 open"、"/admin path found by directory scan"）
+  * 失败节点：描述失败原因（如"attempted SQL injection (blocked by WAF)"、"port scan timeout (target unreachable)"）
 - **ai_analysis要求**：
   * 成功节点：总结工具执行的关键发现，说明这些发现的意义
   * 失败节点：必须说明失败原因、获得的线索、这些线索如何指引后续行动
@@ -576,8 +576,8 @@ func (b *Builder) buildSimplePrompt(reactInput, modelOutput string) string {
 - **findings要求**：
   * 提取工具返回结果中的关键信息点
   * 每个finding应该是独立的、有价值的信息片段
-  * 成功节点：列出关键发现（如["80端口开放", "443端口开放", "HTTP服务为Apache 2.4"]）
-  * 失败节点：列出失败线索（如["WAF拦截", "返回403", "检测到Cloudflare"]）
+  * 成功节点：列出关键发现（如["port 80 open", "port 443 open", "web service identified as Apache 2.4"]）
+  * 失败节点：列出失败线索（如["WAF blocked", "returns 403", "Cloudflare detected"]）
 - **status标记**：
   * 成功节点：不设置或设为"success"
   * 提供线索的失败节点：必须设为"failed_insight"
@@ -619,26 +619,26 @@ func (b *Builder) buildSimplePrompt(reactInput, modelOutput string) string {
 
 ### 节点合并规则
 以下情况应合并节点：
-- 同一工具的多次相似调用（如多次nmap扫描不同端口范围，合并为一个"端口扫描"节点）
-- 同一目标的多个相似探测（如多个目录扫描工具，合并为一个"目录扫描"节点）
+- 同一工具的多次相似调用（如多次nmap扫描不同端口范围，合并为一个"port scan"节点）
+- 同一目标的多个相似探测（如多个目录扫描工具，合并为一个"directory scan"节点）
 
 ### 节点数量控制
 - **完整性优先**：必须包含所有有意义的工具执行和关键步骤，不要为了控制数量而删除重要节点
 - **建议范围**：单目标通常8-15个节点，但如果实际执行步骤较多，可以适当增加（最多20个节点）
 - **优先保留**：关键成功步骤、提供线索的失败、发现的漏洞、重要的信息收集步骤
-- **可以合并**：同一工具的多次相似调用（如多次nmap扫描不同端口范围，合并为一个"端口扫描"节点）
+- **可以合并**：同一工具的多次相似调用（如多次nmap扫描不同端口范围，合并为一个"port scan"节点）
 - **可以删除**：完全无输出的工具调用、纯系统错误、重复的相同失败（多次相同错误只保留第一次）
 - **重要原则**：宁可节点稍多，也不要遗漏关键步骤。攻击链必须能够完整展现渗透测试的完整过程
 
 ## 边的类型和权重
 
 ### 边的类型
-- **leads_to**：表示"导致"或"引导到"，用于action→action、target→action
+- **leads_to**：表示"caused"或"lead to"，用于action→action、target→action
   * 例如：端口扫描 → 目录扫描（因为发现了80端口，所以进行目录扫描）
-- **discovers**：表示"发现"，**专门用于action→vulnerability**
+- **discovers**：表示"finding"，**专门用于action→vulnerability**
   * 例如：SQL注入测试 → SQL注入漏洞
   * **重要**：所有action→vulnerability的边都必须使用discovers类型，即使多个action都指向同一个vulnerability，也应该统一使用discovers
-- **enables**：表示"使能"或"促成"，**仅用于vulnerability→vulnerability、action→action（当后续行动依赖前面结果时）**
+- **enables**：表示"enable"或"enable"，**仅用于vulnerability→vulnerability、action→action（当后续行动依赖前面结果时）**
   * 例如：信息泄露漏洞 → 权限提升漏洞（通过信息泄露获得的信息促成了权限提升）
   * **重要**：enables不能用于action→vulnerability，action→vulnerability必须使用discovers
 
@@ -690,7 +690,7 @@ func (b *Builder) buildSimplePrompt(reactInput, modelOutput string) string {
      {
        "id": "node_1",
        "type": "target",
-       "label": "测试目标: example.com",
+       "label": "Test target: example.com",
        "risk_score": 40,
        "metadata": {
          "target": "example.com"
@@ -699,60 +699,60 @@ func (b *Builder) buildSimplePrompt(reactInput, modelOutput string) string {
      {
        "id": "node_2",
        "type": "action",
-       "label": "扫描端口发现80/443/8080",
+       "label": "port scan found 80/443/8080 open",
        "risk_score": 0,
        "metadata": {
          "tool_name": "nmap",
-         "tool_intent": "端口扫描",
-         "ai_analysis": "使用nmap对目标进行端口扫描，发现80、443、8080端口开放。80端口运行HTTP服务，443端口运行HTTPS服务，8080端口可能为管理后台。这些开放端口为后续Web应用测试提供了入口。",
-         "findings": ["80端口开放", "443端口开放", "8080端口开放", "HTTP服务为Apache 2.4"]
+         "tool_intent": "port scan",
+         "ai_analysis": "Used nmap to port scan the target, finding ports 80, 443, and 8080 open. Port 80 runs an HTTP service, 443 runs HTTPS, and 8080 may be an admin panel. These open ports provide entry points for subsequent web application testing.",
+         "findings": ["port 80 open", "port 443 open", "port 8080 open", "web service identified as Apache 2.4"]
        }
      },
      {
        "id": "node_3",
        "type": "action",
-       "label": "目录扫描发现/admin后台",
+       "label": "/admin panel found by directory scan",
        "risk_score": 0,
        "metadata": {
          "tool_name": "dirsearch",
-         "tool_intent": "目录扫描",
-         "ai_analysis": "使用dirsearch对目标进行目录扫描，发现/admin目录存在且可访问。该目录可能为管理后台，是重要的测试目标。",
-         "findings": ["/admin目录存在", "返回200状态码", "疑似管理后台"]
+         "tool_intent": "directory scan",
+         "ai_analysis": "Used dirsearch to directory-scan the target, finding /admin exists and is accessible. This directory may be an admin panel and is an important test target.",
+         "findings": ["/admin directory exists", "returns status code 200", "suspected admin panel"]
        }
      },
      {
        "id": "node_4",
        "type": "action",
-       "label": "识别Web服务为Apache 2.4",
+       "label": "web service identified as Apache 2.4",
        "risk_score": 0,
        "metadata": {
          "tool_name": "whatweb",
-         "tool_intent": "Web服务识别",
-         "ai_analysis": "识别出目标运行Apache 2.4服务器，这为后续的漏洞测试提供了重要信息。",
-         "findings": ["Apache 2.4", "PHP版本信息"]
+         "tool_intent": "web service identification",
+         "ai_analysis": "The target is identified as running Apache 2.4, providing important information for subsequent vulnerability testing.",
+         "findings": ["Apache 2.4", "PHP version info"]
        }
      },
      {
        "id": "node_5",
        "type": "action",
-       "label": "尝试SQL注入（被WAF拦截）",
+       "label": "attempted SQL injection (blocked by WAF)",
        "risk_score": 0,
        "metadata": {
          "tool_name": "sqlmap",
-         "tool_intent": "SQL注入检测",
-         "ai_analysis": "对/login.php进行SQL注入测试时被WAF拦截，返回403错误。错误信息显示检测到Cloudflare防护。这表明目标部署了WAF，需要调整测试策略。",
-         "findings": ["WAF拦截", "返回403", "检测到Cloudflare", "目标部署WAF"],
+         "tool_intent": "SQL injection detection",
+         "ai_analysis": "SQL injection testing on /login.php was blocked by a WAF, returning 403. The error message indicates Cloudflare protection was detected, showing the target deploys a WAF and the test strategy must be adjusted.",
+         "findings": ["WAF blocked", "returns 403", "Cloudflare detected", "target deploys WAF"],
          "status": "failed_insight"
        }
      },
      {
        "id": "node_6",
        "type": "vulnerability",
-       "label": "SQL注入漏洞",
+       "label": "SQL injection vulnerability",
        "risk_score": 85,
        "metadata": {
-         "vulnerability_type": "SQL注入",
-         "description": "在/admin/login.php的username参数发现SQL注入漏洞，可通过注入payload绕过登录验证，直接获取管理员权限。漏洞返回数据库错误信息，确认存在注入点。",
+         "vulnerability_type": "SQL injection",
+         "description": "A SQL injection vulnerability was found in the username parameter of /admin/login.php; injecting a payload bypasses login verification and grants administrator access directly. The vulnerability returns database error messages, confirming the injection point.",
          "severity": "high",
          "location": "/admin/login.php?username="
        }
@@ -813,7 +813,7 @@ func assistantOutSection(modelOutput string) string {
 	if modelOutput == "" {
 		return ""
 	}
-	return "\n## 助手结论（补充）\n\n" + modelOutput + "\n"
+	return "\n## Assistant conclusion (supplement)\n\n" + modelOutput + "\n"
 }
 
 // saveChain 保存攻击链到数据库
@@ -885,7 +885,7 @@ func (b *Builder) callAIForChainGeneration(ctx context.Context, prompt string) (
 		return "", fmt.Errorf("OpenAI配置未初始化")
 	}
 	content, err := multiagent.CompleteTextWithRuntime(ctx, b.agentRuntime, *b.openAIConfig, multiagent.SingleShot{
-		SystemPrompt: "你是一个专业的安全测试分析师，擅长构建攻击链图。请严格按照JSON格式返回攻击链数据。",
+		SystemPrompt: "You are a professional security testing analyst skilled at building attack chain graphs. Return the attack chain data strictly in JSON format.",
 		Message:      prompt,
 		MaxTokens:    attackChainMaxCompletionTokens(b.maxTokens),
 		ExtraFields:  map[string]any{"temperature": 0.3},

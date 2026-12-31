@@ -140,7 +140,7 @@ func TestDeepAssessmentWritesDiscoveriesBackToTheSharedLibrary(t *testing.T) {
 func TestDeepAssessmentUnassociatedProjectExtractsDeclaredTargetsAndNormalizesAssetIDs(t *testing.T) {
 	h, task := deepAssessmentFixture(t)
 	router := assessmentAssetRouter(h, task.OwnerID)
-	body := `{"name":"unassociated","objective":"对https://hb.icbc.com.cn/icbc/spac/spac.do的授信打分卡接口做未授权访问与越权测试等渗透测试，并给出可复现证据"}`
+	body := `{"name":"unassociated","objective":"对https://hb.icbc.com.cn/icbc/spac/spac.do的授信打分卡endpoint做unauthorized访问与privilege escalationtest等渗透test，并给出可reproduceevidence"}`
 	request := httptest.NewRequest("POST", "/api/deep-assessments", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
@@ -233,7 +233,7 @@ func TestClassicChatPrecipitatedAssetsSyncIntoProjectScopeAndAssessment(t *testi
 		ProjectID:            project.ID,
 		FactKey:              "target/primary",
 		Category:             "target",
-		Summary:              "主域 hxt-example.com，发现 portal.hxt-example.com 与 api.hxt-example.com:8443",
+		Summary:              "主域 hxt-example.com，finding portal.hxt-example.com vs. api.hxt-example.com:8443",
 		Body:                 "使用 exploit.py 读取 config.json，参考 https://github.com/projectdiscovery/httpx",
 		Confidence:           "tentative",
 		SourceConversationID: conv.ID,
@@ -246,7 +246,7 @@ func TestClassicChatPrecipitatedAssetsSyncIntoProjectScopeAndAssessment(t *testi
 	if _, err = h.db.CreateVulnerability(&database.Vulnerability{
 		ConversationID: conv.ID,
 		ProjectID:      project.ID,
-		Title:          "订单接口越权",
+		Title:          "订单endpointprivilege escalation",
 		Severity:       "high",
 		Target:         "https://tms.hxt-example.com/api/orders",
 	}); err != nil {
@@ -283,7 +283,7 @@ func TestClassicChatPrecipitatedAssetsSyncIntoProjectScopeAndAssessment(t *testi
 	}
 
 	// 4. Creating the deep assessment automatically links all synced project assets.
-	createBody := `{"name":"货讯通深度测评","objective":"全面评估认证与越权风险","project_id":"` + project.ID + `"}`
+	createBody := `{"name":"货讯通deep assessment","objective":"全面评估authentication与privilege escalationrisk","project_id":"` + project.ID + `"}`
 	createReq := httptest.NewRequest("POST", "/api/deep-assessments", strings.NewReader(createBody))
 	createReq.Header.Set("Content-Type", "application/json")
 	createResp := httptest.NewRecorder()

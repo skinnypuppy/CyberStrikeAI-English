@@ -276,7 +276,7 @@ func (s *Service) attachAgentContinuation(conn *Connection, req TaskRequest, res
 	object["agent_continuation"] = metadata
 	if behavior == ContinuationNone {
 		metadata["wait_strategy"] = "manual_follow_up"
-		metadata["message"] = "该 ASM 资源已关闭自动续跑；任务仍在后台执行，稍后可由用户主动查看"
+		metadata["message"] = "this ASM resource has auto-continuation disabled; the task is still running in the background and can be checked manually later"
 		return
 	}
 	taskIDs := continuationTaskIDs(result)
@@ -285,7 +285,7 @@ func (s *Service) attachAgentContinuation(conn *Connection, req TaskRequest, res
 	if len(taskIDs) == 0 || conversationID == "" || ownerUserID == "" {
 		metadata["status"] = "not_linked"
 		metadata["wait_strategy"] = "manual_follow_up"
-		metadata["message"] = "当前任务未关联 Agent 对话；结果仍会自动本地化，但不会自动续跑对话"
+		metadata["message"] = "this task is not linked to an agent conversation; results still localize automatically, but the conversation will not auto-resume"
 		return
 	}
 	rawTaskIDs, _ := json.Marshal(taskIDs)
@@ -304,10 +304,10 @@ func (s *Service) attachAgentContinuation(conn *Connection, req TaskRequest, res
 	metadata["status"] = "waiting"
 	if behavior == ContinuationNotifyOnly {
 		metadata["wait_strategy"] = "record_only"
-		metadata["message"] = "系统会在后台跟踪并本地化结果，但当前资源设置为仅记录完成，不自动恢复对话"
+		metadata["message"] = "the system tracks and localizes results in the background, but this resource is set to record completion only, without resuming conversations"
 	} else {
 		metadata["wait_strategy"] = "system_managed"
-		metadata["message"] = "系统会在后台等待扫描及结果本地化完成，并按资源设置自动恢复当前对话"
+		metadata["message"] = "the system waits in the background for the scan and result localization to finish, then resumes the current conversation per the resource settings"
 	}
 }
 
@@ -348,7 +348,7 @@ func (s *Service) AttachManualAgentContinuation(resourceID string, result interf
 		"id": item.ID, "status": item.Status, "behavior": item.Behavior,
 		"delivery_mode": item.DeliveryMode, "trigger_source": item.TriggerSource,
 		"conversation_id": conversationID, "wait_strategy": "system_managed",
-		"message": "扫描结果与截图本地化完成后，系统将自动启动所选项目中的 Agent 对话",
+		"message": "Once scan results and screenshots are localized, the system automatically starts the agent conversation in the selected project.",
 	}
 	return object, nil
 }
@@ -394,9 +394,9 @@ func (s *Service) MarkAgentTaskResultConsumed(conversationID, resourceID, taskID
 	view.SuppressedContinuationIDs = consumed.CompletedContinuationIDs
 	view.Consumed = len(consumed.MatchedContinuationIDs) > 0
 	if len(view.SuppressedContinuationIDs) > 0 {
-		view.Message = "Agent 已主动读取全部关联扫描结果，系统不会重复插入 ASM 完成通知"
+		view.Message = "the agent already read all linked scan results proactively; the system will not insert duplicate ASM completion notices"
 	} else if view.Consumed {
-		view.Message = "Agent 已主动读取该扫描结果；多任务联动仅保留尚未读取的任务"
+		view.Message = "the agent already read this scan result proactively; multi-task linkage keeps only unread tasks"
 	}
 	return view, nil
 }
@@ -637,7 +637,7 @@ func (s *Service) reconcileAgentContinuations(ctx context.Context) {
 		ready, cancelled, tasks, syncStatus := s.continuationReady(item)
 		if cancelled {
 			now := time.Now().UTC()
-			item.Status, item.CompletedAt, item.LastError = "cancelled", &now, "ASM 任务未正常完成: "+syncStatus
+			item.Status, item.CompletedAt, item.LastError = "cancelled", &now, "ASM task did not complete normally: "+syncStatus
 			_ = s.db.UpdateASMAgentContinuation(item)
 			continue
 		}
@@ -701,7 +701,7 @@ func (s *Service) reconcileDeliveredAgentContinuations() {
 		var deliveredAt time.Time
 		for _, message := range messages {
 			content := strings.TrimSpace(message.Content)
-			if message.Role != "user" || !strings.HasPrefix(content, "ASM 扫描结果已完成。") {
+			if message.Role != "user" || !strings.HasPrefix(content, "ASM scan results completed.") {
 				continue
 			}
 			matched := true

@@ -28,9 +28,9 @@ type TemplatePreset struct {
 
 var builtInTemplatePresets = []TemplatePreset{
 	{
-		ID: "quick_discovery", Name: "快速探测", Level: "低", EstimatedDuration: "数分钟",
-		Description: "快速确认常见端口、服务与 Web 站点，适合首轮存活性排查。",
-		PortScope:   "ARL TOP100 / 常见服务端口", Capabilities: []string{"常见端口", "服务指纹", "站点识别", "TLS 探测"},
+		ID: "quick_discovery", Name: "quick probe", Level: "low", EstimatedDuration: "a few minutes",
+		Description: "Quickly confirm common ports, services, and web sites; suitable for a first liveness sweep.",
+		PortScope:   "ARL TOP100 / common service ports", Capabilities: []string{"common ports", "service fingerprint", "site identification", "TLS probing"},
 		SupportedProviders: []string{ProviderARL, ProviderScopeSentry},
 		ProviderOptions: map[string]map[string]interface{}{
 			ProviderARL: {
@@ -49,9 +49,9 @@ var builtInTemplatePresets = []TemplatePreset{
 		},
 	},
 	{
-		ID: "information_collection", Name: "信息收集", Level: "中", EstimatedDuration: "10–30 分钟",
-		Description: "扩展子域、端口、服务、站点、截图与爬虫信息，不主动执行漏洞 POC。",
-		PortScope:   "ARL TOP1000 / Scope 1-10000", Capabilities: []string{"子域发现", "扩展端口", "服务指纹", "站点截图", "URL/爬虫"},
+		ID: "information_collection", Name: "information gathering", Level: "medium", EstimatedDuration: "10-30 minutes",
+		Description: "Extend subdomains, ports, services, sites, screenshots, and crawler info; do not actively run vulnerability POCs.",
+		PortScope:   "ARL TOP1000 / Scope 1-10000", Capabilities: []string{"subdomain discovery", "extended ports", "service fingerprint", "site screenshot", "URL/crawler"},
 		SupportedProviders: []string{ProviderARL, ProviderScopeSentry},
 		ProviderOptions: map[string]map[string]interface{}{
 			ProviderARL: {
@@ -69,10 +69,10 @@ var builtInTemplatePresets = []TemplatePreset{
 		},
 	},
 	{
-		ID: "vulnerability_assessment", Name: "漏洞巡检", Level: "中高", EstimatedDuration: "20–60 分钟",
-		Description: "在资产与服务识别基础上执行平台默认漏洞检测，适合已授权的周期巡检。",
-		PortScope:   "ARL TOP1000 / Scope 1-10000", Capabilities: []string{"扩展端口", "服务指纹", "站点识别", "文件泄露", "漏洞 POC"},
-		Warning: "会发送漏洞检测请求，仅用于明确授权目标。", SupportedProviders: []string{ProviderARL, ProviderScopeSentry},
+		ID: "vulnerability_assessment", Name: "vulnerability sweep", Level: "medium-high", EstimatedDuration: "20-60 minutes",
+		Description: "Run the platform's default vulnerability detection on top of asset and service identification; suitable for authorized periodic sweeps.",
+		PortScope:   "ARL TOP1000 / Scope 1-10000", Capabilities: []string{"extended ports", "service fingerprint", "site identification", "file exposure", "vulnerability POC"},
+		Warning: "Will send vulnerability detection requests; for explicitly authorized targets only.", SupportedProviders: []string{ProviderARL, ProviderScopeSentry},
 		ProviderOptions: map[string]map[string]interface{}{
 			ProviderARL: {
 				"domain_brute": false, "domain_brute_type": "test", "alt_dns": false, "arl_search": true, "dns_query_plugin": false,
@@ -89,10 +89,10 @@ var builtInTemplatePresets = []TemplatePreset{
 		},
 	},
 	{
-		ID: "full_scan", Name: "全量扫描", Level: "高", EstimatedDuration: "1 小时以上",
-		Description: "启用当前平台可用的完整扫描链路并扫描 1–65535 端口，用于完整攻击面复核。",
-		PortScope:   "all", Capabilities: []string{"大字典子域", "全端口", "服务/操作系统", "站点与截图", "爬虫/敏感信息", "漏洞 POC", "弱口令爆破"},
-		Warning: "资源消耗和扫描流量最高，请确认授权窗口与上游节点容量。", SupportedProviders: []string{ProviderARL, ProviderScopeSentry},
+		ID: "full_scan", Name: "full scan", Level: "high", EstimatedDuration: "more than 1 hour",
+		Description: "enable the full scan chain available on the current platform and scan ports 1-65535 for a complete attack surface review.",
+		PortScope:   "all", Capabilities: []string{"large-dictionary subdomains", "all ports", "service/OS", "sites and screenshots", "crawler/sensitive info", "vulnerability POC", "weak password bruteforce"},
+		Warning: "Highest resource consumption and scan traffic; confirm the authorization window and upstream node capacity.", SupportedProviders: []string{ProviderARL, ProviderScopeSentry},
 		ProviderOptions: map[string]map[string]interface{}{
 			ProviderARL: {
 				"domain_brute": true, "domain_brute_type": "big", "alt_dns": true, "arl_search": true, "dns_query_plugin": true,
@@ -131,14 +131,14 @@ func templatePresetsForProvider(provider string) []TemplatePreset {
 			copyPreset.MCPUsage = map[string]interface{}{
 				"create":             map[string]interface{}{"tool": "asm_create_template", "arguments": map[string]interface{}{"preset_id": preset.ID}},
 				"scan":               map[string]interface{}{"tool": "asm_create_task", "options": map[string]interface{}{"task_mode": "policy", "policy_id": "<template_id returned by asm_create_template>"}},
-				"dynamic_resolution": "poc_selection/brute_selection=all 会在创建或校准策略时解析为上游全部已安装插件",
+				"dynamic_resolution": "poc_selection/brute_selection=all resolves to all upstream-installed plugins when creating or calibrating a policy",
 			}
 		} else {
 			copyPreset.ProviderKind = "task_template"
 			copyPreset.MCPUsage = map[string]interface{}{
 				"create":     map[string]interface{}{"tool": "asm_create_template", "arguments": map[string]interface{}{"preset_id": preset.ID}},
 				"scan":       map[string]interface{}{"tool": "asm_create_task", "options": map[string]interface{}{"template_id": "<template_id returned by asm_create_template>", "template_verification_token": "<verification_token returned by asm_create_template>"}},
-				"validation": "enabled_capabilities 会与 ScopeSentry 上游已安装插件核对，缺少必需插件时拒绝创建",
+				"validation": "enabled_capabilities is cross-checked against ScopeSentry upstream's installed plugins; creation is refused when required plugins are missing",
 			}
 		}
 		copyPreset.ProviderOptions = nil

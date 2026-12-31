@@ -55,7 +55,7 @@ func TestToolGuardSavePersistsAndAppliesWithoutChangingHITL(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := toolguard.DefaultConfig()
-	cfg.Rules[0].Message = "识别到 {match}，禁止攻击政府网站，请检查目标。"
+	cfg.Rules[0].Message = "识别到 {match}，forbidden攻击政府网站，请checktarget。"
 	w := toolGuardUpdateRequest(t, h, cfg)
 	if w.Code != http.StatusOK {
 		t.Fatalf("save: %d %s", w.Code, w.Body.String())

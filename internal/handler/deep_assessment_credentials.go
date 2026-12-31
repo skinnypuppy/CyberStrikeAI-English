@@ -59,7 +59,7 @@ func (h *AgentHandler) DeepAssessmentCredentials(c *gin.Context) {
 			if credID != "" {
 				action = "update_assessment_credential"
 			}
-			h.audit.RecordOK(c, "task", action, "保存深度测评测试凭据（已加密脱敏）", "deep_assessment", id,
+			h.audit.RecordOK(c, "task", action, "save deep assessment test credentials (encrypted and sanitized)", "deep_assessment", id,
 				gin.H{"credential_id": item.ID, "label": item.Label, "role_tag": item.RoleTag, "auth_kind": item.AuthKind})
 		}
 		status := http.StatusOK
@@ -77,7 +77,7 @@ func (h *AgentHandler) DeepAssessmentCredentials(c *gin.Context) {
 			return
 		}
 		if h.audit != nil {
-			h.audit.RecordOK(c, "task", "delete_assessment_credential", "删除深度测评测试凭据", "deep_assessment", id,
+			h.audit.RecordOK(c, "task", "delete_assessment_credential", "delete deep assessment test credentials", "deep_assessment", id,
 				gin.H{"credential_id": credID})
 		}
 		c.JSON(http.StatusOK, gin.H{"deleted": true})

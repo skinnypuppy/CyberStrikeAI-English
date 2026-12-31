@@ -84,7 +84,7 @@ func (h *AgentHandler) projectBlackboardBlock(conversationID string, ctx ...cont
 	}
 	if proj.Status == database.ProjectStatusArchived {
 		if h.config.Project.Enabled || len(sections) > 0 {
-			sections = append(sections, "项目已归档。项目事实和续接记忆可从控制台查阅。")
+			sections = append(sections, "The project is archived. Project facts and continuation memory are viewable in the console.")
 		}
 		return strings.Join(sections, "\n\n")
 	}

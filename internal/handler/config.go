@@ -464,7 +464,7 @@ func (h *ConfigHandler) GetConfig(c *gin.Context) {
 
 	response, err := maskedConfigResponse(respModel)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "配置序列化失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "configuration serialization failed"})
 		return
 	}
 	c.JSON(http.StatusOK, response)
@@ -556,7 +556,7 @@ func (h *ConfigHandler) GetTools(c *gin.Context) {
 	roleName := c.Query("role")
 	var roleToolsSet map[string]bool // 角色配置的工具集合
 	var roleUsesAllTools bool = true // 角色是否使用所有工具（默认角色）
-	if roleName != "" && roleName != "默认" && roles != nil {
+	if roleName != "" && roleName != "default" && roles != nil {
 		if role, exists := roles[roleName]; exists && role.Enabled {
 			if len(role.Tools) > 0 {
 				// 角色配置了工具列表，只使用这些工具
@@ -886,7 +886,7 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 	channelUpdate := req.AIChannel != nil
 	if channelUpdate {
 		if req.AI != nil || req.OpenAI != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "ai_channel 不能与 ai 或 openai 同时更新"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "ai_channel cannot be updated together with ai or openai"})
 			return
 		}
 		ai, err := req.AIChannel.merge(h.config)
@@ -899,7 +899,7 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 	auditModelUpdate := req.HitlAuditModel != nil
 	if auditModelUpdate {
 		if req.Hitl != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "hitl_audit_model 不能与 hitl 同时更新"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "hitl_audit_model cannot be updated together with hitl"})
 			return
 		}
 		hitl, err := req.HitlAuditModel.merge(h.config)
@@ -914,7 +914,7 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 		return
 	}
 	if auditModelUpdate && req.Hitl.EffectiveAuditBackend() == config.HitlAuditBackendTypeSafe && strings.TrimSpace(req.Hitl.AuditModel.APIKey) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "TypeSafe API Key 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "TypeSafe API Key cannot be empty"})
 		return
 	}
 	if req.OpenAI != nil {
@@ -1019,7 +1019,7 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 		if rawChannelID != "" {
 			normID := config.NormalizeAIChannelID(rawChannelID)
 			if _, ok := h.config.AI.Channels[normID]; !ok {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "视觉分析所选模型通道不存在，请刷新配置后重新选择"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "the vision analysis model channel does not exist; refresh the configuration and reselect"})
 				return
 			}
 			req.Vision.ChannelID = normID
@@ -1030,7 +1030,7 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 		candidate.Vision = *req.Vision
 		effVision, ok := candidate.VisionOpenAIConfig()
 		if req.Vision.Enabled && (!ok || strings.TrimSpace(effVision.Model) == "") {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "启用视觉分析时请填写视觉模型名称，或选择已配置模型的 AI 通道"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "when enabling vision analysis, fill in a vision model name or select an AI channel with a configured model"})
 			return
 		}
 		h.config.Vision = *req.Vision
@@ -1408,9 +1408,9 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 		h.executor.SetProxyConfig(h.config.Proxy)
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "config", "update", "更新内存配置", "config", "", nil)
+		h.audit.RecordOK(c, "config", "update", "update in-memory configuration", "config", "", nil)
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "配置已更新"})
+	c.JSON(http.StatusOK, gin.H{"message": "configuration updated"})
 }
 
 // TestOpenAIRequest 测试OpenAI连接请求
@@ -1555,12 +1555,12 @@ func (h *ConfigHandler) DetectContext(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"success":   false,
 			"supported": false,
-			"error":     "Claude (Anthropic Messages API) 不提供上下文窗口探测，请手动填写",
+			"error":     "Claude (Anthropic Messages API) offers no context-window detection; fill it in manually",
 		})
 		return
 	}
 	if strings.TrimSpace(req.Model) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "模型不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "model cannot be empty"})
 		return
 	}
 	baseURL := strings.TrimSuffix(strings.TrimSpace(req.BaseURL), "/")
@@ -1569,9 +1569,9 @@ func (h *ConfigHandler) DetectContext(c *gin.Context) {
 	}
 	info := probeModelContext(c.Request.Context(), req.Provider, baseURL, req.APIKey, req.Model, resolvedHeaders)
 	if info.ProbeFailed {
-		errMsg := "未能访问模型元数据接口，无法自动检测上下文窗口，请检查服务状态、Base URL 或手动填写"
+		errMsg := "the model metadata API is unreachable; the context window cannot be auto-detected. Check the service status and Base URL, or fill it in manually"
 		if info.ProbeStatus > 0 {
-			errMsg = fmt.Sprintf("模型元数据接口返回 HTTP %d，无法自动检测上下文窗口，请检查服务状态或手动填写", info.ProbeStatus)
+			errMsg = fmt.Sprintf("the model metadata API returned HTTP %d; the context window cannot be auto-detected. Check the service status or fill it in manually", info.ProbeStatus)
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"success":     false,
@@ -1613,11 +1613,11 @@ func (h *ConfigHandler) testOpenAI(c *gin.Context, req TestOpenAIRequest) {
 		return
 	}
 	if strings.TrimSpace(req.APIKey) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key cannot be empty"})
 		return
 	}
 	if strings.TrimSpace(req.Model) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "模型不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "model cannot be empty"})
 		return
 	}
 	if req.TestImage {
@@ -1698,7 +1698,7 @@ func (h *ConfigHandler) testOpenAI(c *gin.Context, req TestOpenAIRequest) {
 		if apiErr, ok := err.(*openai.APIError); ok {
 			c.JSON(http.StatusOK, gin.H{
 				"success":     false,
-				"error":       fmt.Sprintf("API 返回错误 (HTTP %d): %s", apiErr.StatusCode, apiErr.Body),
+				"error":       fmt.Sprintf("API returned an error (HTTP %d): %s", apiErr.StatusCode, apiErr.Body),
 				"status_code": apiErr.StatusCode,
 			})
 			return
@@ -1739,14 +1739,14 @@ func (h *ConfigHandler) testOpenAI(c *gin.Context, req TestOpenAIRequest) {
 	if len(chatResp.Choices) == 0 {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"error":   "API 响应缺少 choices 字段，请检查 Base URL 路径是否正确",
+			"error":   "the API response lacks the choices field; check whether the Base URL path is correct",
 		})
 		return
 	}
 	if chatResp.ID == "" && chatResp.Model == "" {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"error":   "API 响应格式不符合预期，请检查 Base URL 是否正确",
+			"error":   "the API response format is unexpected; check whether the Base URL is correct",
 		})
 		return
 	}
@@ -1775,7 +1775,7 @@ func (h *ConfigHandler) testOpenAI(c *gin.Context, req TestOpenAIRequest) {
 	if !hasMessageFields {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"error":   "API 响应缺少有效的 choices[0].message 字段，请检查 Base URL 或服务商兼容性",
+			"error":   "the API response lacks a valid choices[0].message field; check the Base URL or provider compatibility",
 		})
 		return
 	}
@@ -1827,7 +1827,7 @@ func (h *ConfigHandler) testTypeSafe(c *gin.Context, req TestTypeSafeRequest) {
 	}
 	req.APIKey = resolvedKey
 	if strings.TrimSpace(req.APIKey) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "TypeSafe API Key 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "TypeSafe API Key cannot be empty"})
 		return
 	}
 
@@ -1842,7 +1842,7 @@ func (h *ConfigHandler) testTypeSafe(c *gin.Context, req TestTypeSafeRequest) {
 		if apiErr, ok := err.(*typesafe.APIError); ok {
 			c.JSON(http.StatusOK, gin.H{
 				"success":     false,
-				"error":       fmt.Sprintf("API 返回错误 (HTTP %d): %s", apiErr.StatusCode, apiErr.Body),
+				"error":       fmt.Sprintf("API returned an error (HTTP %d): %s", apiErr.StatusCode, apiErr.Body),
 				"status_code": apiErr.StatusCode,
 			})
 			return
@@ -1892,13 +1892,13 @@ func (h *ConfigHandler) ListModels(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"success":   false,
 			"supported": false,
-			"error":     "Claude (Anthropic Messages API) 不支持自动获取模型列表，请手动填写",
+			"error":     "Claude (Anthropic Messages API) does not support automatic model listing; fill it in manually",
 		})
 		return
 	}
 
 	if strings.TrimSpace(req.APIKey) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key cannot be empty"})
 		return
 	}
 
@@ -1931,7 +1931,7 @@ func (h *ConfigHandler) ListModels(c *gin.Context) {
 			c.JSON(http.StatusOK, gin.H{
 				"success":   false,
 				"supported": true,
-				"error":     fmt.Sprintf("API 返回错误 (HTTP %d): %s", apiErr.StatusCode, apiErr.Body),
+				"error":     fmt.Sprintf("API returned an error (HTTP %d): %s", apiErr.StatusCode, apiErr.Body),
 			})
 			return
 		}
@@ -1994,7 +1994,7 @@ func (h *ConfigHandler) TestVision(c *gin.Context) {
 			ch, _, ok := h.config.AI.ResolveChannel(req.Vision.ChannelID)
 			if !ok {
 				h.mu.RUnlock()
-				c.JSON(http.StatusBadRequest, gin.H{"error": "视觉分析所选模型通道不存在，请刷新配置后重新选择"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "the vision analysis model channel does not exist; refresh the configuration and reselect"})
 				return
 			}
 			storedBase = ch
@@ -2002,7 +2002,7 @@ func (h *ConfigHandler) TestVision(c *gin.Context) {
 			ch, _, ok := h.config.AI.ResolveChannel(req.ChannelID)
 			if !ok {
 				h.mu.RUnlock()
-				c.JSON(http.StatusBadRequest, gin.H{"error": "通道已不存在，请刷新配置后重试"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "channel no longer exists; refresh the configuration and retry"})
 				return
 			}
 			storedBase = ch
@@ -2062,11 +2062,11 @@ func (h *ConfigHandler) TestVision(c *gin.Context) {
 	}
 	oa := req.Vision.OpenAICfgEffective(base)
 	if strings.TrimSpace(oa.APIKey) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key 不能为空（可选择已配置密钥的模型通道或填写独立 API 密钥）"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key cannot be empty (select a channel with a configured key, or fill in a standalone API key)"})
 		return
 	}
 	if strings.TrimSpace(oa.Model) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "视觉模型不能为空（可填写视觉模型名称或选择已配置模型的通道）"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the vision model cannot be empty (fill in a vision model name or select a channel with a configured model)"})
 		return
 	}
 
@@ -2106,11 +2106,11 @@ func (h *ConfigHandler) TestEmbedding(c *gin.Context) {
 		effectiveKey = strings.TrimSpace(req.OpenAI.APIKey)
 	}
 	if effectiveKey == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key 不能为空（可填写嵌入模型 API Key 或复用默认通道）"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "API Key cannot be empty (fill in the embedding model's API Key or reuse the default channel)"})
 		return
 	}
 	if strings.TrimSpace(req.Embedding.Model) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "嵌入模型名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "embedding model name cannot be empty"})
 		return
 	}
 
@@ -2412,7 +2412,7 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 			Category: "config",
 			Action:   "apply",
 			Result:   "success",
-			Message:  "配置已应用",
+			Message:  "configuration applied",
 			Detail: map[string]interface{}{
 				"tools_count":       len(h.config.Security.Tools),
 				"knowledge_enabled": h.config.Knowledge.Enabled,
@@ -2422,7 +2422,7 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message":     "配置已应用",
+		"message":     "configuration applied",
 		"tools_count": len(h.config.Security.Tools),
 	})
 }
@@ -3365,7 +3365,7 @@ func pickToolDescriptionWithMode(mode, shortDesc, fullDesc string) string {
 func (h *ConfigHandler) GetToolSchema(c *gin.Context) {
 	toolName := c.Param("name")
 	if toolName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "工具名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "tool name cannot be empty"})
 		return
 	}
 
@@ -3387,7 +3387,7 @@ func (h *ConfigHandler) GetToolSchema(c *gin.Context) {
 				}
 			}
 		}
-		c.JSON(http.StatusNotFound, gin.H{"error": "外部工具未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "external tool not found"})
 		return
 	}
 
@@ -3413,7 +3413,7 @@ func (h *ConfigHandler) GetToolSchema(c *gin.Context) {
 		}
 	}
 
-	c.JSON(http.StatusNotFound, gin.H{"error": "工具未找到"})
+	c.JSON(http.StatusNotFound, gin.H{"error": "tool not found"})
 }
 
 // buildInputSchemaFromParams 从 YAML 工具的 ParameterConfig 构建 JSON Schema（用于前端展示）。

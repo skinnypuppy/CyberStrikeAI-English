@@ -349,9 +349,9 @@ func outputNodeIDs(idx *graphIndex) []string {
 func displayNodeType(nodeType string) string {
 	switch strings.ToLower(strings.TrimSpace(nodeType)) {
 	case "output":
-		return "输出"
+		return "output"
 	case "end":
-		return "结束"
+		return "end"
 	default:
 		return nodeType
 	}

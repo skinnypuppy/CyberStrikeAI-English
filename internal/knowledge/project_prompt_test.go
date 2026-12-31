@@ -65,10 +65,10 @@ func TestBuildProjectPromptBlock_ProgressiveDisclosureAndMissingFilter(t *testin
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"## 项目关联知识（project: I.T. Crowd Assessment",
+		"## projectoff联知识（project: I.T. Crowd Assessment",
 		"[I.T. Crowd] Contacts (id: " + contact.ID,
 		"PoC: Roy",
-		"[I.T. Crowd] Acme API Design (id: " + apiDoc.ID + ", 100 字符, 预览已截断)",
+		"[I.T. Crowd] Acme API Design (id: " + apiDoc.ID + ", 100 characters, preview truncated)",
 		`get_knowledge_item(id="` + apiDoc.ID + `", offset_runes=`,
 		"- I.T. Crowd（2 篇文档）",
 		"list_knowledge_items(project_only=true)",

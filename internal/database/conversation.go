@@ -757,7 +757,7 @@ func summarizeProcessDetailRow(d ProcessDetail, logger *zap.Logger) map[string]i
 func normalizeConversationRoleName(roleName string) string {
 	roleName = strings.TrimSpace(roleName)
 	if roleName == "" {
-		return "默认"
+		return "default"
 	}
 	return roleName
 }
@@ -1942,7 +1942,7 @@ LIMIT 1`, messageID).Scan(&terminalEvent, &terminalCreatedAt)
 		if completedAt := parseDBTime(terminalCreatedAt); !completedAt.IsZero() {
 			summary.CompletedAt = &completedAt
 		}
-	} else if strings.TrimSpace(messageContent) == "处理中..." || strings.TrimSpace(messageContent) == "Processing..." {
+	} else if strings.TrimSpace(messageContent) == "processing..." || strings.TrimSpace(messageContent) == "Processing..." {
 		summary.Status = "running"
 	} else {
 		summary.Status = "completed"

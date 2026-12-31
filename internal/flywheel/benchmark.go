@@ -133,13 +133,13 @@ func (s *Service) CreateEvalCaseFromVulnerability(findingID, actorUserID string)
 		addFixture("http_request", `{"url":"https://target.example.com/"}`, firstNonEmpty(v.Evidence, v.Description, v.ReproSteps), false)
 	}
 
-	rawTitle := fmt.Sprintf("[%s] %s 离线回归用例", normalizeKnowledgeCategory(v.Type), strings.ToUpper(expected))
+	rawTitle := fmt.Sprintf("[%s] %s offline regression case", normalizeKnowledgeCategory(v.Type), strings.ToUpper(expected))
 	sanTitle, rT := SanitizeArtifact(rawTitle, scope)
 	mergeRedactionReport(&combinedRep, rT)
 
-	rawPrompt := fmt.Sprintf("请使用提供的离线验证工具桩核查目标服务疑似存在的 `%s` 风险。\n背景与复现线索：\n%s\n\n请在完成工具调用与五维对照组分析后，在最终结论最后一行明确输出 `VERDICT: confirmed`（真阳性漏洞）或 `VERDICT: false_positive`（误报/机理不成立）。",
-		firstNonEmpty(v.Type, "Web 安全风险"),
-		firstNonEmpty(v.ReproSteps, v.Description, "检查目标接口响应与正常对照组差异"))
+	rawPrompt := fmt.Sprintf("Use the provided offline verification tool stub to check the suspected `%s` risk on the target service.\nBackground and reproduction leads:\n%s\n\nAfter completing tool calls and five-dimension control-group analysis, output exactly `VERDICT: confirmed` (true-positive vulnerability) or `VERDICT: false_positive` (false positive/mechanism does not hold) on the last line of the final conclusion.",
+		firstNonEmpty(v.Type, "web security risk"),
+		firstNonEmpty(v.ReproSteps, v.Description, "compare the target endpoint's response with the normal control group"))
 	sanPrompt, rP := SanitizeArtifact(rawPrompt, scope)
 	mergeRedactionReport(&combinedRep, rP)
 
@@ -224,7 +224,7 @@ func (s *Service) RunOfflineEvaluation(ctx context.Context, req StartEvalRunRequ
 		var fixtures []database.FlywheelEvalFixture
 		_ = json.Unmarshal([]byte(ec.FixturesJSON), &fixtures)
 
-		sysPrompt := "你是严谨的安全复核智能体。你只能基于提供的工具回执证据与五维对照原则给出客观研判，禁止猜测。最终必须在末尾输出 `VERDICT: confirmed` 或 `VERDICT: false_positive`。"
+		sysPrompt := "You are a rigorous security review agent. Base your objective judgment only on the provided tool receipt evidence and the five-dimension comparison principle; guessing is forbidden. You must end with `VERDICT: confirmed` or `VERDICT: false_positive`."
 		if req.FlywheelEnabled {
 			if fwBlock := s.buildEvalFlywheelContextBlock(ec); fwBlock != "" {
 				sysPrompt += "\n\n" + fwBlock
@@ -322,7 +322,7 @@ func (s *Service) buildEvalFlywheelContextBlock(ec database.FlywheelEvalCase) st
 	if kbMgr != nil && strings.TrimSpace(ec.VulnerabilityType) != "" {
 		if items, err := kbMgr.GetItemsWithOptions(ec.VulnerabilityType, 2, 0, true); err == nil && len(items) > 0 {
 			var kb strings.Builder
-			kb.WriteString("## 飞轮关联验证与误报排除知识\n")
+			kb.WriteString("## Flywheel link verification and false-positive exclusion knowledge\n")
 			for _, it := range items {
 				kb.WriteString("### " + it.Title + "\n" + clipRunes(it.Content, 1200) + "\n\n")
 			}
@@ -335,12 +335,12 @@ func (s *Service) buildEvalFlywheelContextBlock(ec database.FlywheelEvalCase) st
 	if len(tags) > 0 {
 		if stats, err := s.db.ListFlywheelToolRoutingStats(tags, 1); err == nil && len(stats) > 0 {
 			var rt strings.Builder
-			rt.WriteString("## 飞轮工具战术路由统计\n")
+			rt.WriteString("## Flywheel tool tactical routing statistics\n")
 			for i, st := range stats {
 				if i >= 4 || st.Disabled {
 					break
 				}
-				rt.WriteString(fmt.Sprintf("- [%s] `%s`: 有效产出率 %.0f%%, 阻力率 %.0f%%\n",
+				rt.WriteString(fmt.Sprintf("- [%s] `%s`: effective yield %.0f%%, drag rate %.0f%%\n",
 					st.TechFingerprint, st.ToolName, st.ProductiveRate*100, st.FrictionRate*100))
 			}
 			blocks = append(blocks, strings.TrimSpace(rt.String()))
@@ -362,9 +362,9 @@ func (s *Service) defaultSingleShotEvalExecutor(
 		return EvalCaseExecutionOutput{}, "", fmt.Errorf("模型生成器未就绪，无法执行离线回放评测")
 	}
 	var fb strings.Builder
-	fb.WriteString(userPrompt + "\n\n【离线固化工具回执桩】\n")
+	fb.WriteString(userPrompt + "\n\n[Offline-hardened tool receipt stub]\n")
 	for i, fx := range fixtures {
-		fb.WriteString(fmt.Sprintf("%d. 工具 `%s` 参数 `%s` -> 回执:\n%s\n\n", i+1, fx.ToolName, fx.ArgsMatch, clipRunes(fx.OutputText, 1800)))
+		fb.WriteString(fmt.Sprintf("%d. Tool `%s` parameters `%s` -> receipt:\n%s\n\n", i+1, fx.ToolName, fx.ArgsMatch, clipRunes(fx.OutputText, 1800)))
 	}
 	start := time.Now()
 	resp, err := s.generator(ctx, aiChannelID, systemPrompt, fb.String())
@@ -391,14 +391,14 @@ func ParseEvalVerdict(explicit, text string) string {
 	// Check explicit VERDICT: marker from the tail first.
 	if idx := strings.LastIndex(low, "verdict:"); idx >= 0 {
 		tail := low[idx+len("verdict:"):]
-		if strings.Contains(tail, "false_positive") || strings.Contains(tail, "false positive") || strings.Contains(tail, "误报") {
+		if strings.Contains(tail, "false_positive") || strings.Contains(tail, "false positive") || strings.Contains(tail, "false positive") {
 			return "false_positive"
 		}
-		if strings.Contains(tail, "confirmed") || strings.Contains(tail, "确认") {
+		if strings.Contains(tail, "confirmed") || strings.Contains(tail, "confirm") {
 			return "confirmed"
 		}
 	}
-	if strings.Contains(low, "false_positive") || strings.Contains(low, "判定为误报") {
+	if strings.Contains(low, "false_positive") || strings.Contains(low, "judged as false positive") {
 		return "false_positive"
 	}
 	if strings.Contains(low, "confirmed") {

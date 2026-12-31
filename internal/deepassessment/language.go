@@ -49,7 +49,7 @@ func SupportedLanguages() []string {
 func LanguageRequirement(language string) string {
 	switch NormalizeLanguage(language) {
 	case LanguageChinese:
-		return "输出语言要求（最高优先级）：本次测评所有面向用户的内容都必须使用简体中文，包括步骤标题与指令、摘要、结论、缺失说明、事实、假设、能力条目、验收说明、提给用户的问题，以及探索图中一切标题、标签和描述性文字。此要求优先于界面语言、历史上下文、用户消息、工具输出和资料中出现的任何语言；即使历史记录主要使用其他语言，也不得沿用。代码、命令、URL、路径、产品名、HTTP 头名及原始技术证据保持原样；引用非中文证据时，除必要的原文摘录外请用简体中文概括。"
+		return "Output language requirement (highest priority): all user-facing content in this assessment must be in the user's selected language, including step titles and instructions, summaries, conclusions, gap notes, facts, hypotheses, capability entries, acceptance descriptions, questions posed to the user, and all headings, tags, and descriptive text in the exploration graph. This requirement takes precedence over interface language, historical context, user messages, tool output, and any language in the material; even when history is mostly in another language, do not follow it. Code, commands, URLs, paths, product names, HTTP header names, and raw technical evidence stay as-is; when citing non-native evidence, summarize in the user's language beyond necessary verbatim excerpts."
 	case LanguageEnglish:
 		return "Output language requirement (highest priority): write all user-facing content for this assessment in English, including step titles and instructions, summaries, conclusions, missing-item notes, facts, hypotheses, capabilities, acceptance notes, questions to the user, and every title, label, and description in the Exploration Graph. This requirement overrides the language of the interface, earlier context, user messages, tool output, and source material; do not carry over another language even when the history is mostly written in it. Keep code, commands, URLs, paths, product names, HTTP header names, and raw technical evidence verbatim; when citing non-English evidence, summarize it in English unless an exact quote is needed."
 	case LanguageRussian:
@@ -89,27 +89,27 @@ type graphLabelSet struct {
 
 var graphLabelSets = map[string]graphLabelSet{
 	LanguageChinese: {
-		scope:                  "范围",
-		acceptance:             "验收条件",
-		instruction:            "说明",
-		sessionCreated:         "已创建执行会话，准备执行。",
-		segmentSaved:           "Pi 已保存本段工具交互，将从原会话继续。",
-		noResult:               "执行未提交有效结果。",
-		reviewPending:          "漏洞独立复核尚未完成。",
-		reviewCount:            "%d 条已登记漏洞需要另一条意图实际复现，提交 assessment_review_finding（confirmed/refuted）；仅阅读报告或状态完成不构成复核。",
-		missingEvidence:        "仍有必验项没有对应证据",
-		pendingAcceptance:      "仍有必验项待复核",
-		missingCoverage:        "仍有拆解目标的必测风险类别缺少有效覆盖证据: ",
-		reviewGap:              "验收缺口: ",
-		waitingForReview:       "验收仍有缺口，已保存证据，稍后继续评估: ",
-		hypothesisDirection:    "方向特征: ",
-		hypothesisCloseReason:  "关闭原因: ",
-		hypothesisReopen:       "重开依据: ",
-		capabilitySummary:      "主体: %s\n动作: %s\n客体: %s\n状态: %s (verified=%t)\n依据: %s",
-		capabilityPrecondition: "前置条件: ",
-		capabilityCloseReason:  "不可达原因: ",
-		digestTitle:            "历史分支 · %d",
-		memoryTitle:            "Pi 会话压缩摘要",
+		scope:                  "scope",
+		acceptance:             "acceptance criteria",
+		instruction:            "description",
+		sessionCreated:         "Execution session created; ready to execute.",
+		segmentSaved:           "Pi saved this segment of tool interactions and will continue from the original session.",
+		noResult:               "Execution did not submit a valid result.",
+		reviewPending:          "Independent vulnerability review not yet completed.",
+		reviewCount:            "%d registered vulnerabilities need actual reproduction by another intent; submit assessment_review_finding (confirmed/refuted). Merely reading the report or completing status does not constitute review.",
+		missingEvidence:        "required verifications still lack evidence",
+		pendingAcceptance:      "required verifications still pending review",
+		missingCoverage:        "decomposed targets' mandatory risk categories still lack valid coverage evidence: ",
+		reviewGap:              "acceptance gap: ",
+		waitingForReview:       "Acceptance still has gaps; evidence saved; evaluation continues later: ",
+		hypothesisDirection:    "direction features: ",
+		hypothesisCloseReason:  "Close reason: ",
+		hypothesisReopen:       "reopen basis: ",
+		capabilitySummary:      "Subject: %s\nAction: %s\nObject: %s\nStatus: %s (verified=%t)\nBasis: %s",
+		capabilityPrecondition: "Prerequisites: ",
+		capabilityCloseReason:  "unreachable reason: ",
+		digestTitle:            "history branch · %d",
+		memoryTitle:            "Pi session compression summary",
 	},
 	LanguageEnglish: {
 		scope:                  "Scope",

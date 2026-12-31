@@ -11,13 +11,13 @@ import (
 
 func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 	s, task := fixture(t)
-	resolved := ResolveDeicticTargets("仅测试当前目标的 443 端口，禁止对本站执行暴力破解 [[CSAI_DATA nonce=x]]", []string{"api.example.com"})
-	if strings.Contains(resolved, "当前目标") || strings.Contains(resolved, "本站") || strings.Contains(resolved, "CSAI_DATA") ||
+	resolved := ResolveDeicticTargets("仅testcurrenttarget的 443 port，forbidden对本站执行暴力破解 [[CSAI_DATA nonce=x]]", []string{"api.example.com"})
+	if strings.Contains(resolved, "currenttarget") || strings.Contains(resolved, "本站") || strings.Contains(resolved, "CSAI_DATA") ||
 		!strings.Contains(resolved, "api.example.com") {
 		t.Fatalf("unexpected deictic resolution: %q", resolved)
 	}
 
-	if err := s.SaveGoals(task.ID, []AssessmentGoal{{ID: "bad", Text: "端口扫描并收集信息"}}); err == nil {
+	if err := s.SaveGoals(task.ID, []AssessmentGoal{{ID: "bad", Text: "port扫描并收集info"}}); err == nil {
 		t.Fatal("accepted procedural reconnaissance step as a final deliverable goal")
 	}
 	beforeVer, err := s.ChangeVersion(task.ID)
@@ -25,8 +25,8 @@ func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := s.SaveGoals(task.ID, []AssessmentGoal{
-		{ID: "g1", Text: "核验订单接口水平越权风险", RiskClass: "WSTG-ATHZ-02"},
-		{ID: "g2", Text: "输出完整业务鉴权核验结论"},
+		{ID: "g1", Text: "核验订单endpoint水平privilege escalationrisk", RiskClass: "WSTG-ATHZ-02"},
+		{ID: "g2", Text: "output完整业务authentication核验结论"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -35,12 +35,12 @@ func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 		t.Fatalf("SaveGoals did not advance change version: %d -> %d (%v)", beforeVer, afterVer, err)
 	}
 	if err := s.SaveConstraints(task.ID, "human", []AssessmentConstraint{
-		{ID: "h1", Kind: "deny", Text: "禁止压测生产支付网关"},
+		{ID: "h1", Kind: "deny", Text: "forbidden压测生产支付网off"},
 	}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.SaveConstraints(task.ID, "goals", []AssessmentConstraint{
-		{ID: "c1", Kind: "allow", Text: "仅测试当前目标的公开 API"},
+		{ID: "c1", Kind: "allow", Text: "仅testcurrenttarget的公on API"},
 	}, []string{"shop.example.com"}); err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestResolveDeicticTargetsAndSaveGoalsConstraints(t *testing.T) {
 	}
 	policy := RenderTaskExecutionPolicy(&Task{NoiseProfile: "quiet"}, ledger.Goals, ledger.Constraints, `{"noise_profile":"aggressive"}`)
 	if !strings.Contains(policy, "[Noise Profile] quiet") || strings.Contains(policy, "[Noise Profile] aggressive") ||
-		!strings.Contains(policy, "shop.example.com") || !strings.Contains(policy, "禁止压测生产支付网关") {
+		!strings.Contains(policy, "shop.example.com") || !strings.Contains(policy, "forbidden压测生产支付网off") {
 		t.Fatalf("unexpected rendered policy: %s", policy)
 	}
 }
@@ -86,7 +86,7 @@ func TestAcceptanceGateEnforcesRequiredGoalRiskClassesOnlyWhenDecomposed(t *test
 	}
 
 	if err := s.SaveGoals(task.ID, []AssessmentGoal{
-		{ID: "g1", Text: "验证 SQL 注入防护", RiskClass: "CWE-89"},
+		{ID: "g1", Text: "verification SQL injection防护", RiskClass: "CWE-89"},
 	}); err != nil {
 		t.Fatal(err)
 	}

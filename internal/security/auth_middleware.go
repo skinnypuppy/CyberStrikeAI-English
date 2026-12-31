@@ -35,7 +35,7 @@ func authMiddleware(manager *AuthManager, allowCookie bool) gin.HandlerFunc {
 		session, ok := manager.ValidateToken(token)
 		if !ok {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"error": "未授权访问，请先登录",
+				"error": "unauthorized access; please log in first",
 			})
 			return
 		}
@@ -63,7 +63,7 @@ func RequirePermission(permission string) gin.HandlerFunc {
 			return
 		}
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-			"error":      "权限不足",
+			"error":      "insufficient permissions",
 			"permission": permission,
 		})
 	}

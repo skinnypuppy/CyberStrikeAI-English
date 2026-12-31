@@ -72,7 +72,7 @@ func TestResolveShellNoOutputTimeoutSeconds(t *testing.T) {
 	}
 }
 
-// TestNonInteractiveStdinReadExitsQuickly 验证 exec </dev/null + attachNonInteractiveStdin 时 read 立即 EOF，不挂起。
+// TestNonInteractiveStdinReadExitsQuickly verification exec </dev/null + attachNonInteractiveStdin 时 read 立即 EOF，不挂起。
 func TestNonInteractiveStdinReadExitsQuickly(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping shell integration in -short")
@@ -97,7 +97,7 @@ func TestNonInteractiveStdinReadExitsQuickly(t *testing.T) {
 	}
 }
 
-// TestNonInteractiveStdinReadBlocksWithoutRedirect 对照：stdin 为永不写入的管道时 read 会挂起。
+// TestNonInteractiveStdinReadBlocksWithoutRedirect control：stdin 为永不写入的管道时 read 会挂起。
 func TestNonInteractiveStdinReadBlocksWithoutRedirect(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping shell integration in -short")
@@ -108,7 +108,7 @@ func TestNonInteractiveStdinReadBlocksWithoutRedirect(t *testing.T) {
 	}
 	defer r.Close()
 	defer w.Close()
-	// 保持 w 打开且不写数据，模拟「等待用户输入」
+	// 保持 w 打on且不写数据，模拟「等待用户输入」
 
 	cmd := exec.Command("sh", "-c", `read x; echo done`)
 	cmd.Stdin = r

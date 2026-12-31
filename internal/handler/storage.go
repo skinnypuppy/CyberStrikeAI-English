@@ -62,7 +62,7 @@ func (h *StorageHandler) Meta(c *gin.Context) {
 // ?refresh=1 强制重新遍历目录，否则使用短 TTL 缓存。
 func (h *StorageHandler) Status(c *gin.Context) {
 	if h.cleaner == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "存储清理未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "storage cleanup not initialized"})
 		return
 	}
 	refresh, _ := strconv.ParseBool(c.Query("refresh"))
@@ -79,7 +79,7 @@ func (h *StorageHandler) Status(c *gin.Context) {
 // Cleanup POST /api/storage/cleanup 执行清理（或预览）。
 func (h *StorageHandler) Cleanup(c *gin.Context) {
 	if h.cleaner == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "存储清理未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "storage cleanup not initialized"})
 		return
 	}
 	var req storage.ManualRequest
@@ -91,7 +91,7 @@ func (h *StorageHandler) Cleanup(c *gin.Context) {
 		}
 		// Do not act on the first of several conflicting JSON documents.
 		if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的请求参数"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request parameter"})
 			return
 		}
 	}
@@ -130,10 +130,10 @@ func (h *StorageHandler) recordCleanup(c *gin.Context, rep *storage.Report) {
 		"errors":        rep.Totals.Errors,
 	}
 	if rep.Totals.Errors > 0 {
-		h.audit.RecordFail(c, "storage", "cleanup", "运行空间清理完成但存在失败项", detail)
+		h.audit.RecordFail(c, "storage", "cleanup", "runtime space cleanup completed with some failures", detail)
 		return
 	}
-	h.audit.RecordOK(c, "storage", "cleanup", "清理运行空间垃圾", "storage", "", detail)
+	h.audit.RecordOK(c, "storage", "cleanup", "clean up runtime space garbage", "storage", "", detail)
 }
 
 func (h *StorageHandler) effectiveConfig() config.StorageConfig {

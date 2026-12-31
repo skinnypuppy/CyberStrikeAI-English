@@ -475,7 +475,7 @@ func (h *MonitorHandler) loadStatsMap() map[string]*mcp.ToolStats {
 func (h *MonitorHandler) GetExecution(c *gin.Context) {
 	id := c.Param("id")
 	if !h.monitorExecutionAllowed(c, id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -507,7 +507,7 @@ func (h *MonitorHandler) GetExecution(c *gin.Context) {
 		}
 	}
 
-	c.JSON(http.StatusNotFound, gin.H{"error": "执行记录未找到"})
+	c.JSON(http.StatusNotFound, gin.H{"error": "execution record not found"})
 }
 
 // CancelExecution 手动取消进行中的 MCP 工具调用（仅取消该次 tools/call 的上下文，不停止整条 Agent / 迭代任务）
@@ -515,11 +515,11 @@ func (h *MonitorHandler) GetExecution(c *gin.Context) {
 func (h *MonitorHandler) CancelExecution(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "执行记录ID不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "execution record ID cannot be empty"})
 		return
 	}
 	if !h.monitorExecutionAllowed(c, id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	note := ""
@@ -528,7 +528,7 @@ func (h *MonitorHandler) CancelExecution(c *gin.Context) {
 		Note string `json:"note"`
 	}
 	if err := dec.Decode(&body); err != nil && !errors.Is(err, io.EOF) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请求体须为 JSON，例如 {\"note\":\"说明\"}，可为空对象"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the request body must be JSON, e.g. {\"note\":\"notes\"}; an empty object is allowed"})
 		return
 	}
 	note = strings.TrimSpace(body.Note)
@@ -547,15 +547,15 @@ func (h *MonitorHandler) CancelExecution(c *gin.Context) {
 	}
 	if h.mcpServer.CancelToolExecutionWithNote(id, note) {
 		h.logger.Info("已请求取消 MCP 工具执行", zap.String("executionId", id), zap.String("source", "internal"), zap.Bool("hasNote", note != ""))
-		c.JSON(http.StatusOK, gin.H{"message": "已发送终止信号", "executionId": id})
+		c.JSON(http.StatusOK, gin.H{"message": "termination signal sent", "executionId": id})
 		return
 	}
 	if h.externalMCPMgr != nil && h.externalMCPMgr.CancelToolExecutionWithNote(id, note) {
 		h.logger.Info("已请求取消 MCP 工具执行", zap.String("executionId", id), zap.String("source", "external"), zap.Bool("hasNote", note != ""))
-		c.JSON(http.StatusOK, gin.H{"message": "已发送终止信号", "executionId": id})
+		c.JSON(http.StatusOK, gin.H{"message": "termination signal sent", "executionId": id})
 		return
 	}
-	c.JSON(http.StatusNotFound, gin.H{"error": "未找到进行中的工具执行，或该任务已结束"})
+	c.JSON(http.StatusNotFound, gin.H{"error": "no running tool execution found, or that task already ended"})
 }
 
 func (h *MonitorHandler) enrichExecutionsConversationID(executions []*mcp.ToolExecution) {
@@ -789,11 +789,11 @@ func (h *MonitorHandler) GetCallsTimeline(c *gin.Context) {
 func (h *MonitorHandler) DeleteExecution(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "执行记录ID不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "execution record ID cannot be empty"})
 		return
 	}
 	if !h.monitorExecutionAllowed(c, id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -804,7 +804,7 @@ func (h *MonitorHandler) DeleteExecution(c *gin.Context) {
 		if err != nil {
 			// 如果找不到记录，可能已经被删除，直接返回成功
 			h.logger.Warn("执行记录不存在，可能已被删除", zap.String("executionId", id), zap.Error(err))
-			c.JSON(http.StatusOK, gin.H{"message": "执行记录不存在或已被删除"})
+			c.JSON(http.StatusOK, gin.H{"message": "execution record does not exist or was deleted"})
 			return
 		}
 
@@ -835,18 +835,18 @@ func (h *MonitorHandler) DeleteExecution(c *gin.Context) {
 
 		h.logger.Info("执行记录已从数据库删除", zap.String("executionId", id), zap.String("toolName", exec.ToolName))
 		if h.audit != nil {
-			h.audit.RecordOK(c, "tool", "execution_delete", "删除工具执行记录", "tool_execution", id, map[string]interface{}{
+			h.audit.RecordOK(c, "tool", "execution_delete", "delete tool execution record", "tool_execution", id, map[string]interface{}{
 				"tool_name": exec.ToolName,
 			})
 		}
-		c.JSON(http.StatusOK, gin.H{"message": "执行记录已删除"})
+		c.JSON(http.StatusOK, gin.H{"message": "execution record deleted"})
 		return
 	}
 
 	// 如果不使用数据库，尝试从内存中删除（内部MCP服务器）
 	// 注意：内存中的记录可能已经被清理，所以这里只记录日志
 	h.logger.Info("尝试删除内存中的执行记录", zap.String("executionId", id))
-	c.JSON(http.StatusOK, gin.H{"message": "执行记录已删除（如果存在）"})
+	c.JSON(http.StatusOK, gin.H{"message": "execution records deleted (if they existed)"})
 }
 
 // DeleteExecutions 批量删除执行记录
@@ -861,12 +861,12 @@ func (h *MonitorHandler) DeleteExecutions(c *gin.Context) {
 	}
 
 	if len(request.IDs) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "执行记录ID列表不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "execution record ID list cannot be empty"})
 		return
 	}
 	for _, id := range request.IDs {
 		if !h.monitorExecutionAllowed(c, id) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问一个或多个执行记录"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to one or more execution records"})
 			return
 		}
 	}
@@ -921,18 +921,18 @@ func (h *MonitorHandler) DeleteExecutions(c *gin.Context) {
 
 		h.logger.Info("批量删除执行记录成功", zap.Int("count", len(request.IDs)))
 		if h.audit != nil {
-			h.audit.RecordOK(c, "tool", "execution_delete_batch", "批量删除工具执行记录", "tool_execution", "", map[string]interface{}{
+			h.audit.RecordOK(c, "tool", "execution_delete_batch", "batch delete tool execution records", "tool_execution", "", map[string]interface{}{
 				"count": len(request.IDs),
 			})
 		}
-		c.JSON(http.StatusOK, gin.H{"message": "成功删除执行记录", "deleted": len(executions)})
+		c.JSON(http.StatusOK, gin.H{"message": "execution records deleted successfully", "deleted": len(executions)})
 		return
 	}
 
 	// 如果不使用数据库，尝试从内存中删除（内部MCP服务器）
 	// 注意：内存中的记录可能已经被清理，所以这里只记录日志
 	h.logger.Info("尝试批量删除内存中的执行记录", zap.Int("count", len(request.IDs)))
-	c.JSON(http.StatusOK, gin.H{"message": "执行记录已删除（如果存在）"})
+	c.JSON(http.StatusOK, gin.H{"message": "execution records deleted (if they existed)"})
 }
 
 // normalizeToolNameFilter 将模型侧 mcp__tool 转为内部存储用的 mcp::tool。

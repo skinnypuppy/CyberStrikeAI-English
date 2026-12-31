@@ -93,7 +93,7 @@ func (e *Engine) ReopenTask(id, executor string, revision int64, in ReopenInput)
 	hasAddition := strings.TrimSpace(in.AppendObjective) != "" || strings.TrimSpace(in.AppendCriteria) != "" ||
 		strings.TrimSpace(in.Guidance) != "" || in.NewStep != nil || in.AgentProfile != nil || in.PinnedProfile != nil || in.ClearPin
 	var targetRev int64
-	err := e.Store.Change(id, "", "reopened", "原地重开测评，保留既有探索图与证据上下文。", func(t *Task) error {
+	err := e.Store.Change(id, "", "reopened", "Reopen the assessment in place, keeping the existing exploration graph and evidence context.", func(t *Task) error {
 		if t.Archived {
 			return fmt.Errorf("请先恢复归档，再重开测评")
 		}
@@ -144,7 +144,7 @@ func (e *Engine) ReopenTask(id, executor string, revision int64, in ReopenInput)
 			}
 			if err := ApplyProposal(t, Proposal{
 				Strategy: t.Strategy,
-				Summary:  "已追加新探索意图，等待调度执行。",
+				Summary:  "New exploration intent appended; waiting to be scheduled.",
 				Steps:    []Step{ns},
 				Question: t.Question,
 			}); err != nil {
@@ -158,7 +158,7 @@ func (e *Engine) ReopenTask(id, executor string, revision int64, in ReopenInput)
 		t.RunStartedAt = nil
 		t.NoYieldBaselineSeconds = t.ActiveSeconds
 		t.Status = "paused"
-		t.Summary = "已重开并合并补充目标，准备继续探索。"
+		t.Summary = "Reopened and merged supplementary objectives; ready to continue exploring."
 		t.RestartPending = false
 		t.NextWake = nil
 		if executor != "" {
@@ -179,7 +179,7 @@ func (e *Engine) ReopenTask(id, executor string, revision int64, in ReopenInput)
 // UpdateRuntimeConfig hot-updates concurrency, model/fallback chain, capability policy,
 // no-yield stop-loss, and task-scoped proxy settings without interrupting in-flight segments.
 func (e *Engine) UpdateRuntimeConfig(id string, revision int64, upd RuntimeConfigUpdate) error {
-	return e.Store.Change(id, "", "runtime_config", "热更新测评运行配置。", func(t *Task) error {
+	return e.Store.Change(id, "", "runtime_config", "hot-update assessment runtime configuration.", func(t *Task) error {
 		if t.Archived || (revision > 0 && revision != t.Revision) {
 			return ErrConflict
 		}
@@ -284,10 +284,10 @@ func (e *Engine) startWithReopen(id, executor string, revision int64, automatic,
 	if err != nil {
 		return err
 	}
-	kind, message := "started", "开始/继续任务"
+	kind, message := "started", "start/resume task"
 	if reopen {
 		kind = "reopened"
-		message = "用户继续已停止的测评，保留原进度与会话。"
+		message = "The user resumed the stopped assessment; original progress and session retained."
 	}
 	waitingForAnswer := false
 	err = e.Store.Change(id, "", kind, message, func(t *Task) error {
@@ -342,7 +342,7 @@ func (e *Engine) startWithReopen(id, executor string, revision int64, automatic,
 		}
 		t.Status = "running"
 		if repairedStep {
-			t.Summary = "已核对已结束的工具回执，正从原会话继续。"
+			t.Summary = "Ended tool receipts verified; continuing from the original session."
 		}
 		t.ExecutorID = executor
 		now := time.Now().UTC()
@@ -376,7 +376,7 @@ func (e *Engine) Stop(id string, revision int64, cancelTask bool) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	cancel, running := e.active[id]
-	err := e.Store.Change(id, "", "stop_requested", "停止派发新步骤，等待执行资源收尾。", func(t *Task) error {
+	err := e.Store.Change(id, "", "stop_requested", "Stop dispatching new steps; wait for executing resources to wrap up.", func(t *Task) error {
 		if t.Archived || revision > t.Revision || t.Status == "completed" || t.Status == "cancelled" || t.Status == "cancelling" && !cancelTask {
 			return ErrConflict
 		}
@@ -408,7 +408,7 @@ func (e *Engine) Close() {
 		e.schedulerCancel()
 	}
 	for id, cancel := range e.active {
-		_ = e.Store.Change(id, "", "shutdown", "服务关闭，保存进度并停止执行。", func(t *Task) error {
+		_ = e.Store.Change(id, "", "shutdown", "Service shutting down; progress saved and execution stopped.", func(t *Task) error {
 			if t.Status == "running" {
 				t.Status = "pausing"
 				t.RestartPending = t.AutoResume
@@ -438,9 +438,9 @@ func (e *Engine) SetArchived(id string, revision int64, archived bool) error {
 	if _, running := e.active[id]; running {
 		return ErrBusy
 	}
-	kind, message := "archived", "已归档，保留所有进度与证据。"
+	kind, message := "archived", "Archived; all progress and evidence retained."
 	if !archived {
-		kind, message = "restored", "已恢复到列表，等待手动开始。"
+		kind, message = "restored", "Restored to the list; waiting for manual start."
 	}
 	return e.Store.Change(id, "", kind, message, func(t *Task) error {
 		if t.Revision != revision || Active(t.Status) || t.Archived == archived {
@@ -490,7 +490,7 @@ func (e *Engine) run(parent context.Context, id string) {
 		cancel()
 		jobs.Wait()
 		unknown, unknownErr := e.Store.UncertainSteps(id)
-		_ = e.Store.Change(id, "", "settled", "本轮调度结束，进度已保存。", func(t *Task) error {
+		_ = e.Store.Change(id, "", "settled", "This scheduling round ended; progress saved.", func(t *Task) error {
 			accountTime(t)
 			for i := range t.Steps {
 				if t.Steps[i].Status == "running" {
@@ -515,7 +515,7 @@ func (e *Engine) run(parent context.Context, id string) {
 			}
 			if (unknownErr != nil || len(unknown) > 0) && t.Status != "cancelled" {
 				t.Status = "needs_review"
-				t.Summary = "工具调用结果尚未确认，进度已保存，请核对回执。"
+				t.Summary = "Tool call results unconfirmed; progress saved; verify the receipts."
 			}
 			return nil
 		})
@@ -607,7 +607,7 @@ func (e *Engine) run(parent context.Context, id string) {
 		}
 		if inRetryCooldown && len(workers) == 0 && !planning && !reviewing && !decomposing {
 			wake := retryAfter
-			_ = e.Store.Change(id, "", "waiting_retry", "活跃步骤已安全收尾，等待重试窗口。", func(current *Task) error {
+			_ = e.Store.Change(id, "", "waiting_retry", "Active steps safely wrapped up; waiting for the retry window.", func(current *Task) error {
 				if current.Status != "running" || ctx.Err() != nil {
 					return ErrConflict
 				}
@@ -750,7 +750,7 @@ func (e *Engine) run(parent context.Context, id string) {
 							if s.StalledSegments >= 3 {
 								s.Status = "blocked"
 								s.ExhaustedReason = ExhaustedStalledNoEvidence
-								s.Summary += "\n连续分段没有新增证据，等待规划器换路。"
+								s.Summary += "\nConsecutive segments produced no new evidence; waiting for the planner to reroute."
 							}
 						} else if (out.Status == "completed" || out.Status == "blocked") && out.Summary != "" {
 							s.Status = out.Status
@@ -796,7 +796,7 @@ func (e *Engine) run(parent context.Context, id string) {
 					return result{kind: "decompose", proposal: Proposal{Question: q}, err: err}
 				})
 			} else {
-				err = e.Store.Change(id, "", "planning", "根据最新结果更新计划。", func(current *Task) error {
+				err = e.Store.Change(id, "", "planning", "Update the plan based on the latest results.", func(current *Task) error {
 					if current.Status != "running" {
 						return ErrConflict
 					}
@@ -852,14 +852,14 @@ func (e *Engine) run(parent context.Context, id string) {
 				continue
 			}
 			if len(t.Steps) == 0 {
-				waitForProgress("当前没有可执行的新方向，已保留探索图，稍后重新评估；也可补充线索。")
+				waitForProgress("No executable new directions; the exploration graph is preserved for re-evaluation later. You can also add leads.")
 				return
 			}
 			for _, s := range t.Steps {
 				if s.Status != "completed" && s.Status != "retired" {
 					msg := t.StallDiagnostic().Summary
 					if strings.TrimSpace(msg) == "" {
-						msg = "仍有受阻方向或依赖缺口，待补充线索或调整意图状态后继续。"
+						msg = "Blocked directions or dependency gaps remain; add leads or adjust intent status to continue."
 					}
 					waitForProgress(msg)
 					return
@@ -937,7 +937,7 @@ func (e *Engine) run(parent context.Context, id string) {
 					return
 				}
 				q := strings.TrimSpace(r.proposal.Question)
-				kind, msg := "goals_decomposed", "已完成验收子目标与任务操作边界拆解。"
+				kind, msg := "goals_decomposed", "Acceptance sub-goals and task operational boundaries decomposed."
 				if q != "" {
 					kind, msg = "waiting_input", q
 				}

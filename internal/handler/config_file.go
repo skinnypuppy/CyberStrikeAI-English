@@ -17,7 +17,7 @@ import (
 // updates when another settings page saves a different YAML section.
 var configFileMu sync.Mutex
 
-var errSettingsConflict = errors.New("配置已被修改，请刷新后重新保存")
+var errSettingsConflict = errors.New("configuration was modified; refresh and save again")
 
 // Callers hold configFileMu from opening a settings file to publishing it.
 // Keep the original bytes for the backup and to detect outside edits.
@@ -34,10 +34,10 @@ func parseSettings(data []byte) (*yaml.Node, error) {
 	if err := dec.Decode(&doc); errors.Is(err, io.EOF) {
 		return newEmptyYAMLDocument(), nil
 	} else if err != nil {
-		return nil, errors.New("配置文件不是有效的 YAML")
+		return nil, errors.New("configuration file is not valid YAML")
 	}
 	if len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode || !errors.Is(dec.Decode(&yaml.Node{}), io.EOF) {
-		return nil, errors.New("配置文件必须为单个 YAML 映射")
+		return nil, errors.New("the configuration file must be a single YAML mapping")
 	}
 	return &doc, nil
 }
@@ -52,7 +52,7 @@ func openSettingsFile(path string) (*settingsFile, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, errors.New("配置路径必须指向普通文件")
+		return nil, errors.New("configuration path must point to a plain file")
 	}
 	data, err := os.ReadFile(resolved)
 	if err != nil {

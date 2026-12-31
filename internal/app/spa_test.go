@@ -9,8 +9,8 @@ import (
 )
 
 // TestSPABuildArtifacts 校验前端构建产物已随仓库提交：
-// 首页必须引用 /static/app/assets/ 下的哈希资源，且这些文件真实存在。
-// 前端源码在 web/frontend，构建命令：npm run --prefix web/frontend build。
+// 首页必须引用 /static/app/assets/ 下的哈希资源，且这些文件真实exists。
+// 前端源码在 web/frontend，构建command：npm run --prefix web/frontend build。
 func TestSPABuildArtifacts(t *testing.T) {
 	root := filepath.Join("..", "..", "web", "static", "app")
 	indexPath := filepath.Join(root, "index.html")
@@ -36,7 +36,7 @@ func TestSPABuildArtifacts(t *testing.T) {
 		}
 		assetPath := filepath.Join(staticRoot, filepath.FromSlash(relative))
 		if _, err := os.Stat(assetPath); err != nil {
-			t.Fatalf("index.html 引用的资源不存在: %s", assetPath)
+			t.Fatalf("index.html 引用的资源不exists: %s", assetPath)
 		}
 	}
 }
@@ -52,6 +52,6 @@ func TestSPAEntryDoesNotDependOnLegacyTemplates(t *testing.T) {
 		t.Fatal("app.go 仍在加载 Go 模板，前端应统一由 web/static/app 提供")
 	}
 	if !strings.Contains(code, `c.File("./web/static/app/index.html")`) {
-		t.Fatal("app.go 未通过 c.File 提供前端入口")
+		t.Fatal("app.go 未passed c.File 提供前端入口")
 	}
 }

@@ -52,12 +52,12 @@ type changePasswordRequest struct {
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "密码不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "password cannot be empty"})
 		return
 	}
 	req.Username = strings.TrimSpace(req.Username)
 	if req.Username == "" || utf8.RuneCountInString(req.Username) > 64 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "用户名不能为空，且不能超过 64 个字符"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the username cannot be empty and cannot exceed 64 characters"})
 		return
 	}
 
@@ -69,11 +69,11 @@ func (h *AuthHandler) Login(c *gin.Context) {
 				Category: "auth",
 				Action:   "login",
 				Result:   "failure",
-				Message:  "登录失败：密码错误",
+				Message:  "login failed: wrong password",
 				Actor:    strings.TrimSpace(req.Username),
 			})
 		}
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "密码错误"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "wrong password"})
 		return
 	}
 	session, _ := h.manager.ValidateToken(token)
@@ -84,7 +84,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 			Action:      "login",
 			Result:      "success",
 			SessionHint: audit.HintFromToken(token),
-			Message:     "登录成功",
+			Message:     "login successful",
 			Actor:       session.Username,
 			Detail: map[string]interface{}{
 				"expires_at": expiresAt.UTC().Format(time.RFC3339),
@@ -127,17 +127,17 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 			Category: "auth",
 			Action:   "logout",
 			Result:   "success",
-			Message:  "退出登录",
+			Message:  "log out",
 		})
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "已退出登录"})
+	c.JSON(http.StatusOK, gin.H{"message": "logged out"})
 }
 
 // ChangePassword updates the login password.
 func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	var req changePasswordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid parameter"})
 		return
 	}
 
@@ -145,17 +145,17 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	newPassword := strings.TrimSpace(req.NewPassword)
 
 	if oldPassword == "" || newPassword == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "当前密码和新密码均不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "neither current nor new password can be empty"})
 		return
 	}
 
 	if len(newPassword) < 8 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "新密码长度至少需要 8 位"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "new password must be at least 8 characters"})
 		return
 	}
 
 	if oldPassword == newPassword {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "新密码不能与旧密码相同"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "new password cannot be the same as the old one"})
 		return
 	}
 
@@ -170,10 +170,10 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 				Category: "auth",
 				Action:   "change_password",
 				Result:   "failure",
-				Message:  "修改密码失败：当前密码不正确",
+				Message:  "password change failed: current password incorrect",
 			})
 		}
-		c.JSON(http.StatusBadRequest, gin.H{"error": "当前密码不正确"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "current password incorrect"})
 		return
 	}
 
@@ -184,7 +184,7 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 		if h.logger != nil {
 			h.logger.Error("更新用户密码失败", zap.Error(err))
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "更新用户密码失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update user password"})
 		return
 	}
 
@@ -197,24 +197,24 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 			Category: "auth",
 			Action:   "change_password",
 			Result:   "success",
-			Message:  "登录密码已修改",
+			Message:  "login password changed",
 		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "密码已更新，请使用新密码重新登录"})
+	c.JSON(http.StatusOK, gin.H{"message": "password updated; log in again with the new password"})
 }
 
 // Validate returns the current session status.
 func (h *AuthHandler) Validate(c *gin.Context) {
 	token := c.GetString(security.ContextAuthTokenKey)
 	if token == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "会话无效"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid session"})
 		return
 	}
 
 	session, ok := h.manager.ValidateToken(token)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "会话已过期"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "session expired"})
 		return
 	}
 

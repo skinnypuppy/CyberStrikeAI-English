@@ -29,30 +29,30 @@ func conversationListOperation() map[string]any {
 		},
 	}
 	return map[string]any{
-		"tags":        []string{"对话管理"},
-		"summary":     "列出对话",
-		"description": "获取对话列表，支持分页和搜索",
+		"tags":        []string{"conversation management"},
+		"summary":     "list conversations",
+		"description": "get conversation list; supports pagination and search",
 		"operationId": "listConversations",
 		"parameters": []map[string]any{
-			query("limit", "返回数量限制", map[string]any{"type": "integer", "default": list.DefaultChatLimit, "minimum": 1, "maximum": list.MaxChatLimit}),
-			query("offset", "偏移量", map[string]any{"type": "integer", "default": 0, "minimum": 0}),
-			query("search", "搜索关键词", map[string]any{"type": "string"}),
-			query("project_id", "按项目筛选；传 __none__ 表示仅未绑定项目的对话", map[string]any{"type": "string"}),
-			query("sort_by", "排序字段：updated_at（默认）或 created_at", map[string]any{"type": "string", "enum": []string{"updated_at", "created_at"}}),
-			query("archived", "归档状态筛选：false/active（默认，仅活跃对话）、true/archived（仅已归档）、all（全部）", map[string]any{
+			query("limit", "return count limit", map[string]any{"type": "integer", "default": list.DefaultChatLimit, "minimum": 1, "maximum": list.MaxChatLimit}),
+			query("offset", "offset", map[string]any{"type": "integer", "default": 0, "minimum": 0}),
+			query("search", "search keywords", map[string]any{"type": "string"}),
+			query("project_id", "filter by project; pass __none__ for conversations without a bound project only", map[string]any{"type": "string"}),
+			query("sort_by", "sort field: updated_at (default) or created_at", map[string]any{"type": "string", "enum": []string{"updated_at", "created_at"}}),
+			query("archived", "archive filter: false/active (default, active conversations only), true/archived (archived only), all (everything)", map[string]any{
 				"type": "string", "default": "false", "enum": []string{"false", "true", "active", "archived", "all", "0", "1", "no", "yes"},
 			}),
-			query("group_by_project", "传 1 时附带所有可见项目的匹配对话数", map[string]any{"type": "string", "enum": []string{"0", "1"}}),
+			query("group_by_project", "pass 1 to include matching conversation counts for all visible projects", map[string]any{"type": "string", "enum": []string{"0", "1"}}),
 		},
 		"responses": map[string]any{
 			"200": map[string]any{
-				"description": "获取成功",
+				"description": "fetched successfully",
 				"content":     map[string]any{"application/json": map[string]any{"schema": page}},
 			},
-			"400": map[string]any{"description": "请求参数错误"},
-			"401": map[string]any{"description": "未授权，需要有效的Token"},
-			"403": map[string]any{"description": "权限不足"},
-			"500": map[string]any{"description": "服务器内部错误"},
+			"400": map[string]any{"description": "request parameter error"},
+			"401": map[string]any{"description": "unauthorized; a valid token is required"},
+			"403": map[string]any{"description": "insufficient permissions"},
+			"500": map[string]any{"description": "internal server error"},
 		},
 	}
 }

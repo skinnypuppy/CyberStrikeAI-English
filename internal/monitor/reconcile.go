@@ -38,7 +38,7 @@ func (r *ExecutionReconciler) ReconcileOnStartup() {
 		return
 	}
 	now := time.Now()
-	n, err := r.db.CancelOrphanedRunningToolExecutions(now, "执行已中断（服务重启）")
+	n, err := r.db.CancelOrphanedRunningToolExecutions(now, "execution interrupted (service restart)")
 	if err != nil {
 		if r.logger != nil {
 			r.logger.Warn("启动时清理孤儿 running 工具执行记录失败", zap.Error(err))
@@ -71,7 +71,7 @@ func (r *ExecutionReconciler) ReconcileStaleRunning() {
 		return
 	}
 	now := time.Now()
-	n, err := r.db.FinalizeStaleRunningToolExecutions(now, staleRunningMinAge, r.activeExecutionIDs(), "执行已中断（会话已结束）")
+	n, err := r.db.FinalizeStaleRunningToolExecutions(now, staleRunningMinAge, r.activeExecutionIDs(), "execution interrupted (session ended)")
 	if err != nil {
 		if r.logger != nil {
 			r.logger.Warn("定期收尾 stale running 工具执行记录失败", zap.Error(err))

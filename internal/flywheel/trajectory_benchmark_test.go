@@ -129,18 +129,18 @@ func TestDPOPreferenceMiningAndOfflineBenchmarkFlywheelAB(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := db.SaveVulnerabilityQuality(fpVuln.ID, database.AdversarialReview{
-		Reachability:     "WAF 拦截页非后端数据库回显",
-		Preconditions:    "任意匿名请求均返回相同拦截模板",
-		Reproducibility:  "正常对照组 200 OK，任何带引号参数统一 403",
-		Scope:            "全站网关层",
-		Impact:           "无真实 SQL 注入影响",
+		Reachability:     "WAF blocked页非后端数据库回显",
+		Preconditions:    "任意匿名request均返回相同blocked模板",
+		Reproducibility:  "normalcontrol组 200 OK，任何带引号parameter统一 403",
+		Scope:            "全站网off层",
+		Impact:           "none真实 SQL injectionimpact",
 		ControlReachable: true,
 		MechanismInvalid: true,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	_, _ = db.Exec(`INSERT INTO hitl_interrupts(id,conversation_id,mode,tool_name,payload,status,decision,decision_comment,created_at)
-		VALUES('h1',?,'manual','sqlmap','{"url":"https://waf.evalbank.cn","risk":3}','rejected','reject','高噪参数越界，改用单次无害对照请求',CURRENT_TIMESTAMP)`, conv.ID)
+		VALUES('h1',?,'manual','sqlmap','{"url":"https://waf.evalbank.cn","risk":3}','rejected','reject','high噪parameter越界，改用单次none害controlrequest',CURRENT_TIMESTAMP)`, conv.ID)
 
 	// Publish a negative flywheel knowledge card from fpVuln so flywheel=on has real battle-learned FP guidance!
 	cand, err := svc.Distill(ctx, DistillRequest{VulnerabilityID: fpVuln.ID})

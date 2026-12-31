@@ -47,7 +47,7 @@ func (h *FlywheelHandler) GetOverview(c *gin.Context) {
 	stats, err := h.db.GetFlywheelOverviewStats()
 	if err != nil {
 		h.logger.Error("读取数据飞轮总览失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取数据飞轮总览失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read data flywheel overview"})
 		return
 	}
 	c.JSON(http.StatusOK, stats)
@@ -56,7 +56,7 @@ func (h *FlywheelHandler) GetOverview(c *gin.Context) {
 func (h *FlywheelHandler) Backfill(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
 	var req struct {
@@ -81,7 +81,7 @@ func (h *FlywheelHandler) Backfill(c *gin.Context) {
 		return
 	}
 	if h.audit != nil && res != nil {
-		h.audit.RecordOK(c, "flywheel", "backfill_history", "同步历史存量数据至数据飞轮", "flywheel", "backfill", map[string]any{
+		h.audit.RecordOK(c, "flywheel", "backfill_history", "sync historical backlog data into the data flywheel", "flywheel", "backfill", map[string]any{
 			"used_llm":                 res.UsedLLM,
 			"exposures_backfilled":     res.ExposuresBackfilled,
 			"tool_outcomes_backfilled": res.ToolOutcomesBackfilled,
@@ -101,21 +101,21 @@ func (h *FlywheelHandler) Distill(c *gin.Context) {
 	}
 	session, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
 	// Verify caller has access to the requested source artifact.
 	if session.Scope != database.RBACScopeAll {
 		if id := strings.TrimSpace(req.VulnerabilityID); id != "" && !h.db.UserCanAccessResource(session.UserID, session.Scope, "vulnerability", id) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该漏洞记录"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this vulnerability record"})
 			return
 		}
 		if id := strings.TrimSpace(req.AssessmentID); id != "" && !h.db.UserCanAccessResource(session.UserID, session.Scope, "deep_assessment", id) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该深度测评任务"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this deep assessment task"})
 			return
 		}
 		if id := strings.TrimSpace(req.ConversationID); id != "" && !h.db.UserCanAccessResource(session.UserID, session.Scope, "conversation", id) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该会话"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this session"})
 			return
 		}
 	}
@@ -127,7 +127,7 @@ func (h *FlywheelHandler) Distill(c *gin.Context) {
 		return
 	}
 	if h.audit != nil && cand != nil {
-		h.audit.RecordOK(c, "flywheel", "distill_candidate", "提炼数据飞轮候选草稿", "flywheel_candidate", cand.ID, map[string]any{
+		h.audit.RecordOK(c, "flywheel", "distill_candidate", "distill data flywheel candidate drafts", "flywheel_candidate", cand.ID, map[string]any{
 			"target_kind": cand.TargetKind,
 			"source_kind": cand.SourceKind,
 			"title":       cand.Title,
@@ -150,7 +150,7 @@ func (h *FlywheelHandler) ListCandidates(c *gin.Context) {
 	}, session.UserID, session.Scope)
 	if err != nil {
 		h.logger.Error("查询飞轮候选列表失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询飞轮候选列表失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to query flywheel candidate list"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items, "total": total, "limit": limit, "offset": offset})
@@ -164,13 +164,13 @@ func (h *FlywheelHandler) GetCandidate(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询候选条目失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to query candidate entries"})
 		return
 	}
 	session, _ := security.CurrentSession(c)
 	allowed, canReadSource := h.db.UserCanAccessFlywheelCandidate(session.UserID, session.Scope, cand)
 	if !allowed {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权查看该飞轮草稿"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to view flywheel draft"})
 		return
 	}
 	if !canReadSource {
@@ -194,13 +194,13 @@ func (h *FlywheelHandler) UpdateCandidate(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取候选条目失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read candidate entries"})
 		return
 	}
 	session, _ := security.CurrentSession(c)
 	allowed, _ := h.db.UserCanAccessFlywheelCandidate(session.UserID, session.Scope, cur)
 	if !allowed {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权编辑该飞轮草稿"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to edit flywheel draft"})
 		return
 	}
 	var req struct {
@@ -230,16 +230,16 @@ func (h *FlywheelHandler) PublishCandidate(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取候选条目失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read candidate entries"})
 		return
 	}
 	// Require corresponding global capability write permission (knowledge:write or skills:write).
 	if cand.TargetKind == database.FlywheelTargetKnowledge && !security.SessionHasPermission(c, "knowledge:write") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "发布到全局知识库需要 knowledge:write 权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "publishing to the global knowledge base requires knowledge:write permission"})
 		return
 	}
 	if cand.TargetKind == database.FlywheelTargetSkill && !security.SessionHasPermission(c, "skills:write") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "发布到全局 Skills 需要 skills:write 权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "publishing to global skills requires skills:write permission"})
 		return
 	}
 	var req struct {
@@ -254,7 +254,7 @@ func (h *FlywheelHandler) PublishCandidate(c *gin.Context) {
 		return
 	}
 	if h.audit != nil && res != nil && res.Candidate != nil {
-		h.audit.RecordOK(c, "flywheel", "publish_candidate", "发布飞轮经验至全局能力库", "flywheel_candidate", id, map[string]any{
+		h.audit.RecordOK(c, "flywheel", "publish_candidate", "publish flywheel experience to the global capability library", "flywheel_candidate", id, map[string]any{
 			"target_kind": res.Candidate.TargetKind,
 			"target_id":   res.Candidate.TargetID,
 			"revision_id": res.Candidate.PublishedRevisionID,
@@ -271,13 +271,13 @@ func (h *FlywheelHandler) RejectCandidate(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取候选条目失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read candidate entries"})
 		return
 	}
 	session, _ := security.CurrentSession(c)
 	allowed, _ := h.db.UserCanAccessFlywheelCandidate(session.UserID, session.Scope, cur)
 	if !allowed {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权操作该飞轮草稿"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to operate flywheel draft"})
 		return
 	}
 	var req struct {
@@ -300,15 +300,15 @@ func (h *FlywheelHandler) RollbackRevision(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取版本记录失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read version records"})
 		return
 	}
 	if rev.TargetKind == database.FlywheelTargetKnowledge && !security.SessionHasPermission(c, "knowledge:write") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "回滚知识库条目需要 knowledge:write 权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "rolling back knowledge base entries requires knowledge:write permission"})
 		return
 	}
 	if rev.TargetKind == database.FlywheelTargetSkill && !security.SessionHasPermission(c, "skills:write") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "回滚 Skill 条目需要 skills:write 权限"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "rolling back skill entries requires skills:write permission"})
 		return
 	}
 	rolled, err := h.svc.RollbackRevision(c.Request.Context(), revID)
@@ -317,7 +317,7 @@ func (h *FlywheelHandler) RollbackRevision(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "flywheel", "rollback_revision", "回滚飞轮已发布条目", "flywheel_revision", revID, map[string]any{
+		h.audit.RecordOK(c, "flywheel", "rollback_revision", "roll back published flywheel entries", "flywheel_revision", revID, map[string]any{
 			"target_kind": rev.TargetKind,
 			"target_id":   rev.TargetID,
 		})
@@ -339,7 +339,7 @@ func (h *FlywheelHandler) SubmitItemFeedback(c *gin.Context) {
 	}
 	session, _ := security.CurrentSession(c)
 	if req.ManualOverride != "" && session.Scope != database.RBACScopeAll {
-		c.JSON(http.StatusForbidden, gin.H{"error": "全局状态覆写仅允许全局管理员操作"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "global state override is restricted to global administrators"})
 		return
 	}
 	metric, err := h.db.RecordFlywheelItemFeedback(req.ItemKind, req.ItemID, req.Title, req.Vote, req.ManualOverride)
@@ -358,7 +358,7 @@ func (h *FlywheelHandler) ListRoutingProfiles(c *gin.Context) {
 	}
 	stats, err := h.db.ListFlywheelToolRoutingStats(fps, minCalls)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询战术路由统计失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to query tactical routing statistics"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"items": stats})
@@ -386,7 +386,7 @@ func (h *FlywheelHandler) UpdateRoutingProfile(c *gin.Context) {
 func (h *FlywheelHandler) ListDatasets(c *gin.Context) {
 	items, err := h.db.ListFlywheelDatasets(30)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取数据集导出记录失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read dataset export record"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})
@@ -421,7 +421,7 @@ func (h *FlywheelHandler) ExportDataset(c *gin.Context) {
 
 	tmp, err := os.CreateTemp("", "flywheel-dataset-*.jsonl")
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建临时导出文件失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create temporary export file"})
 		return
 	}
 	if rmErr := os.Remove(tmp.Name()); rmErr != nil {
@@ -436,12 +436,12 @@ func (h *FlywheelHandler) ExportDataset(c *gin.Context) {
 		return
 	}
 	if err := buf.Flush(); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "写入导出文件失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to write export file"})
 		return
 	}
 	size, err := tmp.Seek(0, io.SeekCurrent)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取导出文件大小失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read export file size"})
 		return
 	}
 
@@ -452,7 +452,7 @@ func (h *FlywheelHandler) ExportDataset(c *gin.Context) {
 	}
 	_, _ = h.db.RecordFlywheelDatasetExport(filter.Kind, fmtName, count, redacted, string(filterBytes), session.UserID)
 	if h.audit != nil {
-		h.audit.RecordOK(c, "flywheel", "export_dataset", "导出脱敏飞轮轨迹数据集", "flywheel_dataset", filter.Kind, map[string]any{
+		h.audit.RecordOK(c, "flywheel", "export_dataset", "export sanitized flywheel trajectory dataset", "flywheel_dataset", filter.Kind, map[string]any{
 			"kind":            filter.Kind,
 			"format":          fmtName,
 			"record_count":    count,
@@ -469,7 +469,7 @@ func (h *FlywheelHandler) ExportDataset(c *gin.Context) {
 func (h *FlywheelHandler) ListEvalCases(c *gin.Context) {
 	items, err := h.db.ListFlywheelEvalCases(100)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询离线评测用例失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to query offline evaluation cases"})
 		return
 	}
 	session, _ := security.CurrentSession(c)
@@ -500,12 +500,12 @@ func (h *FlywheelHandler) ListEvalCases(c *gin.Context) {
 func (h *FlywheelHandler) GetAssessmentCapabilityLadder(c *gin.Context) {
 	aid := strings.TrimSpace(c.Param("id"))
 	if aid == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "assessment id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "assessment id cannot be empty"})
 		return
 	}
 	session, _ := security.CurrentSession(c)
 	if session.Scope != database.RBACScopeAll && !h.db.UserCanAccessResource(session.UserID, session.Scope, "deep_assessment", aid) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该深度测评任务"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this deep assessment task"})
 		return
 	}
 	ladder, err := h.svc.EvaluateAssessmentCapabilityLadder(aid, c.Query("canary_nonce"), c.Query("challenge_id"))
@@ -533,7 +533,7 @@ func (h *FlywheelHandler) CreateEvalCase(c *gin.Context) {
 	session, _ := security.CurrentSession(c)
 	if aid := strings.TrimSpace(req.AssessmentID); aid != "" {
 		if session.Scope != database.RBACScopeAll && !h.db.UserCanAccessResource(session.UserID, session.Scope, "deep_assessment", aid) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该深度测评任务"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this deep assessment task"})
 			return
 		}
 		ec, ladder, err := h.svc.CreateEvalCaseFromAssessment(aid, session.UserID)
@@ -546,7 +546,7 @@ func (h *FlywheelHandler) CreateEvalCase(c *gin.Context) {
 	}
 	if vid := strings.TrimSpace(req.VulnerabilityID); vid != "" {
 		if session.Scope != database.RBACScopeAll && !h.db.UserCanAccessResource(session.UserID, session.Scope, "vulnerability", vid) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该漏洞记录"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this vulnerability record"})
 			return
 		}
 		ec, err := h.svc.CreateEvalCaseFromVulnerability(vid, session.UserID)
@@ -587,7 +587,7 @@ func (h *FlywheelHandler) DeleteEvalCase(c *gin.Context) {
 			return
 		}
 		if ec == nil || ec.OwnerUserID != session.UserID {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权删除该评测用例"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to delete evaluation case"})
 			return
 		}
 	}
@@ -601,7 +601,7 @@ func (h *FlywheelHandler) DeleteEvalCase(c *gin.Context) {
 func (h *FlywheelHandler) ListEvalRuns(c *gin.Context) {
 	items, err := h.db.ListFlywheelEvalRuns(30)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询离线评测历史失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to query offline evaluation history"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})
@@ -614,7 +614,7 @@ func (h *FlywheelHandler) GetEvalRun(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取评测详情失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read evaluation details"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"eval_run": run})
@@ -634,7 +634,7 @@ func (h *FlywheelHandler) RunEvaluation(c *gin.Context) {
 		return
 	}
 	if h.audit != nil && run != nil {
-		h.audit.RecordOK(c, "flywheel", "run_offline_eval", "执行飞轮离线回归评测", "flywheel_eval_run", run.ID, map[string]any{
+		h.audit.RecordOK(c, "flywheel", "run_offline_eval", "run flywheel offline regression evaluation", "flywheel_eval_run", run.ID, map[string]any{
 			"flywheel_enabled":     run.FlywheelEnabled,
 			"case_count":           run.CaseCount,
 			"recall_rate":          run.RecallRate,

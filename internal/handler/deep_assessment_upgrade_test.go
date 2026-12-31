@@ -29,7 +29,7 @@ func TestDeepAssessmentUpgradeEndpointsEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := &config.Config{}
-	cfg.Roles = map[string]config.RoleConfig{"默认": {Enabled: true}}
+	cfg.Roles = map[string]config.RoleConfig{"default": {Enabled: true}}
 	h := &AgentHandler{db: db, config: cfg, logger: zap.NewNop()}
 	if err := h.InitDeepAssessments(func() (*config.Config, error) { return cfg, nil }); err != nil {
 		t.Fatal(err)

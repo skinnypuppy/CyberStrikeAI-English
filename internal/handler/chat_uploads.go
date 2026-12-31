@@ -980,7 +980,7 @@ func (h *ChatUploadsHandler) Export(c *gin.Context) {
 		}
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "file", "export", "导出对话附件", "chat_upload", filename, map[string]interface{}{
+		h.audit.RecordOK(c, "file", "export", "export conversation attachments", "chat_upload", filename, map[string]interface{}{
 			"conversation_id": conversationFilter,
 			"project_id":      projectFilter,
 			"file_count":      len(files),
@@ -993,7 +993,7 @@ func (h *ChatUploadsHandler) Download(c *gin.Context) {
 	p := c.Query("path")
 	if strings.HasPrefix(strings.TrimSpace(p), reductionVirtualPrefix) {
 		if !h.reductionVirtualPathAllowed(c, p) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		abs, err := h.resolveReductionVirtualPath(p)
@@ -1015,7 +1015,7 @@ func (h *ChatUploadsHandler) Download(c *gin.Context) {
 	}
 	if strings.HasPrefix(strings.TrimSpace(p), workspaceVirtualPrefix) {
 		if !h.workspaceVirtualPathAllowed(c, p) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		abs, err := h.resolveWorkspaceVirtualPath(p)
@@ -1033,7 +1033,7 @@ func (h *ChatUploadsHandler) Download(c *gin.Context) {
 	}
 	if strings.HasPrefix(strings.TrimSpace(p), artifactVirtualPrefix) {
 		if !h.conversationArtifactVirtualPathAllowed(c, p) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		abs, err := h.resolveConversationArtifactVirtualPath(p)
@@ -1054,7 +1054,7 @@ func (h *ChatUploadsHandler) Download(c *gin.Context) {
 		return
 	}
 	if !h.pathAllowed(c, p) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	abs, err := h.resolveUnderChatUploads(p)
@@ -1083,56 +1083,56 @@ func (h *ChatUploadsHandler) ResolvePath(c *gin.Context) {
 	case strings.HasPrefix(p, reductionVirtualPrefix):
 		if strings.Trim(strings.TrimPrefix(p, reductionVirtualPrefix), "/") == "" {
 			if _, ok := security.CurrentSession(c); !ok {
-				c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+				c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 				return
 			}
 			abs, err = h.absReductionRoot()
 			break
 		}
 		if !h.reductionVirtualPathAllowed(c, p) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		abs, err = h.resolveReductionVirtualPath(p)
 	case strings.HasPrefix(p, workspaceVirtualPrefix):
 		if strings.Trim(strings.TrimPrefix(p, workspaceVirtualPrefix), "/") == "" {
 			if _, ok := security.CurrentSession(c); !ok {
-				c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+				c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 				return
 			}
 			abs, err = h.absWorkspaceRoot()
 			break
 		}
 		if !h.workspaceVirtualPathAllowed(c, p) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		abs, err = h.resolveWorkspaceVirtualPath(p)
 	case strings.HasPrefix(p, artifactVirtualPrefix):
 		if strings.Trim(strings.TrimPrefix(p, artifactVirtualPrefix), "/") == "" {
 			if _, ok := security.CurrentSession(c); !ok {
-				c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+				c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 				return
 			}
 			abs, err = h.absConversationArtifactsRoot()
 			break
 		}
 		if !h.conversationArtifactVirtualPathAllowed(c, p) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		abs, err = h.resolveConversationArtifactVirtualPath(p)
 	default:
 		if p == "" || p == "." {
 			if _, ok := security.CurrentSession(c); !ok {
-				c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+				c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 				return
 			}
 			abs, err = h.absRoot()
 			break
 		}
 		if !h.pathAllowed(c, p) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		abs, err = h.resolveUnderChatUploads(p)
@@ -1171,7 +1171,7 @@ func (h *ChatUploadsHandler) Delete(c *gin.Context) {
 		return
 	}
 	if !h.pathAllowed(c, body.Path) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	abs, err := h.resolveUnderChatUploads(body.Path)
@@ -1205,7 +1205,7 @@ func (h *ChatUploadsHandler) Delete(c *gin.Context) {
 	}
 	_ = h.db.DeleteChatUploadArtifactPath(filepath.ToSlash(filepath.Clean(filepath.FromSlash(body.Path))))
 	if h.audit != nil {
-		h.audit.RecordOK(c, "file", "delete", "删除对话附件", "chat_upload", body.Path, nil)
+		h.audit.RecordOK(c, "file", "delete", "delete conversation attachment", "chat_upload", body.Path, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
@@ -1239,7 +1239,7 @@ func (h *ChatUploadsHandler) Mkdir(c *gin.Context) {
 		parent = ""
 	}
 	if !h.pathAllowed(c, parent) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -1301,7 +1301,7 @@ func (h *ChatUploadsHandler) Rename(c *gin.Context) {
 		return
 	}
 	if !h.pathAllowed(c, body.Path) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	newName := strings.TrimSpace(body.NewName)
@@ -1324,7 +1324,7 @@ func (h *ChatUploadsHandler) Rename(c *gin.Context) {
 	}
 	if body.NoReplace {
 		if info, statErr := os.Lstat(abs); statErr == nil && !info.Mode().IsRegular() {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "仅可重命名上传的普通文件"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "only uploaded plain files can be renamed"})
 			return
 		}
 		// The file editor must not replace another upload when names collide.
@@ -1338,7 +1338,7 @@ func (h *ChatUploadsHandler) Rename(c *gin.Context) {
 	}
 	if err != nil {
 		if os.IsExist(err) {
-			c.JSON(http.StatusConflict, gin.H{"error": "该名称已存在"})
+			c.JSON(http.StatusConflict, gin.H{"error": "name already exists"})
 			return
 		}
 		if os.IsNotExist(err) {
@@ -1354,7 +1354,7 @@ func (h *ChatUploadsHandler) Rename(c *gin.Context) {
 		if undoErr := os.Rename(newAbs, abs); undoErr != nil {
 			h.logger.Error("附件记录更新失败且无法撤销重命名", zap.Error(undoErr))
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "更新附件记录失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update attachment record"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "relativePath": filepath.ToSlash(newRel)})
@@ -1370,7 +1370,7 @@ type chatUploadContentBody struct {
 func (h *ChatUploadsHandler) GetContent(c *gin.Context) {
 	p := c.Query("path")
 	if !h.pathAllowed(c, p) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	abs, err := h.resolveUnderChatUploads(p)
@@ -1409,7 +1409,7 @@ func (h *ChatUploadsHandler) PutContent(c *gin.Context) {
 		return
 	}
 	if !h.pathAllowed(c, body.Path) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	if !utf8.ValidString(body.Content) {
@@ -1429,7 +1429,7 @@ func (h *ChatUploadsHandler) PutContent(c *gin.Context) {
 		previous, err := os.Open(abs)
 		if err != nil {
 			if os.IsNotExist(err) {
-				c.JSON(http.StatusConflict, gin.H{"error": "附件已被移动或删除"})
+				c.JSON(http.StatusConflict, gin.H{"error": "attachment was moved or deleted"})
 			} else {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			}
@@ -1443,7 +1443,7 @@ func (h *ChatUploadsHandler) PutContent(c *gin.Context) {
 			return
 		}
 		if fmt.Sprintf("%x", digest.Sum(nil)) != body.Revision {
-			c.JSON(http.StatusConflict, gin.H{"error": "附件已更新，请重新打开后编辑"})
+			c.JSON(http.StatusConflict, gin.H{"error": "attachment updated; reopen it before editing"})
 			return
 		}
 		if err := writeEditedUpload(abs, body.Content); err != nil {
@@ -1506,7 +1506,7 @@ func (h *ChatUploadsHandler) Upload(c *gin.Context) {
 	targetRel := strings.TrimSpace(c.PostForm("relativeDir"))
 	if targetRel != "" {
 		if !h.pathAllowed(c, targetRel) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		absDir, err := h.resolveUnderChatUploads(targetRel)
@@ -1534,7 +1534,7 @@ func (h *ChatUploadsHandler) Upload(c *gin.Context) {
 		convID := strings.TrimSpace(c.PostForm("conversationId"))
 		dateStr := time.Now().Format("2006-01-02")
 		if !h.pathAllowed(c, filepath.ToSlash(filepath.Join(dateStr, convID))) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 			return
 		}
 		convDir := convID
@@ -1594,7 +1594,7 @@ func (h *ChatUploadsHandler) Upload(c *gin.Context) {
 		_ = h.db.UpsertChatUploadArtifact(filepath.ToSlash(rel), conversationID, session.UserID)
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "file", "upload", "上传对话附件", "chat_upload", filepath.ToSlash(rel), map[string]interface{}{
+		h.audit.RecordOK(c, "file", "upload", "upload conversation attachment", "chat_upload", filepath.ToSlash(rel), map[string]interface{}{
 			"name": unique,
 		})
 	}

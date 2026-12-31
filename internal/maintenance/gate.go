@@ -13,14 +13,14 @@ var active atomic.Bool
 func Active() bool { return active.Load() }
 func Begin() (func(), error) {
 	if !gate.TryLock() {
-		return nil, errors.New("实例仍有执行或写入操作，请暂停任务后重试")
+		return nil, errors.New("the instance still has execution or write operations; pause the task and retry")
 	}
 	active.Store(true)
 	return func() { active.Store(false); gate.Unlock() }, nil
 }
 func Lease(ctx context.Context) (context.Context, func(), error) {
 	if !gate.TryRLock() {
-		return ctx, nil, errors.New("实例正在备份或迁移，请稍后重试")
+		return ctx, nil, errors.New("instance is backing up or migrating; try again later")
 	}
 	return ctx, gate.RUnlock, nil
 }

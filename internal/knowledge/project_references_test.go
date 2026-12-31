@@ -19,8 +19,8 @@ func TestProjectReferencesOrderedBudget(t *testing.T) {
 		id, category string
 		content      any
 	}{
-		{"b", "Team 100%_", "开场🌏"},
-		{"a", "未分类", "资料📝" + strings.Repeat("余", 100_000)},
+		{"b", "Team 100%_", "on场🌏"},
+		{"a", "uncategorized", "资料📝" + strings.Repeat("余", 100_000)},
 		{"c", "Team 100%_", "extra"},
 		{"d", "team 100%_", "different case"},
 		{"e", "Team 100xy", "different category"},
@@ -33,7 +33,7 @@ func TestProjectReferencesOrderedBudget(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	categories := []string{"未分类", "missing", "Team 100%_"}
+	categories := []string{"uncategorized", "missing", "Team 100%_"}
 	ids := []string{"b", "missing", "f", "a", "c"}
 	got, err := m.ProjectReferences(context.Background(), categories, ids, 6)
 	if err != nil {
@@ -41,15 +41,15 @@ func TestProjectReferencesOrderedBudget(t *testing.T) {
 	}
 	want := &ProjectReferences{
 		Categories: []ProjectCategoryReference{
-			{Category: "未分类", Count: 1},
+			{Category: "uncategorized", Count: 1},
 			{Category: "missing", Missing: true},
 			{Category: "Team 100%_", Count: 2},
 		},
 		PinnedItems: []ProjectItemReference{
-			{ID: "b", Category: "Team 100%_", Title: "文档", UpdatedAt: stamp, TotalRunes: 3, Preview: "开场🌏"},
+			{ID: "b", Category: "Team 100%_", Title: "文档", UpdatedAt: stamp, TotalRunes: 3, Preview: "on场🌏"},
 			{ID: "missing", Missing: true},
 			{ID: "f", Category: "empty", Title: "文档", UpdatedAt: stamp},
-			{ID: "a", Category: "未分类", Title: "文档", UpdatedAt: stamp, TotalRunes: 100003, Preview: "资料📝", Truncated: true},
+			{ID: "a", Category: "uncategorized", Title: "文档", UpdatedAt: stamp, TotalRunes: 100003, Preview: "资料📝", Truncated: true},
 			{ID: "c", Category: "Team 100%_", Title: "文档", UpdatedAt: stamp, TotalRunes: 5, Truncated: true},
 		},
 		PreviewRunes: 6,

@@ -5,12 +5,12 @@ import "testing"
 func TestIsEmptyResponseResult(t *testing.T) {
 	empty := &RunResult{
 		Response: "(Pi single-agent session completed but no assistant text was captured. Check process details or logs.) " +
-			"（Pi 单代理会话已完成，但未捕获到助手文本输出。请查看过程详情或日志。）",
+			"（Pi single agentsession已完成，但未捕获到助手文本output。请查看过程详情或日志。）",
 	}
 	if !IsEmptyResponseResult(empty) {
 		t.Fatal("expected empty placeholder response")
 	}
-	ok := &RunResult{Response: "扫描完成，发现 2 个开放端口。"}
+	ok := &RunResult{Response: "扫描完成，finding 2 个on放port。"}
 	if IsEmptyResponseResult(ok) {
 		t.Fatalf("expected real response, got placeholder match")
 	}

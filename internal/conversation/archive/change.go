@@ -8,12 +8,12 @@ import (
 	"strings"
 )
 
-var ErrRunning = errors.New("对话正在运行任务")
+var ErrRunning = errors.New("conversation is running a task")
 
 // IDs validates the operation before the first write and retains input order.
 func IDs(raw []string, archived, summarize bool) ([]string, error) {
 	if summarize && !archived {
-		return nil, errors.New("取消归档时不支持同时执行账本总结")
+		return nil, errors.New("ledger summarization cannot run at the same time as unarchiving")
 	}
 	limit := 100
 	if summarize {
@@ -33,7 +33,7 @@ func IDs(raw []string, archived, summarize bool) ([]string, error) {
 		ids = append(ids, id)
 	}
 	if len(ids) == 0 {
-		return nil, errors.New("请至少选择一条对话")
+		return nil, errors.New("select at least one conversation")
 	}
 	return ids, nil
 }
@@ -68,7 +68,7 @@ func (s Changes[T]) Batch(ids []string, archived bool, allowed func(string) bool
 	result := Result{Succeeded: make([]string, 0, len(ids)), Failed: []Failure{}}
 	for _, id := range ids {
 		if !allowed(id) {
-			result.Failed = append(result.Failed, Failure{ID: id, Error: "无权修改该对话"})
+			result.Failed = append(result.Failed, Failure{ID: id, Error: "no permission to modify conversation"})
 		} else if _, err := s.Set(id, archived); err != nil {
 			result.Failed = append(result.Failed, Failure{ID: id, Error: err.Error()})
 		} else {

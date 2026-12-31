@@ -137,19 +137,19 @@ func (h *TerminalHandler) ListTerminalSessions(c *gin.Context) {
 	var convIDs []string
 	if convID != "" {
 		if !h.canReadConversation(c, convID) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该会话的终端列表"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no access to this session's terminal list"})
 			return
 		}
 		convIDs = append(convIDs, convID)
 	} else if assessmentID != "" && h.db != nil {
 		session, ok := security.CurrentSession(c)
 		if !ok || !security.SessionHasPermission(c, "assessments:read") {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权查看该测评的终端列表"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to view this assessment's terminal list"})
 			return
 		}
 		scope := session.ScopeFor("assessments:read")
 		if scope != database.RBACScopeAll && !h.db.UserCanAccessResource(session.UserID, scope, "deep_assessment", assessmentID) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权查看该测评的终端列表"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to view this assessment's terminal list"})
 			return
 		}
 		rows, err := h.db.Query(`SELECT DISTINCT conversation_id FROM deep_assessment_sessions WHERE task_id = ?`, assessmentID)
@@ -191,7 +191,7 @@ func (h *TerminalHandler) GetTerminalSession(c *gin.Context) {
 		return
 	}
 	if !h.canReadConversation(c, sum.ConversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该持久终端"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this persistent terminal"})
 		return
 	}
 	views := h.enrichViews([]termsession.SessionSummary{sum})
@@ -202,7 +202,7 @@ func (h *TerminalHandler) GetTerminalSession(c *gin.Context) {
 func (h *TerminalHandler) TakeoverTerminalSession(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok || !security.SessionHasPermission(c, "terminal:execute") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "需要 terminal:execute 权限才能接管交互终端"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "terminal:execute permission is required to take over the interactive terminal"})
 		return
 	}
 	var req struct {
@@ -219,7 +219,7 @@ func (h *TerminalHandler) TakeoverTerminalSession(c *gin.Context) {
 		return
 	}
 	if !h.canReadConversation(c, cur.ConversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权操作该会话的持久终端"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to operate this session's persistent terminal"})
 		return
 	}
 
@@ -230,10 +230,10 @@ func (h *TerminalHandler) TakeoverTerminalSession(c *gin.Context) {
 	}
 	if h.audit != nil {
 		actionName := "terminal_session_handback"
-		desc := "交还 Agent 持久交互终端并同步回执"
+		desc := "hand back the agent's persistent interactive terminal and sync receipts"
 		if req.Enable {
 			actionName = "terminal_session_takeover"
-			desc = "人工锁定并接管 Agent 持久交互终端"
+			desc = "manually lock and take over the agent's persistent interactive terminal"
 		}
 		h.audit.RecordOK(c, "terminal", actionName, desc, "terminal_session", id, map[string]any{
 			"conversation_id": cur.ConversationID,
@@ -251,7 +251,7 @@ func (h *TerminalHandler) TakeoverTerminalSession(c *gin.Context) {
 // CloseTerminalSession DELETE /api/terminal-sessions/:id
 func (h *TerminalHandler) CloseTerminalSession(c *gin.Context) {
 	if !security.SessionHasPermission(c, "terminal:execute") {
-		c.JSON(http.StatusForbidden, gin.H{"error": "需要 terminal:execute 权限才能关闭终端会话"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "terminal:execute permission is required to close terminal sessions"})
 		return
 	}
 	id := strings.TrimSpace(c.Param("id"))
@@ -261,7 +261,7 @@ func (h *TerminalHandler) CloseTerminalSession(c *gin.Context) {
 		return
 	}
 	if !h.canReadConversation(c, cur.ConversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权操作该会话的持久终端"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to operate this session's persistent terminal"})
 		return
 	}
 	res, err := termsession.Default().CloseSession(id)
@@ -270,7 +270,7 @@ func (h *TerminalHandler) CloseTerminalSession(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "terminal", "terminal_session_close", "关闭 Agent 持久交互终端", "terminal_session", id, nil)
+		h.audit.RecordOK(c, "terminal", "terminal_session_close", "close the agent persistent interactive terminal", "terminal_session", id, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"session": res.Session})
 }
@@ -281,7 +281,7 @@ func (h *TerminalHandler) CloseTerminalSession(c *gin.Context) {
 func (h *TerminalHandler) WatchTerminalSessionWS(c *gin.Context) {
 	session, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "please log in first"})
 		return
 	}
 	id := strings.TrimSpace(c.Param("id"))
@@ -291,7 +291,7 @@ func (h *TerminalHandler) WatchTerminalSessionWS(c *gin.Context) {
 		return
 	}
 	if !h.canReadConversation(c, cur.ConversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权旁观此持久终端"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to observe this persistent terminal"})
 		return
 	}
 	canTakeover := security.SessionHasPermission(c, "terminal:execute")

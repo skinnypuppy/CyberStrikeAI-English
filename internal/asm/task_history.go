@@ -255,7 +255,7 @@ func taskExecutionProfile(provider string, options map[string]interface{}, detai
 		if id == "" && name == "" {
 			return nil
 		}
-		profile["kind"], profile["label"], profile["id"], profile["name"] = "template", "ScopeSentry 模板", id, name
+		profile["kind"], profile["label"], profile["id"], profile["name"] = "template", "ScopeSentry template", id, name
 	case ProviderARL:
 		id := meaningfulString(profile["id"])
 		if id == "" {
@@ -284,7 +284,7 @@ func taskExecutionProfile(provider string, options map[string]interface{}, detai
 		if id == "" && name == "" {
 			return nil
 		}
-		profile["kind"], profile["label"], profile["id"], profile["name"] = "policy", "ARL 策略", id, name
+		profile["kind"], profile["label"], profile["id"], profile["name"] = "policy", "ARL policy", id, name
 	case ProviderXingRin:
 		ids := historyStringSlice(profile["ids"])
 		if len(ids) == 0 {
@@ -311,7 +311,7 @@ func taskExecutionProfile(provider string, options map[string]interface{}, detai
 		if len(ids) == 0 && len(names) == 0 {
 			return nil
 		}
-		profile["kind"], profile["label"], profile["ids"], profile["names"] = "engine", "XingRin 引擎", ids, names
+		profile["kind"], profile["label"], profile["ids"], profile["names"] = "engine", "XingRin engine", ids, names
 	case ProviderLunaFox:
 		wfID := meaningfulString(profile["id"])
 		if wfID == "" {
@@ -343,7 +343,7 @@ func taskExecutionProfile(provider string, options map[string]interface{}, detai
 		if wfID == "" && wfName == "" && len(engines) == 0 {
 			return nil
 		}
-		profile["kind"], profile["label"], profile["id"], profile["name"] = "workflow", "LunaFox 工作流", wfID, wfName
+		profile["kind"], profile["label"], profile["id"], profile["name"] = "workflow", "LunaFox workflow", wfID, wfName
 	default:
 		return nil
 	}
@@ -599,7 +599,7 @@ func (s *Service) recordCreatedTask(conn *Connection, req TaskRequest, result in
 	}
 	entries := createdTaskEntries(conn.Resource.Provider, req, result)
 	if len(entries) == 0 {
-		warning := "ASM 已接收任务，但响应中没有可识别的任务 ID"
+		warning := "the ASM accepted the task, but the response has no recognizable task ID"
 		s.logger.Warn(warning, zap.String("resource_id", conn.Resource.ID), zap.String("provider", conn.Resource.Provider))
 		return withHistoryMetadata(result, "", 0, nil, []string{warning})
 	}

@@ -208,21 +208,21 @@ WHERE msg.role = 'assistant'
 			}
 		}
 
-		notice := "任务因服务重启已中断。"
+		notice := "Task interrupted by service restart."
 		reason := "process_restarted"
 		switch eventType {
 		case "timeout":
-			notice = "任务等待审批超时，已自动拒绝。"
+			notice = "Task approval wait timed out; rejected automatically."
 			reason = "hitl_timeout"
 		case "error":
-			notice = "任务执行失败，已停止。"
+			notice = "Task execution failed; stopped."
 			reason = "execution_error"
 		case "cancelled":
 			if decision == "reject" && comment != "process restarted" {
-				notice = "任务审批已拒绝，执行已停止。"
+				notice = "Task approval rejected; execution stopped."
 				reason = "hitl_rejected"
 			} else if comment == "process restarted" {
-				notice = "任务因服务重启已中断，审批已取消。"
+				notice = "Task interrupted by service restart; approval cancelled."
 			}
 		default:
 			eventType = "cancelled"
@@ -740,7 +740,7 @@ func (h *AgentHandler) waitHITLApproval(runCtx context.Context, cancelRun contex
 	}
 
 	if cfg.Reviewer == "audit_agent" {
-		emitHITL("hitl_audit_agent_started", "审计 Agent 正在审查此请求", map[string]interface{}{
+		emitHITL("hitl_audit_agent_started", "the audit agent is reviewing this request", map[string]interface{}{
 			"conversationId": conversationID,
 			"interruptId":    p.InterruptID,
 			"toolName":       toolName,
@@ -754,7 +754,7 @@ func (h *AgentHandler) waitHITLApproval(runCtx context.Context, cancelRun contex
 		now := time.Now()
 		_, _ = h.db.Exec(`UPDATE hitl_interrupts SET status='decided', decision=?, decision_comment=?, decided_at=?, decided_by='audit_agent' WHERE id=?`,
 			ad.Decision, ad.Comment, now, p.InterruptID)
-		emitHITL("hitl_audit_agent", "审计 Agent 已裁决", map[string]interface{}{
+		emitHITL("hitl_audit_agent", "audit agent has ruled", map[string]interface{}{
 			"conversationId": conversationID,
 			"interruptId":    p.InterruptID,
 			"toolName":       toolName,
@@ -768,7 +768,7 @@ func (h *AgentHandler) waitHITLApproval(runCtx context.Context, cancelRun contex
 			"reviewer":       "audit_agent",
 		})
 		if ad.Decision == "reject" {
-			emitHITL("hitl_rejected", "审计 Agent 拒绝本次工具调用", map[string]interface{}{
+			emitHITL("hitl_rejected", "Audit agent rejected this tool call", map[string]interface{}{
 				"conversationId": conversationID,
 				"interruptId":    p.InterruptID,
 				"toolName":       toolName,
@@ -781,7 +781,7 @@ func (h *AgentHandler) waitHITLApproval(runCtx context.Context, cancelRun contex
 			})
 			return &ad, nil
 		}
-		emitHITL("hitl_resumed", "审计 Agent 已通过，继续执行", map[string]interface{}{
+		emitHITL("hitl_resumed", "Audit agent passed; continuing execution", map[string]interface{}{
 			"conversationId": conversationID,
 			"interruptId":    p.InterruptID,
 			"toolName":       toolName,
@@ -797,7 +797,7 @@ func (h *AgentHandler) waitHITLApproval(runCtx context.Context, cancelRun contex
 		return &ad, nil
 	}
 
-	emitHITL("hitl_interrupt", "命中人机协同审批", map[string]interface{}{
+	emitHITL("hitl_interrupt", "hit HITL approval", map[string]interface{}{
 		"conversationId": conversationID,
 		"interruptId":    p.InterruptID,
 		"mode":           cfg.Mode,
@@ -828,10 +828,10 @@ func (h *AgentHandler) waitHITLApproval(runCtx context.Context, cancelRun contex
 		return nil, waitErr
 	}
 	if d.Decision == "reject" {
-		rejectMsg := "人工拒绝本次工具调用，模型将基于反馈继续迭代"
+		rejectMsg := "a human rejected this tool call; the model will continue iterating on the feedback"
 		timedOut := strings.Contains(strings.ToLower(strings.TrimSpace(d.Comment)), "timeout")
 		if timedOut {
-			rejectMsg = "审批超时，安全起见已自动拒绝，模型将基于反馈继续迭代"
+			rejectMsg = "approval timed out; rejected automatically for safety, and the model continues iterating on the feedback"
 		}
 		status := "decided"
 		decidedBy := "human"
@@ -853,7 +853,7 @@ func (h *AgentHandler) waitHITLApproval(runCtx context.Context, cancelRun contex
 		})
 		return &d, nil
 	}
-	emitHITL("hitl_resumed", "人工确认通过，继续执行", map[string]interface{}{
+	emitHITL("hitl_resumed", "manual confirmation passed; continuing execution", map[string]interface{}{
 		"conversationId": conversationID,
 		"interruptId":    p.InterruptID,
 		"toolName":       toolName,
@@ -954,7 +954,7 @@ func (h *AgentHandler) DecideHITLInterrupt(c *gin.Context) {
 		return
 	}
 	if !h.hitlInterruptAllowed(c, req.InterruptID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	if err := h.hitlManager.ResolveInterrupt(req.InterruptID, req.Decision, req.Comment, req.EditedArguments); err != nil {
@@ -962,7 +962,7 @@ func (h *AgentHandler) DecideHITLInterrupt(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "hitl", "decision", "HITL 审批决策", "hitl_interrupt", req.InterruptID, map[string]interface{}{
+		h.audit.RecordOK(c, "hitl", "decision", "HITL approval decision", "hitl_interrupt", req.InterruptID, map[string]interface{}{
 			"decision": req.Decision,
 		})
 	}
@@ -982,7 +982,7 @@ func (h *AgentHandler) DismissHITLInterrupt(c *gin.Context) {
 		return
 	}
 	if !h.hitlInterruptAllowed(c, req.InterruptID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	res, err := h.db.Exec(`UPDATE hitl_interrupts SET status='cancelled', decision='reject',
@@ -1047,7 +1047,7 @@ func (h *AgentHandler) GetHITLConversationConfig(c *gin.Context) {
 		return
 	}
 	if !h.hitlConversationAllowed(c, conversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	cfg, err := h.loadHITLConversationConfig(conversationID)
@@ -1081,12 +1081,12 @@ func (h *AgentHandler) RequireHITLConversationHumanApproval(c *gin.Context) {
 	conversationID := strings.TrimSpace(c.Param("conversationId"))
 	session, ok := security.CurrentSession(c)
 	if !ok || !session.Permissions["hitl:write"] || !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("hitl:write"), "conversation", conversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	if err := h.db.RequireConversationHumanApproval(conversationID, h.hitlEffectiveDefaultTimeoutSeconds()); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "对话不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "conversation does not exist"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -1107,7 +1107,7 @@ func (h *AgentHandler) UpsertHITLConversationConfig(c *gin.Context) {
 		return
 	}
 	if !h.hitlConversationAllowed(c, req.ConversationID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	req.Mode = normalizeHitlMode(req.Mode)
@@ -1179,7 +1179,7 @@ func (h *AgentHandler) GetHITLDefaultConfig(c *gin.Context) {
 // UpdateHITLDefaultConfig 将全局默认人机协同配置写入 config.yaml。
 func (h *AgentHandler) UpdateHITLDefaultConfig(c *gin.Context) {
 	if h.hitlDefaultReviewerSaver == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL 配置持久化不可用"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL configuration persistence unavailable"})
 		return
 	}
 	var req setHitlDefaultConfigReq
@@ -1204,7 +1204,7 @@ func (h *AgentHandler) UpdateHITLDefaultConfig(c *gin.Context) {
 		h.config.Hitl.DefaultTimeoutSeconds = &timeoutSeconds
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "hitl", "default_config_update", "HITL 全局默认配置更新", "hitl_config", "default", nil)
+		h.audit.RecordOK(c, "hitl", "default_config_update", "HITL global default configuration updated", "hitl_config", "default", nil)
 	}
 	out := h.hitlDefaultConfigResponse()
 	out["ok"] = true
@@ -1219,7 +1219,7 @@ func (h *AgentHandler) GetHITLDefaultReviewer(c *gin.Context) {
 // UpdateHITLDefaultReviewer 将全局默认审批方写入 config.yaml（未选会话时切换审批方）。
 func (h *AgentHandler) UpdateHITLDefaultReviewer(c *gin.Context) {
 	if h.hitlDefaultReviewerSaver == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL 配置持久化不可用"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL configuration persistence unavailable"})
 		return
 	}
 	var req setHitlDefaultReviewerReq
@@ -1237,7 +1237,7 @@ func (h *AgentHandler) UpdateHITLDefaultReviewer(c *gin.Context) {
 		h.config.Hitl.DefaultReviewer = reviewer
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "hitl", "default_reviewer_update", "HITL 全局默认审批方更新", "hitl_config", "default_reviewer", nil)
+		h.audit.RecordOK(c, "hitl", "default_reviewer_update", "HITL global default approver updated", "hitl_config", "default_reviewer", nil)
 	}
 	out := h.hitlDefaultConfigResponse()
 	out["ok"] = true
@@ -1247,7 +1247,7 @@ func (h *AgentHandler) UpdateHITLDefaultReviewer(c *gin.Context) {
 // SetHITLGlobalToolWhitelist 整表替换 config.yaml 中的全局免审批工具白名单。
 func (h *AgentHandler) SetHITLGlobalToolWhitelist(c *gin.Context) {
 	if h.hitlWhitelistSaver == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL 配置持久化不可用"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL configuration persistence unavailable"})
 		return
 	}
 	var req setHitlGlobalWhitelistReq
@@ -1261,7 +1261,7 @@ func (h *AgentHandler) SetHITLGlobalToolWhitelist(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "hitl", "tool_whitelist_update", "HITL 全局白名单更新", "hitl_config", "tool_whitelist", nil)
+		h.audit.RecordOK(c, "hitl", "tool_whitelist_update", "HITL global allowlist update", "hitl_config", "tool_whitelist", nil)
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"ok":                        true,
@@ -1274,7 +1274,7 @@ func (h *AgentHandler) SetHITLGlobalToolWhitelist(c *gin.Context) {
 // MergeHITLGlobalToolWhitelist 无会话 ID 时将侧栏提交的免审批工具合并进 config.yaml（与 PUT /hitl/config 中白名单落盘规则一致）。
 func (h *AgentHandler) MergeHITLGlobalToolWhitelist(c *gin.Context) {
 	if h.hitlWhitelistSaver == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL 配置持久化不可用"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "HITL configuration persistence unavailable"})
 		return
 	}
 	var req mergeHitlGlobalWhitelistReq

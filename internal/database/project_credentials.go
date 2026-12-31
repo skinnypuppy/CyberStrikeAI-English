@@ -252,13 +252,13 @@ func (db *DB) CreateProjectCredential(projectID string, in ProjectCredentialInpu
 	projectID = strings.TrimSpace(projectID)
 	label := strings.TrimSpace(in.Label)
 	if projectID == "" || label == "" || utf8.RuneCountInString(label) > 120 {
-		return nil, errors.New("凭据名称必填且不超过 120 字符")
+		return nil, errors.New("credential name is required and max 120 characters")
 	}
 	if strings.TrimSpace(in.Secret) == "" {
-		return nil, errors.New("创建凭据时必须提供密钥/密码值")
+		return nil, errors.New("key/password value required when creating credentials")
 	}
 	if len(in.Secret) > 16384 {
-		return nil, errors.New("凭据值不能超过 16 KiB")
+		return nil, errors.New("credential values cannot exceed 16 KiB")
 	}
 	expiresAt, err := parseOptionalExpiry(in.ExpiresAt)
 	if err != nil {
@@ -311,14 +311,14 @@ func (db *DB) UpdateProjectCredential(projectID, credID string, in ProjectCreden
 		return nil, err
 	}
 	if in.ExpectedRevision > 0 && existing.Revision != in.ExpectedRevision {
-		return nil, errors.New("凭据版本冲突，请刷新后重试")
+		return nil, errors.New("credential version conflict; refresh and retry")
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
 		label = existing.Label
 	}
 	if utf8.RuneCountInString(label) > 120 {
-		return nil, errors.New("凭据名称不超过 120 字符")
+		return nil, errors.New("credential names max 120 characters")
 	}
 	targetScope, _ := MergeCredentialTargetScopes(in.TargetScope, in.TargetScopes)
 	if utf8.RuneCountInString(targetScope) > MaxCredentialTargetScopeRunes {
@@ -327,7 +327,7 @@ func (db *DB) UpdateProjectCredential(projectID, credID string, in ProjectCreden
 	hint := existing.SecretHint
 	if strings.TrimSpace(in.Secret) != "" {
 		if len(in.Secret) > 16384 {
-			return nil, errors.New("凭据值不能超过 16 KiB")
+			return nil, errors.New("credential values cannot exceed 16 KiB")
 		}
 		key, err := db.SecretKey()
 		if err != nil {
@@ -421,10 +421,10 @@ func (db *DB) RevealProjectCredential(projectID, credID, targetURL, purpose stri
 		return nil, err
 	}
 	if item.Status == "revoked" {
-		return nil, errors.New("该凭据已撤销，禁止提取使用")
+		return nil, errors.New("these credentials were revoked and must not be extracted for use")
 	}
 	if item.Status == "expired" {
-		return nil, errors.New("该凭据已过期，请先轮换密钥或更新有效期")
+		return nil, errors.New("these credentials expired; rotate the key or update the validity first")
 	}
 	if len(item.AllowedPurposes) > 0 {
 		reqPurpose := strings.ToLower(strings.TrimSpace(purpose))
@@ -450,7 +450,7 @@ func (db *DB) RevealProjectCredential(projectID, credID, targetURL, purpose stri
 	}
 	secret, err := decryptProjectSecret(key, item.ProjectID, item.ID, secretEnc)
 	if err != nil {
-		return nil, errors.New("凭据解密失败（请核对 CSAI_SECRET_KEY / data/secret.key）")
+		return nil, errors.New("credential decryption failed (check CSAI_SECRET_KEY / data/secret.key)")
 	}
 	return &ProjectCredentialRevealed{
 		ProjectCredentialSummary: item,

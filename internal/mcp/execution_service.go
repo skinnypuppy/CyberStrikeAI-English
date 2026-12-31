@@ -339,17 +339,17 @@ func (s *ExecutionService) finishEntry(ctx context.Context, entry *executionEntr
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
 			entry.exec.Status = ToolExecutionStatusHardTimeout
-			entry.exec.Error = "工具执行超过硬超时限制"
+			entry.exec.Error = "tool execution exceeded hard timeout"
 		case errors.Is(err, context.Canceled):
 			entry.exec.Status = ToolExecutionStatusCancelled
-			entry.exec.Error = "已手动终止或任务已取消"
+			entry.exec.Error = "manually terminated or task cancelled"
 		default:
 			entry.exec.Status = ToolExecutionStatusFailed
 			entry.exec.Error = err.Error()
 		}
 	} else if result != nil && result.Blocked {
 		entry.exec.Status = ToolExecutionStatusBlocked
-		entry.exec.Error = firstToolResultText(result, "工具调用已被安全规则拦截")
+		entry.exec.Error = firstToolResultText(result, "tool call blocked by security rules")
 		entry.exec.Result = result
 	} else if result != nil && result.IsError {
 		if cancelledWithUserNote {
@@ -360,20 +360,20 @@ func (s *ExecutionService) finishEntry(ctx context.Context, entry *executionEntr
 			entry.exec.Error = ""
 		} else {
 			entry.exec.Status = ToolExecutionStatusFailed
-			entry.exec.Error = firstToolResultText(result, "工具执行返回错误结果")
+			entry.exec.Error = firstToolResultText(result, "tool execution returned an error result")
 		}
 		entry.exec.Result = result
 	} else {
 		entry.exec.Status = ToolExecutionStatusCompleted
 		if result == nil {
-			result = &ToolResult{Content: []Content{{Type: "text", Text: "工具执行完成，但未返回结果"}}}
+			result = &ToolResult{Content: []Content{{Type: "text", Text: "tool execution completed but returned no result"}}}
 			entry.result = result
 		}
 		entry.exec.Result = result
 	}
 	if cancellationUnconfirmed {
 		entry.exec.Status = ToolExecutionStatusOrphaned
-		entry.exec.Error = "取消已请求，但远端 MCP 未确认执行已停止"
+		entry.exec.Error = "cancellation requested, but the remote MCP has not confirmed the execution stopped"
 		runlease.FromContext(ctx).MarkUnconfirmed(id, entry.exec.Error)
 	}
 	finalExec := cloneToolExecution(entry.exec)
@@ -656,12 +656,12 @@ func isBackgroundWaitToolResult(result *ToolResult) bool {
 	hasRunningStatus := strings.Contains(text, "status: running") || strings.Contains(text, "status: queued") ||
 		strings.Contains(text, `"status": "running"`) || strings.Contains(text, `"status":"running"`) ||
 		strings.Contains(text, `"status": "queued"`) || strings.Contains(text, `"status":"queued"`)
-	hasSoftWaitSignal := strings.Contains(text, "工具已提交到后台执行") ||
-		strings.Contains(text, "本次等待已到达") ||
+	hasSoftWaitSignal := strings.Contains(text, "tool submitted for background execution") ||
+		strings.Contains(text, "this wait period reached") ||
 		strings.Contains(text, "wait_timeout:") ||
 		strings.Contains(text, "background execution") ||
 		strings.Contains(text, "still running") ||
-		strings.Contains(text, "仍未完成")
+		strings.Contains(text, "still incomplete")
 	return hasExecutionID && hasRunningStatus && hasSoftWaitSignal
 }
 

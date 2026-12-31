@@ -48,7 +48,7 @@ func TestDeepAssessmentFilesPreviewSocketSkipAndUTF8ScreenshotsEvidenceZIP(t *te
 	if err := os.MkdirAll(filepath.Join(stepDir, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stepDir, "poc_验证脚本.py"), []byte("print('ok')\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(stepDir, "poc_verification脚本.py"), []byte("print('ok')\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	// Minimal valid 1x1 PNG bytes for screenshot bundling test (#279)
@@ -60,7 +60,7 @@ func TestDeepAssessmentFilesPreviewSocketSkipAndUTF8ScreenshotsEvidenceZIP(t *te
 		0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
 		0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
 	}
-	if err := os.WriteFile(filepath.Join(stepDir, "sub", "越权后台截图.png"), pngBytes, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(stepDir, "sub", "privilege escalation后台截图.png"), pngBytes, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	// Create a Unix domain socket inside workspace to verify ZIP export skips special entries cleanly (#199)
@@ -88,14 +88,14 @@ func TestDeepAssessmentFilesPreviewSocketSkipAndUTF8ScreenshotsEvidenceZIP(t *te
 		ID:          "assess-zip-1",
 		OwnerID:     admin.ID,
 		ExecutorID:  admin.ID,
-		Name:        "核心支付网关越权深度测评报告与超长中文文件名截断边界验证测试任务名称",
-		Objective:   "验证越权",
-		Criteria:    "验证越权",
+		Name:        "核心支付网offprivilege escalationdeep assessmentreport与超长medium文文件名截断boundaryverificationtesttask名称",
+		Objective:   "verificationprivilege escalation",
+		Criteria:    "verificationprivilege escalation",
 		Concurrency: 2,
 		Status:      "completed",
 		Summary:     "已完成核验",
 		Steps: []deepassessment.Step{
-			{ID: "s1", Title: "后台订单越权探测", Status: "completed", ConversationID: convID},
+			{ID: "s1", Title: "后台订单privilege escalationprobe", Status: "completed", ConversationID: convID},
 		},
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -121,12 +121,12 @@ func TestDeepAssessmentFilesPreviewSocketSkipAndUTF8ScreenshotsEvidenceZIP(t *te
 	// 1. Directory listing & text preview
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/files/assess-zip-1?scope=s1", nil))
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "poc_验证脚本.py") {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "poc_verification脚本.py") {
 		t.Fatalf("unexpected files list: %d %s", w.Code, w.Body.String())
 	}
 
 	w = httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/files/assess-zip-1?scope=s1&path=poc_验证脚本.py&preview=1", nil))
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/files/assess-zip-1?scope=s1&path=poc_verification脚本.py&preview=1", nil))
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "print('ok')") {
 		t.Fatalf("unexpected file preview: %d %s", w.Code, w.Body.String())
 	}
@@ -146,12 +146,12 @@ func TestDeepAssessmentFilesPreviewSocketSkipAndUTF8ScreenshotsEvidenceZIP(t *te
 		if !utf8.ValidString(zf.Name) || zf.NonUTF8 {
 			t.Fatalf("ZIP entry lost UTF-8 validity: %q (NonUTF8=%v)", zf.Name, zf.NonUTF8)
 		}
-		if strings.HasSuffix(zf.Name, "poc_验证脚本.py") {
+		if strings.HasSuffix(zf.Name, "poc_verification脚本.py") {
 			foundScript = true
 		}
 	}
 	if !foundScript {
-		t.Fatal("poc_验证脚本.py missing from workspace ZIP")
+		t.Fatal("poc_verification脚本.py missing from workspace ZIP")
 	}
 
 	// 3. Evidence ZIP automatically bundles task/step screenshots (#279) with valid UTF-8 names (#211)
@@ -169,7 +169,7 @@ func TestDeepAssessmentFilesPreviewSocketSkipAndUTF8ScreenshotsEvidenceZIP(t *te
 		if !utf8.ValidString(zf.Name) || zf.NonUTF8 {
 			t.Fatalf("evidence ZIP entry invalid UTF-8: %q", zf.Name)
 		}
-		if strings.HasPrefix(zf.Name, "screenshots/") && strings.HasSuffix(zf.Name, "越权后台截图.png") {
+		if strings.HasPrefix(zf.Name, "screenshots/") && strings.HasSuffix(zf.Name, "privilege escalation后台截图.png") {
 			foundScreenshot = true
 		}
 	}

@@ -39,7 +39,7 @@ func TestNormalizeLanguage(t *testing.T) {
 
 func TestLanguageRequirementCoversEverySupportedLanguage(t *testing.T) {
 	markers := map[string]string{
-		LanguageChinese: "输出语言要求",
+		LanguageChinese: "output语言要求",
 		LanguageEnglish: "Output language requirement",
 		LanguageRussian: "Требование к языку вывода",
 		LanguageArabic:  "متطلب لغة المخرجات",
@@ -129,7 +129,7 @@ func TestGraphLabelsKeepChineseWhenLanguageIsEmpty(t *testing.T) {
 	}
 	for _, n := range g.Nodes {
 		if n.ID == h.ID {
-			if !strings.Contains(n.Body, "方向特征: legacy direction") {
+			if !strings.Contains(n.Body, "direction features: legacy direction") {
 				t.Fatalf("legacy task should keep the Chinese label, got %q", n.Body)
 			}
 			return
@@ -148,10 +148,10 @@ func TestGraphLabelsForLanguage(t *testing.T) {
 	if got := graphLabelsFor(LanguageArabic).memoryTitle; got != "ملخص ضغط جلسة Pi" {
 		t.Errorf("Arabic memory title = %q", got)
 	}
-	if got := graphLabelsFor("").hypothesisDirection; got != "方向特征: " {
+	if got := graphLabelsFor("").hypothesisDirection; got != "direction features: " {
 		t.Errorf("empty language fallback = %q", got)
 	}
-	if got := graphLabelsFor("xx-XX").hypothesisDirection; got != "方向特征: " {
+	if got := graphLabelsFor("xx-XX").hypothesisDirection; got != "direction features: " {
 		t.Errorf("unknown language fallback = %q", got)
 	}
 }
@@ -250,7 +250,7 @@ func TestGraphLanguageKeepsOriginalText(t *testing.T) {
 	s, task := fixture(t)
 	const original = "原始内容 — example"
 	for lang, want := range map[string]string{
-		LanguageChinese: "范围", LanguageEnglish: "Scope", LanguageRussian: "Область", LanguageArabic: "النطاق",
+		LanguageChinese: "scope", LanguageEnglish: "Scope", LanguageRussian: "Область", LanguageArabic: "النطاق",
 	} {
 		if err := s.Change(task.ID, "", "runtime_config", "", func(v *Task) error {
 			v.Language, v.Scope = lang, original
@@ -284,8 +284,8 @@ func TestGraphLanguageAcceptanceMessage(t *testing.T) {
 
 func TestSessionNoticesFollowLanguage(t *testing.T) {
 	for lang, want := range map[string][2]string{
-		"":              {"已创建执行会话", "Pi 已保存"},
-		LanguageChinese: {"已创建执行会话", "Pi 已保存"},
+		"":              {"created执行session", "Pi saved"},
+		LanguageChinese: {"created执行session", "Pi saved"},
 		LanguageEnglish: {"Session created", "Pi saved"},
 		LanguageRussian: {"Сеанс создан", "Pi сохранил"},
 		LanguageArabic:  {"أُنشئت الجلسة", "حفظ Pi"},

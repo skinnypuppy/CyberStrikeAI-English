@@ -11,7 +11,7 @@ func TestTargetScopeGuardDefaultBlacklistAllowsOtherTargets(t *testing.T) {
 		"targets": ["https://app.example.com"],
 		"exclude": ["pay.example.com", "*.staging.example.com", "10.42.0.0/16"],
 		"constraints": [
-			{"kind": "deny", "text": "禁止触碰 192.168.99.88 和 sso.example.com", "origin": "human"}
+			{"kind": "deny", "text": "forbidden触碰 192.168.99.88 和 sso.example.com", "origin": "human"}
 		]
 	}`
 	g := BuildTargetScopeGuardFromScopeJSON(scopeJSON)

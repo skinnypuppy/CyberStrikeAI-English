@@ -262,7 +262,7 @@ func TestUnifiedRoadmapE2E_LivePTYTakeoverReceiptAndCapabilityLadder(t *testing.
 		ConversationID: conv.ID,
 		ProjectID:      proj.ID,
 		Title:          "Interactive Auth Bypass on portal.corp-target.test",
-		Type:           "认证绕过",
+		Type:           "authentication绕过",
 		Severity:       "critical",
 		Status:         "confirmed",
 		Target:         "https://portal.corp-target.test",

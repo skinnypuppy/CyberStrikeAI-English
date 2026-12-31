@@ -115,11 +115,11 @@ func recordAssessmentReport(tx *sql.Tx, v *Vulnerability) error {
 		}
 		raw, _ := json.Marshal(refs)
 		state = "reported"
-		if _, err = tx.Exec("INSERT INTO deep_assessment_finding_reviews(id,vulnerability_id,task_id,step_id,verdict,reason,evidence_json,created_at) VALUES(?,?,?,?,'reported',?,?,?)", uuid.NewString(), v.ID, task, step, "原始复现回执已绑定，待独立复核。", string(raw), time.Now().UTC()); err != nil {
+		if _, err = tx.Exec("INSERT INTO deep_assessment_finding_reviews(id,vulnerability_id,task_id,step_id,verdict,reason,evidence_json,created_at) VALUES(?,?,?,?,'reported',?,?,?)", uuid.NewString(), v.ID, task, step, "Original reproduction receipts bound; pending independent review.", string(raw), time.Now().UTC()); err != nil {
 			return err
 		}
 	}
-	return findingGraph(tx, v.ID, task, step, v.Title, "查看关联漏洞中的复现步骤、证据及独立复核记录。", state, refs)
+	return findingGraph(tx, v.ID, task, step, v.Title, "View reproduction steps, evidence, and independent review records in the linked vulnerabilities.", state, refs)
 }
 func (db *DB) ReviewAssessmentFinding(task, step, id, verdict, reason string, refs []string, requestIDs ...string) error {
 	return db.reviewAssessmentFinding(task, step, id, verdict, reason, refs, nil, requestIDs...)

@@ -80,17 +80,17 @@ type RunCommandResponse struct {
 func (h *TerminalHandler) RunCommand(c *gin.Context) {
 	var req RunCommandRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请求体无效，需要 command 字段"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body; the command field is required"})
 		return
 	}
 
 	cmdStr := strings.TrimSpace(req.Command)
 	if cmdStr == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "command 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "command cannot be empty"})
 		return
 	}
 	if len(cmdStr) > terminalMaxCommandLen {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "命令过长"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "command too long"})
 		return
 	}
 
@@ -118,14 +118,14 @@ func (h *TerminalHandler) RunCommand(c *gin.Context) {
 	if req.Cwd != "" {
 		absCwd, err := filepath.Abs(req.Cwd)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "工作目录无效"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid working directory"})
 			return
 		}
 		cur, _ := os.Getwd()
 		curAbs, _ := filepath.Abs(cur)
 		rel, err := filepath.Rel(curAbs, absCwd)
 		if err != nil || strings.HasPrefix(rel, "..") || rel == ".." {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "工作目录必须在当前进程目录下"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the working directory must be under the current process directory"})
 			return
 		}
 		cmd.Dir = absCwd
@@ -140,7 +140,7 @@ func (h *TerminalHandler) RunCommand(c *gin.Context) {
 	stderrBytes := stderr.Bytes()
 
 	// 限制输出长度，防止内存占用过大（复制后截断，避免修改原 buffer）
-	truncSuffix := []byte("\n...(输出已截断)\n")
+	truncSuffix := []byte("\n...(output truncated)\n")
 	if len(stdoutBytes) > terminalMaxOutputLen {
 		tmp := make([]byte, terminalMaxOutputLen+len(truncSuffix))
 		n := copy(tmp, stdoutBytes[:terminalMaxOutputLen])
@@ -170,7 +170,7 @@ func (h *TerminalHandler) RunCommand(c *gin.Context) {
 				Stdout:   so,
 				Stderr:   se,
 				ExitCode: -1,
-				Error:    "命令执行超时（" + terminalTimeout.String() + "）",
+				Error:    "command execution timed out (" + terminalTimeout.String() + "）",
 			}
 			c.JSON(http.StatusOK, resp)
 			return
@@ -206,16 +206,16 @@ type streamEvent struct {
 func (h *TerminalHandler) RunCommandStream(c *gin.Context) {
 	var req RunCommandRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请求体无效，需要 command 字段"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body; the command field is required"})
 		return
 	}
 	cmdStr := strings.TrimSpace(req.Command)
 	if cmdStr == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "command 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "command cannot be empty"})
 		return
 	}
 	if len(cmdStr) > terminalMaxCommandLen {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "命令过长"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "command too long"})
 		return
 	}
 	shell := req.Shell
@@ -239,14 +239,14 @@ func (h *TerminalHandler) RunCommandStream(c *gin.Context) {
 	if req.Cwd != "" {
 		absCwd, err := filepath.Abs(req.Cwd)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "工作目录无效"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid working directory"})
 			return
 		}
 		cur, _ := os.Getwd()
 		curAbs, _ := filepath.Abs(cur)
 		rel, err := filepath.Rel(curAbs, absCwd)
 		if err != nil || strings.HasPrefix(rel, "..") || rel == ".." {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "工作目录必须在当前进程目录下"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the working directory must be under the current process directory"})
 			return
 		}
 		cmd.Dir = absCwd

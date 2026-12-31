@@ -43,7 +43,7 @@ func RegisterProjectKnowledgeRoutes(protected *gin.RouterGroup, current func() *
 			if c.Request.Method == http.MethodGet {
 				c.JSON(http.StatusOK, gin.H{"enabled": false})
 			} else {
-				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "知识库未启用"})
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "knowledge base not enabled"})
 			}
 			return
 		}
@@ -59,7 +59,7 @@ func (h *KnowledgeHandler) projectKnowledge(c *gin.Context) {
 	session, _ := security.CurrentSession(c)
 	write := c.Request.Method == http.MethodPut
 	if write && !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("project:read"), "project", id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权读取该项目"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no permission to read this project"})
 		return
 	}
 	current, err := h.db.GetProjectKnowledge(id)
@@ -76,7 +76,7 @@ func (h *KnowledgeHandler) projectKnowledge(c *gin.Context) {
 			return
 		}
 		if !canEdit {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权修改该项目"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to modify project"})
 			return
 		}
 		next, err = readProjectKnowledgeUpdate(c)
@@ -100,13 +100,13 @@ func (h *KnowledgeHandler) projectKnowledge(c *gin.Context) {
 		// Retain stale references until the user explicitly unlinks them.
 		for _, category := range refs.Categories {
 			if category.Missing && !slices.Contains(current.Categories, category.Category) {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "新增的知识目录不存在，请刷新后重试"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "the new knowledge category does not exist; refresh and retry"})
 				return
 			}
 		}
 		for _, item := range refs.PinnedItems {
 			if item.Missing && !slices.Contains(current.PinnedItemIDs, item.ID) {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "新增的置顶文档不存在，请刷新后重试"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "the new pinned document does not exist; refresh and retry"})
 				return
 			}
 		}
@@ -117,7 +117,7 @@ func (h *KnowledgeHandler) projectKnowledge(c *gin.Context) {
 		}
 		next = *saved
 		if h.audit != nil {
-			h.audit.RecordOK(c, "project", "update_project_knowledge", "更新项目知识关联", "project", id,
+			h.audit.RecordOK(c, "project", "update_project_knowledge", "update project knowledge links", "project", id,
 				gin.H{"version": next.Version, "categories": len(next.Categories), "pins": len(next.PinnedItemIDs)})
 		}
 	}
@@ -149,13 +149,13 @@ func readProjectKnowledgeUpdate(c *gin.Context) (database.ProjectKnowledge, erro
 func (h *KnowledgeHandler) projectKnowledgeError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, database.ErrProjectNotFound):
-		c.JSON(http.StatusNotFound, gin.H{"error": "项目不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "project does not exist"})
 	case errors.Is(err, database.ErrInvalidProjectKnowledge):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	case errors.Is(err, database.ErrProjectKnowledgeConflict), errors.Is(err, database.ErrProjectKnowledgeArchived):
 		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 	default:
 		h.logger.Error("访问项目知识失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "访问项目知识失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to access project knowledge"})
 	}
 }

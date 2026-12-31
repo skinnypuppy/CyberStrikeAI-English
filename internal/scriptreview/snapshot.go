@@ -64,7 +64,7 @@ func words(command string) ([]word, error) {
 				quote = 0
 			} else {
 				if quote == '"' && (c == '$' || c == '`') {
-					return nil, errors.New("动态 Shell 展开不能静态审查")
+					return nil, errors.New("dynamic shell expansion cannot be statically reviewed")
 				}
 				b.WriteByte(c)
 			}
@@ -75,7 +75,7 @@ func words(command string) ([]word, error) {
 			continue
 		}
 		if strings.ContainsRune(";&|<>\n\r$`()", rune(c)) {
-			return nil, errors.New("复合或动态 Shell 命令需要人工检查")
+			return nil, errors.New("compound or dynamic shell commands require manual review")
 		}
 		if c == ' ' || c == '\t' {
 			if start >= 0 {
@@ -88,7 +88,7 @@ func words(command string) ([]word, error) {
 		b.WriteByte(c)
 	}
 	if quote != 0 || escape {
-		return nil, errors.New("不完整的 Shell 引号")
+		return nil, errors.New("incomplete shell quoting")
 	}
 	if start >= 0 {
 		out = append(out, word{b.String(), start, len(command)})
@@ -148,7 +148,7 @@ func capture(command, cwd, root, containerRoot string) Snapshot {
 		if wrapper == "sudo" || wrapper == "doas" {
 			s.Applicable = true
 			s.Complete = false
-			s.Problem = "提权包装命令需要人工审查脚本与执行环境"
+			s.Problem = "privilege-escalation wrapper commands require manual review of the script and execution environment"
 			return s
 		}
 		if wrapper == "timeout" {
@@ -163,7 +163,7 @@ func capture(command, cwd, root, containerRoot string) Snapshot {
 			if idx >= len(tokens) {
 				s.Applicable = true
 				s.Complete = false
-				s.Problem = "无法完整静态解析 timeout 包装参数"
+				s.Problem = "the timeout wrapper parameters cannot be fully resolved statically"
 				return s
 			}
 			idx++ // duration token
@@ -186,7 +186,7 @@ func capture(command, cwd, root, containerRoot string) Snapshot {
 		if idx >= len(tokens) || strings.HasPrefix(tokens[idx].text, "-") {
 			s.Applicable = true
 			s.Complete = false
-			s.Problem = "无法完整静态解析命令包装参数"
+			s.Problem = "command wrapper parameters cannot be fully resolved statically"
 			return s
 		}
 	}
@@ -202,19 +202,19 @@ func capture(command, cwd, root, containerRoot string) Snapshot {
 			if (tokens[idx].text == "-c" || tokens[idx].text == "-e") && idx+1 < len(tokens) {
 				s.InlineCode = tokens[idx+1].text
 				s.Complete = false
-				s.Problem = "内联代码或模块执行需人工检查完整命令"
+				s.Problem = "inline code or module execution requires manual review of the full command"
 				return s
 			}
 			if tokens[idx].text == "-c" || tokens[idx].text == "-m" || tokens[idx].text == "-" || tokens[idx].text == "-e" {
 				s.Complete = false
-				s.Problem = "内联代码或模块执行需人工检查完整命令"
+				s.Problem = "inline code or module execution requires manual review of the full command"
 				return s
 			}
 			idx++
 		}
 		if idx >= len(tokens) {
 			s.Complete = false
-			s.Problem = "脚本路径缺失"
+			s.Problem = "script path missing"
 			return s
 		}
 		script = tokens[idx]
@@ -230,7 +230,7 @@ func capture(command, cwd, root, containerRoot string) Snapshot {
 	path, e = filepath.Abs(path)
 	if e != nil {
 		s.Complete = false
-		s.Problem = "脚本路径无效"
+		s.Problem = "invalid script path"
 		return s
 	}
 	var f *os.File
@@ -240,14 +240,14 @@ func capture(command, cwd, root, containerRoot string) Snapshot {
 		confined, err = os.OpenRoot(root)
 		if err != nil {
 			s.Complete = false
-			s.Problem = "无法打开沙箱工作区"
+			s.Problem = "cannot open sandbox workspace"
 			return s
 		}
 		defer confined.Close()
 		relative, err := filepath.Rel(root, path)
 		if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 			s.Complete = false
-			s.Problem = "脚本路径超出沙箱工作区"
+			s.Problem = "script path outside sandbox workspace"
 			return s
 		}
 		f, e = confined.Open(relative)
@@ -256,25 +256,25 @@ func capture(command, cwd, root, containerRoot string) Snapshot {
 	}
 	if e != nil {
 		s.Complete = false
-		s.Problem = "无法读取脚本"
+		s.Problem = "cannot read script"
 		return s
 	}
 	defer f.Close()
 	info, e := f.Stat()
 	if e != nil || !info.Mode().IsRegular() || info.Size() > 256<<10 {
 		s.Complete = false
-		s.Problem = "脚本不是普通文件或超过 256 KiB"
+		s.Problem = "the script is not a plain file or exceeds 256 KiB"
 		return s
 	}
 	data, e := io.ReadAll(io.LimitReader(f, (256<<10)+1))
 	if e != nil {
 		s.Complete = false
-		s.Problem = "脚本读取失败"
+		s.Problem = "failed to read script"
 		return s
 	}
 	if len(data) > 256<<10 || !utf8.Valid(data) || strings.IndexByte(string(data), 0) >= 0 {
 		s.Complete = false
-		s.Problem = "二进制文件不能作为脚本审查"
+		s.Problem = "binary files cannot be script-reviewed"
 		return s
 	}
 	related, relErr := collectPythonRelatedScripts(path, string(data), root, confined, (256<<10)-len(data))
@@ -326,16 +326,16 @@ func (s Snapshot) Pin() (string, error) {
 	}
 	sum := sha256.Sum256(data)
 	if hex.EncodeToString(sum[:]) != s.SHA256 {
-		return "", errors.New("脚本在审批期间已改变，请重新发起审批")
+		return "", errors.New("the script changed during approval; initiate the approval again")
 	}
 	for _, rf := range s.RelatedFiles {
 		rfData, rfErr := read(rf.Path)
 		if rfErr != nil {
-			return "", errors.New("关联脚本模块无法读取，请重新发起审批")
+			return "", errors.New("the linked script module cannot be read; initiate the approval again")
 		}
 		rfSum := sha256.Sum256(rfData)
 		if hex.EncodeToString(rfSum[:]) != rf.SHA256 {
-			return "", errors.New("关联 Python 模块在审批期间已改变，请重新发起审批")
+			return "", errors.New("the linked Python module changed during approval; initiate the approval again")
 		}
 	}
 	dir := filepath.Dir(s.Path)

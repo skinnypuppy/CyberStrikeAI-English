@@ -200,55 +200,55 @@ func assetValidationErrorf(format string, args ...interface{}) error {
 
 func validateAsset(a *Asset) error {
 	if a == nil {
-		return assetValidationErrorf("资产不能为空")
+		return assetValidationErrorf("assets cannot be empty")
 	}
 	if a.Host == "" && a.IP == "" && a.Domain == "" {
-		return assetValidationErrorf("资产目标不能为空")
+		return assetValidationErrorf("asset target cannot be empty")
 	}
 	if a.Port < 0 || a.Port > 65535 {
-		return assetValidationErrorf("端口必须在 0-65535 之间")
+		return assetValidationErrorf("the port must be between 0 and 65535")
 	}
 	if a.IP != "" && net.ParseIP(strings.Trim(a.IP, "[]")) == nil {
-		return assetValidationErrorf("IP 地址格式无效")
+		return assetValidationErrorf("invalid IP address format")
 	}
 	if a.Domain != "" {
 		ascii, err := idna.Lookup.ToASCII(strings.TrimSuffix(a.Domain, "."))
 		if err != nil || !validAssetDomain(ascii) {
-			return assetValidationErrorf("域名格式无效")
+			return assetValidationErrorf("invalid domain format")
 		}
 		a.Domain = strings.ToLower(ascii)
 	}
 	if a.Protocol != "" && !assetProtocolPattern.MatchString(a.Protocol) {
-		return assetValidationErrorf("协议格式无效")
+		return assetValidationErrorf("invalid protocol format")
 	}
 	if a.Status != "active" && a.Status != "inactive" {
-		return assetValidationErrorf("资产状态必须为 active 或 inactive")
+		return assetValidationErrorf("asset status must be active or inactive")
 	}
 	for name, value := range map[string]string{
-		"Host": a.Host, "域名": a.Domain, "协议": a.Protocol, "页面标题": a.Title,
-		"服务指纹": a.Server, "国家/地区": a.Country, "省份/州": a.Province, "城市": a.City,
-		"负责人": a.ResponsiblePerson, "部门": a.Department, "业务系统": a.BusinessSystem,
+		"Host": a.Host, "domain": a.Domain, "protocol": a.Protocol, "page title": a.Title,
+		"service fingerprint": a.Server, "country/region": a.Country, "province/state": a.Province, "city": a.City,
+		"owner": a.ResponsiblePerson, "department": a.Department, "business system": a.BusinessSystem,
 	} {
 		limit := 255
-		if name == "Host" || name == "页面标题" {
+		if name == "Host" || name == "page title" {
 			limit = 500
 		}
 		if utf8.RuneCountInString(value) > limit {
-			return assetValidationErrorf("%s不能超过 %d 个字符", name, limit)
+			return assetValidationErrorf("%s cannot exceed %d characters", name, limit)
 		}
 	}
 	if !oneOfAssetValue(a.Environment, "", "production", "staging", "testing", "development", "other") {
-		return assetValidationErrorf("环境必须为 production、staging、testing、development 或 other")
+		return assetValidationErrorf("environment must be production, staging, testing, development, or other")
 	}
 	if !oneOfAssetValue(a.Criticality, "", "critical", "high", "medium", "low") {
-		return assetValidationErrorf("重要性必须为 critical、high、medium 或 low")
+		return assetValidationErrorf("importance must be critical, high, medium, or low")
 	}
 	if len(a.Tags) > 30 {
-		return assetValidationErrorf("标签不能超过 30 个")
+		return assetValidationErrorf("tags cannot exceed 30")
 	}
 	for _, tag := range a.Tags {
 		if utf8.RuneCountInString(tag) > 64 {
-			return assetValidationErrorf("单个标签不能超过 64 个字符")
+			return assetValidationErrorf("a single tag cannot exceed 64 characters")
 		}
 	}
 	return nil
@@ -1355,7 +1355,7 @@ func normalizeBulkTags(tags []string) ([]string, error) {
 			continue
 		}
 		if utf8.RuneCountInString(tag) > 64 {
-			return nil, assetValidationErrorf("单个标签不能超过 64 个字符")
+			return nil, assetValidationErrorf("a single tag cannot exceed 64 characters")
 		}
 		if _, exists := seen[tag]; exists {
 			continue
@@ -1375,21 +1375,21 @@ func (db *DB) UpdateAssetsBulk(ids []string, patch AssetBulkPatch, access RBACLi
 	if patch.Status != nil {
 		value := strings.ToLower(strings.TrimSpace(*patch.Status))
 		if value != "active" && value != "inactive" {
-			return 0, assetValidationErrorf("资产状态必须为 active 或 inactive")
+			return 0, assetValidationErrorf("asset status must be active or inactive")
 		}
 		patch.Status = &value
 	}
 	if patch.Environment != nil {
 		value := strings.ToLower(strings.TrimSpace(*patch.Environment))
 		if !oneOfAssetValue(value, "", "production", "staging", "testing", "development", "other") {
-			return 0, assetValidationErrorf("环境值无效")
+			return 0, assetValidationErrorf("invalid environment value")
 		}
 		patch.Environment = &value
 	}
 	if patch.Criticality != nil {
 		value := strings.ToLower(strings.TrimSpace(*patch.Criticality))
 		if !oneOfAssetValue(value, "", "critical", "high", "medium", "low") {
-			return 0, assetValidationErrorf("重要性值无效")
+			return 0, assetValidationErrorf("invalid importance value")
 		}
 		patch.Criticality = &value
 	}
@@ -1444,7 +1444,7 @@ func (db *DB) UpdateAssetsBulk(ids []string, patch AssetBulkPatch, access RBACLi
 			merged = append(merged, tag)
 		}
 		if len(merged) > 30 {
-			return 0, assetValidationErrorf("批量修改后标签不能超过 30 个")
+			return 0, assetValidationErrorf("tags cannot exceed 30 after a batch edit")
 		}
 		tagsJSON, _ := json.Marshal(merged)
 		_, err := tx.Exec(`UPDATE assets SET
@@ -1784,7 +1784,7 @@ func (db *DB) GetAssetStats(access RBACListAccess, requestedDays ...int) (map[st
 	}
 	observation := map[string]interface{}{
 		"total": observedTotal, "observed": observed,
-		"meaning": "已有观察证据的资产。成功原始回执支持的测评观察，或带成功工具回执的已确认项目事实，同一资产只计一次。这不是扫描覆盖。",
+		"meaning": "Assets with existing observation evidence: assessment observations supported by successful raw receipts, or confirmed project facts with successful tool receipts. Each asset counts once. Not scan coverage.",
 	}
 	if observedTotal > 0 {
 		observation["rate"] = int(float64(observed) / float64(observedTotal) * 100)

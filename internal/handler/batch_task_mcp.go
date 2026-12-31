@@ -31,27 +31,27 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	// --- list ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskList,
-		Description:      "列出批量任务队列（精简摘要，省上下文）。含队列元数据、子任务 id/status/截断后的 message、各状态计数。完整子任务（含 result/error/conversationId/时间等）请用 batch_task_get(queue_id)。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确提及查看/管理批量任务、任务队列时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "列出批量任务队列",
+		Description:      "List batch task queues (concise summaries to save context). Includes queue metadata, subtask id/status/truncated message, and per-status counts. For complete subtasks (including result/error/conversationId/time), use batch_task_get(queue_id).\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly mentions viewing/managing batch tasks or task queues. Do not call it on your own initiative.",
+		ShortDescription: "list batch task queues",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"status": map[string]interface{}{
 					"type":        "string",
-					"description": "筛选状态：all（默认）、pending、running、paused、completed、cancelled",
+					"description": "filter status: all (default), pending, running, paused, completed, cancelled",
 					"enum":        []string{"all", "pending", "running", "paused", "completed", "cancelled"},
 				},
 				"keyword": map[string]interface{}{
 					"type":        "string",
-					"description": "按队列 ID 或标题模糊搜索",
+					"description": "fuzzy search by queue ID or title",
 				},
 				"page": map[string]interface{}{
 					"type":        "integer",
-					"description": "页码，从 1 开始，默认 1",
+					"description": "page number, starting at 1; default 1",
 				},
 				"page_size": map[string]interface{}{
 					"type":        "integer",
-					"description": "每页条数，默认 20，最大 100",
+					"description": "items per page; default 20, max 100",
 				},
 			},
 		},
@@ -82,10 +82,10 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 		if principal, ok := authctx.PrincipalFromContext(ctx); ok {
 			queues, total, err = h.batchTaskManager.ListQueuesForAccess(pageSize, offset, status, keyword, principal.UserID, principal.ScopeFor("tasks:read"))
 		} else {
-			return batchMCPTextResult("缺少认证身份", true), nil
+			return batchMCPTextResult("authentication identity missing", true), nil
 		}
 		if err != nil {
-			return batchMCPTextResult(fmt.Sprintf("列出队列失败: %v", err), true), nil
+			return batchMCPTextResult(fmt.Sprintf("failed to list queues: %v", err), true), nil
 		}
 		totalPages := (total + pageSize - 1) / pageSize
 		if totalPages == 0 {
@@ -112,14 +112,14 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	// --- get ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskGet,
-		Description:      "根据 queue_id 获取单个批量任务队列详情（含子任务列表、Cron、调度开关与最近错误信息）。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确提及查看/管理批量任务、任务队列时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "获取批量任务队列详情",
+		Description:      "Get a single batch task queue's details by queue_id (including the subtask list, cron, scheduling toggle, and latest errors).\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly mentions viewing/managing batch tasks or task queues. Do not call it on your own initiative.",
+		ShortDescription: "get batch task queue details",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 			},
 			"required": []string{"queue_id"},
@@ -127,11 +127,11 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		queue, ok := h.batchTaskManager.GetBatchQueue(qid)
 		if !ok {
-			return batchMCPTextResult("队列不存在: "+qid, true), nil
+			return batchMCPTextResult("queue does not exist: "+qid, true), nil
 		}
 		return batchMCPJSONResult(queue)
 	})
@@ -148,52 +148,52 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 【参数】tasks（字符串数组）或 tasks_text（多行，每行一条）二选一；每项是一条将来由系统按队列顺序执行的指令文案。agent_mode：single（Pi 单代理，默认）、deep / plan_execute / supervisor（需系统启用多代理）。非”把主对话拆给子代理”。schedule_mode：manual（默认）或 cron；cron 须填 cron_expr（5 段，如 “0 */6 * * *”）。
 
 【执行】默认创建后为 pending，不自动跑。execute_now=true 可创建后立即跑；否则之后调用 batch_task_start。Cron 自动下一轮需 schedule_enabled 为 true（可用 batch_task_schedule_enabled）。`,
-		ShortDescription: "任务管理：创建批量任务队列（登记多条指令，可选立即或 Cron）",
+		ShortDescription: "task management: create a batch task queue (register multiple instructions; optionally immediate or cron)",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"title": map[string]interface{}{
 					"type":        "string",
-					"description": "可选队列标题，便于在任务管理中识别",
+					"description": "optional queue title for easier identification in task management",
 				},
 				"role": map[string]interface{}{
 					"type":        "string",
-					"description": "队列使用的角色名，空表示默认",
+					"description": "role name used by the queue; empty means default",
 				},
 				"tasks": map[string]interface{}{
 					"type":        "array",
-					"description": "队列中的子任务指令，每项一条独立待执行文案（与 tasks_text 二选一）",
+					"description": "subtask instructions in the queue, one independent instruction each (either this or tasks_text)",
 					"items":       map[string]interface{}{"type": "string"},
 				},
 				"tasks_text": map[string]interface{}{
 					"type":        "string",
-					"description": "多行文本，每行一条子任务指令（与 tasks 二选一）",
+					"description": "multi-line text, one subtask instruction per line (either this or tasks)",
 				},
 				"agent_mode": map[string]interface{}{
 					"type":        "string",
-					"description": "执行模式：single（Pi，默认）、deep/plan_execute/supervisor（Agent 编排，需启用多代理）",
+					"description": "execution mode: single (Pi, default), deep/plan_execute/supervisor (Agent orchestration; requires multi-agent enabled)",
 					"enum":        []string{"single", "deep", "plan_execute", "supervisor"},
 				},
 				"schedule_mode": map[string]interface{}{
 					"type":        "string",
-					"description": "manual（仅手工/启动后跑）或 cron（按表达式触发）",
+					"description": "manual (manual/startup run only) or cron (triggered by expression)",
 					"enum":        []string{"manual", "cron"},
 				},
 				"cron_expr": map[string]interface{}{
 					"type":        "string",
-					"description": "schedule_mode 为 cron 时必填。标准 5 段：分钟 小时 日 月 星期，例如 \"0 */6 * * *\"、\"30 2 * * 1-5\"",
+					"description": "required when schedule_mode is cron. Standard 5 fields: minute hour day month weekday, e.g. \"0 */6 * * *\" or \"30 2 * * 1-5\"",
 				},
 				"execute_now": map[string]interface{}{
 					"type":        "boolean",
-					"description": "创建后是否立即开始执行队列，默认 false（pending，需 batch_task_start）",
+					"description": "whether to start executing the queue immediately after creation; default false (pending; requires batch_task_start)",
 				},
 				"project_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列内子对话绑定的项目 ID（可选，未指定时使用 config.project.default_project_id）",
+					"description": "project ID bound to sub-conversations in the queue (optional; config.project.default_project_id is used when unspecified)",
 				},
 				"concurrency": map[string]interface{}{
 					"type":        "integer",
-					"description": "同时执行的子任务数，默认 1（串行），最大 8。含扫描类工具时建议 1-2。",
+					"description": "concurrent subtask count; default 1 (serial), max 8. With scan-type tools, 1-2 recommended.",
 				},
 			},
 		},
@@ -210,7 +210,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 		var nextRunAt *time.Time
 		if scheduleMode == "cron" {
 			if cronExpr == "" {
-				return batchMCPTextResult("Cron 调度模式下 cron_expr 不能为空", true), nil
+				return batchMCPTextResult("cron_expr cannot be empty in cron scheduling mode", true), nil
 			}
 			sch, err := h.batchCronParser.Parse(cronExpr)
 			if err != nil {
@@ -229,7 +229,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 		}
 		if principal, ok := authctx.PrincipalFromContext(ctx); ok && projectID != "" && principal.ScopeFor("tasks:write") != database.RBACScopeAll {
 			if h.db == nil || !h.db.UserCanAccessResource(principal.UserID, principal.ScopeFor("tasks:write"), "project", projectID) {
-				return batchMCPTextResult("无权访问目标项目", true), nil
+				return batchMCPTextResult("no access to the target project", true), nil
 			}
 		}
 		concurrency := int(mcpArgFloat(args, "concurrency"))
@@ -245,7 +245,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 		if executeNow {
 			ok, err := h.startBatchQueueExecution(queue.ID, false)
 			if !ok {
-				return batchMCPTextResult("队列不存在: "+queue.ID, true), nil
+				return batchMCPTextResult("queue does not exist: "+queue.ID, true), nil
 			}
 			if err != nil {
 				return batchMCPTextResult("创建成功但启动失败: "+err.Error(), true), nil
@@ -263,9 +263,9 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 			"execute_now": executeNow,
 			"reminder": func() string {
 				if started {
-					return "队列已创建并立即启动。"
+					return "Queue created and started immediately."
 				}
-				return "队列已创建，当前为 pending。需要开始执行时请调用 MCP 工具 batch_task_start（queue_id 同上）。Cron 自动调度需 schedule_enabled 为 true，可用 batch_task_schedule_enabled。"
+				return "The queue was created and is currently pending. To start execution, call the MCP tool batch_task_start (queue_id as above). Cron scheduling requires schedule_enabled to be true; see batch_task_schedule_enabled."
 			}(),
 		})
 	})
@@ -277,13 +277,13 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 与 batch_task_create 配合使用：仅创建队列不会自动执行，需调用本工具才会开始跑子任务。
 
 ⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求启动/继续批量任务时才可调用。不要在用户未要求时自行调用。`,
-		ShortDescription: "启动/继续批量任务队列（创建后需调用才会执行）",
+		ShortDescription: "start/resume the batch task queue (must be called after creation to execute)",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 			},
 			"required": []string{"queue_id"},
@@ -291,30 +291,30 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		ok, err := h.startBatchQueueExecution(qid, false)
 		if !ok {
-			return batchMCPTextResult("队列不存在: "+qid, true), nil
+			return batchMCPTextResult("queue does not exist: "+qid, true), nil
 		}
 		if err != nil {
 			return batchMCPTextResult("启动失败: "+err.Error(), true), nil
 		}
 		logger.Info("MCP batch_task_start", zap.String("queueId", qid))
-		return batchMCPTextResult("已提交启动，队列将开始执行。", false), nil
+		return batchMCPTextResult("Start submitted; the queue will begin executing.", false), nil
 	})
 
 	// --- rerun (reset + start for completed/cancelled queues) ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskRerun,
-		Description:      "重跑已完成或已取消的批量任务队列。会重置所有子任务状态后重新执行一轮。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求重跑批量任务时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "重跑批量任务队列",
+		Description:      "Rerun a completed or cancelled batch task queue. Resets all subtask statuses and re-executes one round.\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly asks to rerun batch tasks. Do not call it on your own initiative.",
+		ShortDescription: "rerun batch task queue",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 			},
 			"required": []string{"queue_id"},
@@ -322,40 +322,40 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		queue, exists := h.batchTaskManager.GetBatchQueue(qid)
 		if !exists {
-			return batchMCPTextResult("队列不存在: "+qid, true), nil
+			return batchMCPTextResult("queue does not exist: "+qid, true), nil
 		}
 		if queue.Status != "completed" && queue.Status != "cancelled" {
-			return batchMCPTextResult("仅已完成或已取消的队列可以重跑，当前状态: "+queue.Status, true), nil
+			return batchMCPTextResult("only completed or cancelled queues can be rerun; current status: "+queue.Status, true), nil
 		}
 		if !h.batchTaskManager.ResetQueueForRerun(qid) {
-			return batchMCPTextResult("重置队列失败", true), nil
+			return batchMCPTextResult("failed to reset queue", true), nil
 		}
 		ok, err := h.startBatchQueueExecution(qid, false)
 		if !ok {
-			return batchMCPTextResult("启动失败", true), nil
+			return batchMCPTextResult("failed to start", true), nil
 		}
 		if err != nil {
 			return batchMCPTextResult("启动失败: "+err.Error(), true), nil
 		}
 		logger.Info("MCP batch_task_rerun", zap.String("queueId", qid))
-		return batchMCPTextResult("已重置并重新启动队列。", false), nil
+		return batchMCPTextResult("Queue reset and restarted.", false), nil
 	})
 
 	// --- pause ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskPause,
-		Description:      "暂停正在运行的批量任务队列（当前子任务会被取消）。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求暂停批量任务时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "暂停批量任务队列",
+		Description:      "Pause a running batch task queue (the current subtask will be cancelled).\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly asks to pause batch tasks. Do not call it on your own initiative.",
+		ShortDescription: "pause batch task queue",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 			},
 			"required": []string{"queue_id"},
@@ -363,26 +363,26 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		if !h.batchTaskManager.PauseQueue(qid) {
-			return batchMCPTextResult("无法暂停：队列不存在或当前非 running 状态", true), nil
+			return batchMCPTextResult("cannot pause: the queue does not exist or is not in the running state", true), nil
 		}
 		logger.Info("MCP batch_task_pause", zap.String("queueId", qid))
-		return batchMCPTextResult("队列已暂停。", false), nil
+		return batchMCPTextResult("Queue paused.", false), nil
 	})
 
 	// --- delete queue ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskDelete,
-		Description:      "删除批量任务队列及其子任务记录。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求删除批量任务队列时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "删除批量任务队列",
+		Description:      "Delete a batch task queue and its subtask records.\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly asks to delete a batch task queue. Do not call it on your own initiative.",
+		ShortDescription: "delete batch task queue",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 			},
 			"required": []string{"queue_id"},
@@ -390,52 +390,52 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		if err := h.batchTaskManager.DeleteQueue(qid); err != nil {
 			switch {
 			case errors.Is(err, ErrBatchQueueNotFound):
-				return batchMCPTextResult("删除失败：队列不存在", true), nil
+				return batchMCPTextResult("delete failed: queue does not exist", true), nil
 			case errors.Is(err, ErrBatchQueueExecutorActive):
-				return batchMCPTextResult("删除失败：队列执行器仍在运行，请稍后再试", true), nil
+				return batchMCPTextResult("delete failed: the queue executor is still running; try again later", true), nil
 			case errors.Is(err, ErrBatchQueueStillRunning):
-				return batchMCPTextResult("删除失败：队列正在运行中", true), nil
+				return batchMCPTextResult("delete failed: queue is running", true), nil
 			default:
 				return batchMCPTextResult("删除失败："+err.Error(), true), nil
 			}
 		}
 		logger.Info("MCP batch_task_delete", zap.String("queueId", qid))
-		return batchMCPTextResult("队列已删除。", false), nil
+		return batchMCPTextResult("Queue deleted.", false), nil
 	})
 
 	// --- update metadata (title/role/agentMode) ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskUpdateMetadata,
-		Description:      "修改批量任务队列的标题、角色和代理模式。仅在队列非 running 状态下可修改。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求修改批量任务队列属性时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "修改批量任务队列标题/角色/代理模式",
+		Description:      "Modify a batch task queue's title, role, and agent mode. Modifiable only while the queue is not running.\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly asks to modify batch task queue properties. Do not call it on your own initiative.",
+		ShortDescription: "modify batch task queue title/role/agent mode",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 				"title": map[string]interface{}{
 					"type":        "string",
-					"description": "新标题（空字符串清除标题）",
+					"description": "new title (empty string clears the title)",
 				},
 				"role": map[string]interface{}{
 					"type":        "string",
-					"description": "新角色名（空字符串使用默认角色）",
+					"description": "new role name (empty string uses the default role)",
 				},
 				"agent_mode": map[string]interface{}{
 					"type":        "string",
-					"description": "代理模式：single、deep、plan_execute、supervisor",
+					"description": "agent modes: single, deep, plan_execute, supervisor",
 					"enum":        []string{"single", "deep", "plan_execute", "supervisor"},
 				},
 				"concurrency": map[string]interface{}{
 					"type":        "integer",
-					"description": "同时执行的子任务数，默认 1，最大 8",
+					"description": "concurrent subtask count; default 1, max 8",
 				},
 			},
 			"required": []string{"queue_id"},
@@ -443,7 +443,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		title := mcpArgString(args, "title")
 		role := mcpArgString(args, "role")
@@ -468,22 +468,22 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除 Cron 配置。
 
 ⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求修改批量任务调度配置时才可调用。不要在用户未要求时自行调用。`,
-		ShortDescription: "修改批量任务调度配置（Cron 表达式）",
+		ShortDescription: "modify batch task scheduling configuration (cron expression)",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 				"schedule_mode": map[string]interface{}{
 					"type":        "string",
-					"description": "manual 或 cron",
+					"description": "manual or cron",
 					"enum":        []string{"manual", "cron"},
 				},
 				"cron_expr": map[string]interface{}{
 					"type":        "string",
-					"description": "Cron 表达式（schedule_mode 为 cron 时必填）。标准 5 段格式：分钟 小时 日 月 星期，如 \"0 */6 * * *\"（每6小时）、\"30 2 * * 1-5\"（工作日凌晨2:30）",
+					"description": "cron expression (required when schedule_mode is cron). Standard 5-field format: minute hour day month weekday, e.g. \"0 */6 * * *\" (every 6 hours) or \"30 2 * * 1-5\" (weekdays at 02:30)",
 				},
 			},
 			"required": []string{"queue_id", "schedule_mode"},
@@ -491,21 +491,21 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		queue, exists := h.batchTaskManager.GetBatchQueue(qid)
 		if !exists {
-			return batchMCPTextResult("队列不存在: "+qid, true), nil
+			return batchMCPTextResult("queue does not exist: "+qid, true), nil
 		}
 		if queue.Status == "running" {
-			return batchMCPTextResult("队列正在运行中，无法修改调度配置", true), nil
+			return batchMCPTextResult("the queue is running; the schedule configuration cannot be modified", true), nil
 		}
 		scheduleMode := normalizeBatchQueueScheduleMode(mcpArgString(args, "schedule_mode"))
 		cronExpr := strings.TrimSpace(mcpArgString(args, "cron_expr"))
 		var nextRunAt *time.Time
 		if scheduleMode == "cron" {
 			if cronExpr == "" {
-				return batchMCPTextResult("Cron 调度模式下 cron_expr 不能为空", true), nil
+				return batchMCPTextResult("cron_expr cannot be empty in cron scheduling mode", true), nil
 			}
 			sch, err := h.batchCronParser.Parse(cronExpr)
 			if err != nil {
@@ -527,17 +527,17 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 仅对 schedule_mode 为 cron 的队列有意义。
 
 ⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求开关批量任务自动调度时才可调用。不要在用户未要求时自行调用。`,
-		ShortDescription: "开关批量任务 Cron 自动调度",
+		ShortDescription: "toggle batch task cron scheduling",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 				"schedule_enabled": map[string]interface{}{
 					"type":        "boolean",
-					"description": "true 允许定时触发，false 仅手工执行",
+					"description": "true allows scheduled triggers; false is manual only",
 				},
 			},
 			"required": []string{"queue_id", "schedule_enabled"},
@@ -545,17 +545,17 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 	}, func(ctx context.Context, args map[string]interface{}) (*mcp.ToolResult, error) {
 		qid := mcpArgString(args, "queue_id")
 		if qid == "" {
-			return batchMCPTextResult("queue_id 不能为空", true), nil
+			return batchMCPTextResult("queue_id cannot be empty", true), nil
 		}
 		en, ok := mcpArgBool(args, "schedule_enabled")
 		if !ok {
-			return batchMCPTextResult("schedule_enabled 必须为布尔值", true), nil
+			return batchMCPTextResult("schedule_enabled must be a boolean", true), nil
 		}
 		if _, exists := h.batchTaskManager.GetBatchQueue(qid); !exists {
-			return batchMCPTextResult("队列不存在", true), nil
+			return batchMCPTextResult("queue does not exist", true), nil
 		}
 		if !h.batchTaskManager.SetScheduleEnabled(qid, en) {
-			return batchMCPTextResult("更新失败", true), nil
+			return batchMCPTextResult("update failed", true), nil
 		}
 		queue, _ := h.batchTaskManager.GetBatchQueue(qid)
 		logger.Info("MCP batch_task_schedule_enabled", zap.String("queueId", qid), zap.Bool("enabled", en))
@@ -565,18 +565,18 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 	// --- add task ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskAdd,
-		Description:      "向处于 pending 状态的队列追加一条子任务。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求向批量任务队列添加子任务时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "批量队列添加子任务",
+		Description:      "Append a subtask to a queue in pending state.\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly asks to add subtasks to a batch task queue. Do not call it on your own initiative.",
+		ShortDescription: "add subtasks to batch queue",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 				"message": map[string]interface{}{
 					"type":        "string",
-					"description": "任务指令内容",
+					"description": "task instruction content",
 				},
 			},
 			"required": []string{"queue_id", "message"},
@@ -585,7 +585,7 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 		qid := mcpArgString(args, "queue_id")
 		msg := strings.TrimSpace(mcpArgString(args, "message"))
 		if qid == "" || msg == "" {
-			return batchMCPTextResult("queue_id 与 message 均不能为空", true), nil
+			return batchMCPTextResult("neither queue_id nor message can be empty", true), nil
 		}
 		task, err := h.batchTaskManager.AddTaskToQueue(qid, msg)
 		if err != nil {
@@ -599,22 +599,22 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 	// --- update task ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskUpdate,
-		Description:      "修改 pending 队列中仍为 pending 的子任务文案。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求修改批量子任务内容时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "更新批量子任务内容",
+		Description:      "Edit the text of subtasks still pending in a pending queue.\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly asks to modify batch subtask content. Do not call it on your own initiative.",
+		ShortDescription: "update batch subtask content",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 				"task_id": map[string]interface{}{
 					"type":        "string",
-					"description": "子任务 ID",
+					"description": "subtask ID",
 				},
 				"message": map[string]interface{}{
 					"type":        "string",
-					"description": "新的任务指令",
+					"description": "new task instruction",
 				},
 			},
 			"required": []string{"queue_id", "task_id", "message"},
@@ -624,7 +624,7 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 		tid := mcpArgString(args, "task_id")
 		msg := strings.TrimSpace(mcpArgString(args, "message"))
 		if qid == "" || tid == "" || msg == "" {
-			return batchMCPTextResult("queue_id、task_id、message 均不能为空", true), nil
+			return batchMCPTextResult("neither queue_id, task_id, nor message can be empty", true), nil
 		}
 		if err := h.batchTaskManager.UpdateTaskMessage(qid, tid, msg); err != nil {
 			return batchMCPTextResult(err.Error(), true), nil
@@ -637,18 +637,18 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 	// --- remove task ---
 	reg(mcp.Tool{
 		Name:             builtin.ToolBatchTaskRemove,
-		Description:      "从 pending 队列中删除仍为 pending 的子任务。\n\n⚠️ 调用约束：本工具属于「任务管理」模块，仅当用户明确要求删除批量子任务时才可调用。不要在用户未要求时自行调用。",
-		ShortDescription: "删除批量子任务",
+		Description:      "Delete subtasks still in pending state from a pending queue.\n\n⚠️ Invocation constraint: this tool belongs to the 'task management' module and may be called only when the user explicitly asks to delete batch subtasks. Do not call it on your own initiative.",
+		ShortDescription: "delete batch subtask",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"queue_id": map[string]interface{}{
 					"type":        "string",
-					"description": "队列 ID",
+					"description": "queue ID",
 				},
 				"task_id": map[string]interface{}{
 					"type":        "string",
-					"description": "子任务 ID",
+					"description": "subtask ID",
 				},
 			},
 			"required": []string{"queue_id", "task_id"},
@@ -657,7 +657,7 @@ schedule_mode 为 cron 时必须提供有效 cron_expr；为 manual 时会清除
 		qid := mcpArgString(args, "queue_id")
 		tid := mcpArgString(args, "task_id")
 		if qid == "" || tid == "" {
-			return batchMCPTextResult("queue_id 与 task_id 均不能为空", true), nil
+			return batchMCPTextResult("neither queue_id nor task_id can be empty", true), nil
 		}
 		if err := h.batchTaskManager.DeleteTask(qid, tid); err != nil {
 			return batchMCPTextResult(err.Error(), true), nil
@@ -778,7 +778,7 @@ func batchMCPTextResult(text string, isErr bool) *mcp.ToolResult {
 func batchMCPJSONResult(v interface{}) (*mcp.ToolResult, error) {
 	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
-		return batchMCPTextResult(fmt.Sprintf("JSON 编码失败: %v", err), true), nil
+		return batchMCPTextResult(fmt.Sprintf("JSON encoding failed: %v", err), true), nil
 	}
 	return &mcp.ToolResult{Content: []mcp.Content{{Type: "text", Text: string(b)}}}, nil
 }
@@ -812,7 +812,7 @@ func batchMCPTasksFromArgs(args map[string]interface{}) ([]string, string) {
 			return out, ""
 		}
 	}
-	return nil, "需要提供 tasks（字符串数组）或 tasks_text（多行文本，每行一条任务）"
+	return nil, "provide either tasks (a string array) or tasks_text (multi-line text, one task per line)"
 }
 
 func mcpArgString(args map[string]interface{}, key string) string {

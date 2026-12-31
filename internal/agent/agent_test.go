@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// setupTestAgent 创建测试用的Agent
+// setupTestAgent 创建test用的Agent
 func setupTestAgent(t *testing.T) *Agent {
 	logger := zap.NewNop()
 	mcpServer := mcp.NewServer(logger)
@@ -43,11 +43,11 @@ func TestAgent_NewAgent_DefaultValues(t *testing.T) {
 		Model:   "test-model",
 	}
 
-	// 测试默认配置
+	// testdefaultconfiguration
 	agent := NewAgent(openAICfg, nil, mcpServer, nil, logger, 0)
 
 	if agent.maxIterations != 30 {
-		t.Errorf("默认迭代次数不匹配。期望: 30, 实际: %d", agent.maxIterations)
+		t.Errorf("default迭代次数不匹配。期望: 30, 实际: %d", agent.maxIterations)
 	}
 }
 
@@ -79,7 +79,7 @@ func TestBuildToolFailureMessageAuthorizationDenied(t *testing.T) {
 		errors.New("tool authorization denied: no access to project"),
 	)
 	for _, want := range []string{
-		"工具名称: list_project_facts",
+		"tool name: list_project_facts",
 		"错误详情: tool authorization denied: no access to project",
 	} {
 		if !strings.Contains(msg, want) {
@@ -87,11 +87,11 @@ func TestBuildToolFailureMessageAuthorizationDenied(t *testing.T) {
 		}
 	}
 	for _, notWant := range []string{
-		"可能的原因",
+		"可能的reason",
 		"建议",
-		"错误类型",
-		"工具 \"list_project_facts\" 不存在或未启用",
-		"单次执行超时",
+		"错误type",
+		"tool \"list_project_facts\" 不exists或未启用",
+		"单次执行timeout",
 	} {
 		if strings.Contains(msg, notWant) {
 			t.Fatalf("message should not include generic hint %q:\n%s", notWant, msg)
@@ -102,12 +102,12 @@ func TestBuildToolFailureMessageAuthorizationDenied(t *testing.T) {
 func TestBuildToolFailureMessageCanceled(t *testing.T) {
 	msg := buildToolFailureMessage(
 		"long_running_tool",
-		"工具调用已被手动终止（MCP 监控页）。智能体将携带此结果继续后续步骤，整条任务不会因此被停止。",
+		"工具调用已被手动终止（MCP monitoring页）。智能体将携带此结果continue后续步骤，整条task不会因此被stop。",
 		context.Canceled,
 	)
 
 	for _, want := range []string{
-		"工具名称: long_running_tool",
+		"tool name: long_running_tool",
 		"错误详情: 工具调用已被手动终止",
 	} {
 		if !strings.Contains(msg, want) {
@@ -119,12 +119,12 @@ func TestBuildToolFailureMessageCanceled(t *testing.T) {
 func TestBuildToolFailureMessageDeadlineExceeded(t *testing.T) {
 	msg := buildToolFailureMessage(
 		"nmap",
-		"工具执行超过 15 分钟被自动终止（可在 config.yaml 的 agent.tool_timeout_minutes 中调整）",
+		"工具执行超过 15 分钟被自动终止（可在 config.yaml 的 agent.tool_timeout_minutes medium调整）",
 		context.DeadlineExceeded,
 	)
 
 	for _, want := range []string{
-		"工具名称: nmap",
+		"tool name: nmap",
 		"错误详情: 工具执行超过 15 分钟被自动终止",
 	} {
 		if !strings.Contains(msg, want) {
@@ -137,7 +137,7 @@ func TestBuildToolFailureMessageUnknownKeepsGenericFallback(t *testing.T) {
 	msg := buildToolFailureMessage("custom_tool", "dial tcp: connection reset by peer", errors.New("dial tcp: connection reset by peer"))
 
 	for _, want := range []string{
-		"工具名称: custom_tool",
+		"tool name: custom_tool",
 		"错误详情: dial tcp: connection reset by peer",
 	} {
 		if !strings.Contains(msg, want) {

@@ -29,7 +29,7 @@ func formatTerminalStepContent(step termsession.StepResult) string {
 	b.WriteString("]\n")
 
 	if step.OperatorLocked {
-		b.WriteString("[Operator Takeover Active] 操作员正在 Web 终端人工接管此会话。请暂勿并发写入冲突命令；可稍后调用 terminal_session(action=\"poll\") 获取人工操作完成交还后的现场增量与回执。\n")
+		b.WriteString("[Operator Takeover Active] An operator is manually taking over this session in the web terminal. Do not send conflicting commands concurrently; call terminal_session(action=\"poll\") later for the incremental state and receipts after the operator hands back.\n")
 	}
 	if strings.TrimSpace(step.HandbackDelta) != "" {
 		if step.HandbackReceipt != "" {

@@ -167,7 +167,7 @@ func (s *Service) publishKnowledgeCandidate(ctx context.Context, cand *database.
 			indexed = true
 		}
 	} else {
-		indexNotice = "嵌入索引器未配置，已保存 Markdown 知识正文"
+		indexNotice = "the embedding indexer is not configured; the Markdown knowledge body was saved"
 	}
 
 	updatedCand, _ := s.db.GetFlywheelCandidate(cand.ID)

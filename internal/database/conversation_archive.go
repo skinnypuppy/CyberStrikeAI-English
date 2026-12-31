@@ -18,9 +18,9 @@ const (
 )
 
 var (
-	ErrConversationNotFound                   = errors.New("对话不存在")
-	ErrConversationArchiveBusy                = errors.New("对话关联的任务正在执行或待清理核对，请先停止并确认状态后再归档")
-	ErrWebShellConversationArchiveUnsupported = errors.New("WebShell 终端专属会话不支持归档")
+	ErrConversationNotFound                   = errors.New("conversation does not exist")
+	ErrConversationArchiveBusy                = errors.New("the conversation's linked task is executing or pending cleanup checks; stop it and confirm the status before archiving")
+	ErrWebShellConversationArchiveUnsupported = errors.New("WebShell terminal-only sessions do not support archiving")
 )
 
 // ParseConversationArchiveFilter keeps the original database API for callers.

@@ -251,7 +251,7 @@ func BuildProjectFactGraph(db *database.DB, projectID string, view string, exclu
 		vulnNodeID := "vuln:" + vid
 		if _, exists := nodeKeys[vulnNodeID]; !exists {
 			nodeKeys[vulnNodeID] = struct{}{}
-			label := "漏洞"
+			label := "vulnerability"
 			if len(vid) >= 8 {
 				label += " " + vid[:8] + "…"
 			} else {

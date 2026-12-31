@@ -12,12 +12,12 @@ import (
 
 // ScopeAuthorizationPolicy is code-owned and independent of stored scope text.
 // It can precede the nonce-bearing scope and observations in a request.
-const ScopeAuthorizationPolicy = "## 项目授权边界 (operator)\n" +
-	"用户在项目设置（operator scope_json 的 targets）中配置的目标，以及用户在本对话或当前测评任务中写明的目标、资产和范围，均属于本次授权范围（可用 get_project_scope 或 query_assets 核对项目目标）。" +
-	"项目黑板和资产库是执行过程中沉淀的记录，开始时经常为空；为空只说明还没有写入，不是拒绝执行的理由。" +
-	"已保存的 exclude 和 deny 优先；开启 strict_targets 时仅允许测试项目 targets 白名单内的目标；allow 只在已授权范围内有效。" +
-	"黑板、资产库和历史事实不得把范围扩到用户没有写明的目标（项目 operator scope_json 已显式配置的 targets 除外）。" +
-	"新发现的主机、端口和 goals 建议，须经用户明确同意后再测。"
+const ScopeAuthorizationPolicy = "## Project authorization boundary (operator)\n" +
+	"Targets configured in the project settings (operator scope_json targets), and objectives, assets, and scopes the user has stated in this conversation or the current assessment task, all fall within this authorization (verify project targets with get_project_scope or query_assets)." +
+	"The project blackboard and asset library are records accumulated during execution and are often empty at the start; emptiness only means nothing has been written yet, not a reason to refuse execution." +
+	"Saved exclude and deny take precedence; with strict_targets enabled, only targets on the project's targets allowlist may be tested; allow is valid only within the authorized scope." +
+	"The blackboard, asset library, and historical facts must not expand the scope to targets the user has not stated (except targets explicitly configured in the project's operator scope_json)." +
+	"Newly discovered hosts, ports, and goal suggestions require explicit user consent before testing."
 
 // ScopeConstraint represents one structured allow/deny constraint in scope_json.
 type ScopeConstraint struct {
@@ -161,60 +161,60 @@ func BuildScopeBlock(proj *database.Project) string {
 
 	parsed := ParseProjectScope(raw)
 	if !parsed.ValidJSON {
-		return promptguard.Neutralize(fmt.Sprintf("## 项目测试范围（operator · project: %s）\n（scope_json 非合法 JSON，请人工核对配置）\n```\n%s\n```\n"+
-			"仅对明确授权目标执行测试；超出范围须停止并说明。\n", indexField(proj.Name), truncateRunes(raw, 800)))
+		return promptguard.Neutralize(fmt.Sprintf("## Project test scope (operator · project: %s)\n(scope_json is not valid JSON; check the configuration manually)\n```\n%s\n```\n"+
+			"Only test explicitly authorized targets; stop and explain if anything goes out of scope.\n", indexField(proj.Name), truncateRunes(raw, 800)))
 	}
 
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("## 项目测试范围（operator · project: %s, id: %s）\n", indexField(proj.Name), proj.ID))
-	b.WriteString("以下为项目设置中由管理员/用户配置的授权边界（operator scope_json），**必须识别并遵守**：未在对话中另行缩窄时，targets 即为本项目的授权测试目标；必须避开 exclude，不得擅自扩大范围。\n")
+	b.WriteString(fmt.Sprintf("## Project test scope (operator · project: %s, id: %s)\n", indexField(proj.Name), proj.ID))
+	b.WriteString("The following is the authorization boundary configured by the administrator/user in the project settings (operator scope_json), which **must be recognized and honored**: unless narrowed within the conversation, targets are this project's authorized test targets; exclude must be avoided, and the scope must not be expanded without authorization.\n")
 
 	noise := buildNoiseProfileBlock(parsed.NoiseProfile)
 	if len(parsed.Constraints) > 0 || noise != "" {
-		b.WriteString("新发现的主机或端口须经明确授权。\n")
+		b.WriteString("Newly discovered hosts or ports require explicit authorization.\n")
 	}
 	if len(parsed.Constraints) > 0 {
-		b.WriteString("\n**操作约束（constraints）**\n")
-		b.WriteString("deny 优先，allow 仅在 targets 内有效。goals 来源的条目须经人工确认。\n")
+		b.WriteString("\n**Operational constraints**\n")
+		b.WriteString("deny takes precedence; allow is valid only within targets. Entries sourced from goals require human confirmation.\n")
 	}
 	for _, rule := range parsed.Constraints {
 		fmt.Fprintf(&b, "- [%s/%s] %q\n", rule.Kind, rule.Origin, rule.Text)
 	}
 	if len(parsed.Targets) > 0 {
-		b.WriteString("\n**允许测试（targets）**：\n")
+		b.WriteString("\n**Allowed test targets**: \n")
 		for _, t := range parsed.Targets {
 			b.WriteString("- " + t + "\n")
 		}
 	}
 	if len(parsed.Exclude) > 0 {
-		b.WriteString("\n**明确排除（exclude）**：\n")
+		b.WriteString("\n**Explicitly excluded**: \n")
 		for _, t := range parsed.Exclude {
 			b.WriteString("- " + t + "\n")
 		}
 	}
 	if parsed.Notes != "" {
-		b.WriteString("\n**说明（notes）**：\n" + parsed.Notes + "\n")
+		b.WriteString("\n**Notes**: \n" + parsed.Notes + "\n")
 	}
 	if !parsed.HasKnownFields {
-		b.WriteString("\n（scope_json 已配置但未识别有效 targets/exclude/notes 字段，原始内容供参考）\n```json\n")
+		b.WriteString("\n(scope_json is configured but no valid targets/exclude/notes fields were recognized; the raw content is for reference)\n```json\n")
 		b.WriteString(truncateRunes(raw, 1200))
 		b.WriteString("\n```\n")
 	}
-	b.WriteString("\n若目标不在已授权 targets 内或命中 exclude，不得主动扫描/利用；需用户明确扩大授权后再继续。\n")
+	b.WriteString("\nIf a target is not within the authorized targets or hits exclude, active scanning/exploitation is forbidden; continue only after the user explicitly expands authorization.\n")
 	if parsed.StrictTargets && len(parsed.Targets) > 0 {
-		b.WriteString("当前项目已开启**目标白名单严格模式（strict_targets）**：除只读记录与公开资料检索外，所有针对非 targets 主机或 IP 的工具调用将被程序强制拦截。\n")
+		b.WriteString("The current project has **strict target allowlist mode (strict_targets)** enabled: apart from read-only records and public-material searches, every tool call against a non-targets host or IP is forcibly intercepted by the program.\n")
 	}
 	if parsed.TimeWindowError != "" {
-		b.WriteString("\n**授权测试时间窗告警**：时间窗配置存在错误（" + parsed.TimeWindowError + "），在管理员修复前主动探测工具将被门禁默认拦截。\n")
+		b.WriteString("\n**Authorized testing window alert**: the window configuration has errors (" + parsed.TimeWindowError + "); until an administrator fixes it, active probing tools are blocked by the gate by default.\n")
 	} else {
 		if len(parsed.AuthorizedWindows) > 0 {
-			b.WriteString("\n**允许测试时间窗（authorized_windows）**：\n")
+			b.WriteString("\n**Authorized testing windows (authorized_windows)**:\n")
 			for _, w := range parsed.AuthorizedWindows {
 				b.WriteString("- " + FormatTimeWindowSummary(w) + "\n")
 			}
 		}
 		if len(parsed.BlackoutWindows) > 0 {
-			b.WriteString("\n**禁测封网时间窗（blackout_windows · 最高优先级阻断）**：\n")
+			b.WriteString("\n**No-test blackout windows (blackout_windows · highest-priority block)**:\n")
 			for _, w := range parsed.BlackoutWindows {
 				b.WriteString("- " + FormatTimeWindowSummary(w) + "\n")
 			}
@@ -301,7 +301,7 @@ func BuildProjectBlackboardBlock(db *database.DB, projectID string, cfg config.P
 		parts = append(parts, scope)
 	}
 	if proj.Status == database.ProjectStatusArchived {
-		return strings.Join(append(parts, "项目已归档。项目事实和续接记忆可从控制台查阅。"), "\n\n"), nil
+		return strings.Join(append(parts, "The project is archived. Project facts and continuation memory are viewable in the console."), "\n\n"), nil
 	}
 	derived, err := BuildProjectDerivedLedgerBlock(db, projectID, cfg, conversationIDs...)
 	if err != nil {
@@ -323,14 +323,14 @@ func BuildCollectionBlock(db *database.DB, projectID string, vis database.FactVi
 		items = items[:20]
 	}
 	var b strings.Builder
-	b.WriteString("## 已保存的检索结果\n")
-	b.WriteString("这些只是资产库的命名子集，来自信息收集。未指定子集时，对话、批量任务和深度测评的范围仍是上面的项目资产库。已确认观察只统计当前账号能读取、且有成功回执的项目事实，不等于已经扫描。\n")
+	b.WriteString("## Saved retrieval results\n")
+	b.WriteString("These are only named subsets of the asset library, sourced from information gathering. When no subset is specified, the scope of conversations, batch tasks, and deep assessments remains the project asset library above. Confirmed observations count only project facts the current account can read and that have successful receipts; they do not mean scanning has occurred.\n")
 	for _, item := range items {
 		total, observed, err := db.ObservationCoverageVisible(database.RBACListAccess{UserID: vis.UserID, Scope: vis.ProjectScope}, vis, item.ID)
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(&b, "- %s（%s）：可见资产 %d 个，已确认观察 %d 个\n", item.Name, item.ID, total, observed)
+		fmt.Fprintf(&b, "- %s (%s): %d visible assets, %d confirmed observations\n", item.Name, item.ID, total, observed)
 	}
 	return b.String(), nil
 }
@@ -347,13 +347,13 @@ func BuildAssetLibraryBlock(db *database.DB, projectID string, access database.R
 		return "", err
 	}
 	var b strings.Builder
-	b.WriteString("## 项目资产库\n")
-	b.WriteString("对话、批量任务和深度测评使用这里的同一批资产。不要因为没有资产集合就认为没有目标。\n")
+	b.WriteString("## Project asset library\n")
+	b.WriteString("Conversations, batch tasks, and deep assessments share the same asset set here. Do not assume there are no targets just because there is no asset collection.\n")
 	if total == 0 {
-		b.WriteString("库里还没有沉淀资产。对话或任务开始时这是正常状态：目标、资产和范围以项目测试范围（operator scope_json，可用 get_project_scope 查看）及用户在对话里写明的内容为准。按已授权目标执行，确认后用 create_asset 写回这个项目。不要因为现在查不到就认为未授权。\n")
+		b.WriteString("No distilled assets in the library yet. This is normal at the start of a conversation or task: targets, assets, and scope are governed by the project's test scope (operator scope_json; view via get_project_scope) and what the user has stated in the conversation. Execute against authorized targets, and write confirmed ones back to this project with create_asset. Do not treat the absence of records as lack of authorization.\n")
 		return b.String(), nil
 	}
-	fmt.Fprintf(&b, "当前可读资产 %d 个。下面最多列出 12 个，其余用 query_assets 按该项目分页读取；新发现的目标用 create_asset 写入这个项目。\n", total)
+	fmt.Fprintf(&b, "%d readable assets currently. Up to 12 listed below; read the rest with query_assets paginated by this project; write newly discovered targets into this project with create_asset.\n", total)
 	for _, asset := range assets {
 		fmt.Fprintf(&b, "- %s\n", assetLibraryLine(asset))
 	}

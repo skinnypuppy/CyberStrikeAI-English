@@ -16,10 +16,10 @@ import (
 )
 
 // ErrCleanupInProgress 表示已有一轮清理在执行；handler 应映射为 409。
-var ErrCleanupInProgress = errors.New("已有一轮存储清理正在执行")
+var ErrCleanupInProgress = errors.New("a storage cleanup cycle is already running")
 
 // ErrUnknownCategory 表示请求里带了未注册的类别键。
-var ErrUnknownCategory = errors.New("未知的清理类别")
+var ErrUnknownCategory = errors.New("unknown cleanup category")
 
 // 判定结果原因，用于报表与日志可解释性。
 const (
@@ -409,7 +409,7 @@ type ManualRequest struct {
 	Categories []string `json:"categories"`
 }
 
-var ErrConfirmationRequired = errors.New("删除不可逆，执行真实清理必须同时传 dry_run=false 与 confirm=true")
+var ErrConfirmationRequired = errors.New("deletion is irreversible; a real cleanup requires passing both dry_run=false and confirm=true")
 
 func (c *Cleaner) Manual(req ManualRequest) (*Report, error) {
 	preview := req.DryRun == nil || *req.DryRun

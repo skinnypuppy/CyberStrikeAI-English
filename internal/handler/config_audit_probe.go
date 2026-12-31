@@ -34,7 +34,7 @@ func (h *ConfigHandler) TestAuditModel(c *gin.Context) {
 	h.mu.RLock()
 	if h.config == nil {
 		h.mu.RUnlock()
-		c.JSON(http.StatusBadRequest, gin.H{"error": "审计模型未配置"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "audit model not configured"})
 		return
 	}
 	hitl, main := cloneHitlConfig(h.config.Hitl), h.config.OpenAI

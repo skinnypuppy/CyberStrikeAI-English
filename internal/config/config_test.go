@@ -569,8 +569,8 @@ func TestWriteVersionPreservesYAMLDocumentStart(t *testing.T) {
 	}
 }
 
-// FileVersion 用 YAML 解析（引号键认得出），WriteVersion 若只认顶格裸键，合法配置就会被追加
-// 出第二个 version 键、整个文件随后 Load 失败。这条测试钉死两者口径一致，以及"改不了就拒绝写"。
+// FileVersion 用 YAML 解析（引号键认得出），WriteVersion 若只认顶格裸键，合法configuration就会被追加
+// 出第二个 version 键、整个文件随后 Load failed。这条test钉死两者口径一致，以及"改不了就rejected写"。
 func TestWriteVersionRewritesQuotedKeysAndRefusesWhatItCannot(t *testing.T) {
 	dir := t.TempDir()
 
@@ -714,14 +714,14 @@ func TestResolveAIChannelRejectsMissingExplicitIDAndResolvesUniqueDisplayName(t 
 			DefaultChannel: "default",
 			Channels: map[string]AIChannelConfig{
 				"default": {
-					Name:     "默认主模型",
+					Name:     "default主model",
 					Provider: "openai",
 					BaseURL:  "https://primary.example/v1",
 					APIKey:   "primary-key",
 					Model:    "primary-model",
 				},
 				"channel-1": {
-					Name:     "备用模型",
+					Name:     "备用model",
 					Provider: "openai",
 					BaseURL:  "https://backup.example/v1",
 					APIKey:   "backup-key",
@@ -735,14 +735,14 @@ func TestResolveAIChannelRejectsMissingExplicitIDAndResolvesUniqueDisplayName(t 
 	if _, _, ok := cfg.ResolveAIChannel("nonexistent-channel"); ok {
 		t.Fatal("expected ResolveAIChannel(nonexistent-channel) to return ok=false")
 	}
-	if _, _, ok := cfg.ResolveAIChannel("不存在的中文通道"); ok {
-		t.Fatal("expected ResolveAIChannel(不存在的中文通道) to return ok=false instead of collapsing to default")
+	if _, _, ok := cfg.ResolveAIChannel("不exists的medium文通道"); ok {
+		t.Fatal("expected ResolveAIChannel(不exists的medium文通道) to return ok=false instead of collapsing to default")
 	}
 
-	// Unique display name ("备用模型") resolves cleanly to channel-1 instead of collapsing to "default".
-	oa, id, ok := cfg.ResolveAIChannel("备用模型")
+	// Unique display name ("备用model") resolves cleanly to channel-1 instead of collapsing to "default".
+	oa, id, ok := cfg.ResolveAIChannel("备用model")
 	if !ok || id != "channel-1" || oa.Model != "backup-model" || oa.APIKey != "backup-key" {
-		t.Fatalf("ResolveAIChannel(备用模型) = (%+v, %q, %v), want channel-1/backup-model", oa, id, ok)
+		t.Fatalf("ResolveAIChannel(备用model) = (%+v, %q, %v), want channel-1/backup-model", oa, id, ok)
 	}
 
 	// Empty channel ID still resolves the default channel (or legacy OpenAI when AI.Channels is empty).

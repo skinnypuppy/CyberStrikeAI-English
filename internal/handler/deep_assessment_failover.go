@@ -45,15 +45,15 @@ var modelSafetyRefusalMarkers = []string{
 	"i am sorry, but i cannot",
 	"sorry, i can't help with",
 	"sorry, i cannot help with",
-	"抱歉，我无法协助",
-	"很抱歉，我无法协助",
-	"抱歉，我不能协助",
-	"无法满足该请求",
-	"无法协助执行",
-	"无法提供攻击",
-	"不能提供渗透",
-	"内容安全审核",
-	"触发安全风控",
+	"Sorry, I cannot assist with that",
+	"I am sorry, but I cannot assist with that",
+	"Sorry, I cannot help with that",
+	"cannot satisfy this request",
+	"cannot assist with execution",
+	"cannot provide attack",
+	"cannot provide penetration",
+	"content safety review",
+	"security risk control triggered",
 }
 
 var modelQuotaExhaustedMarkers = []string{
@@ -87,15 +87,15 @@ var modelQuotaExhaustedMarkers = []string{
 	`"code": 1308`,
 	`"code":"1308"`,
 	"allowance reached",
-	"余额不足",
-	"余额已用尽",
-	"额度不足",
-	"额度已用尽",
-	"预扣费额度",
-	"配额不足",
-	"配额已用尽",
-	"欠费",
-	"套餐已到期",
+	"insufficient balance",
+	"balance exhausted",
+	"insufficient quota",
+	"quota exhausted",
+	"pre-deducted quota",
+	"insufficient quota",
+	"quota exhausted",
+	"overdue",
+	"plan expired",
 }
 
 // IsModelRefusalText reports whether a plain-text assistant response (returned
@@ -162,12 +162,12 @@ func isChannelAuthOrRoutingError(err error) bool {
 		"no available channel",
 		"no_available_channel",
 		"bad_response_status_code",
-		"无可用渠道",
-		"上游负载已饱和",
-		"当前分组上游",
-		"渠道不可用",
-		"令牌已过期",
-		"令牌状态不可用",
+		"no available channel",
+		"upstream saturation",
+		"current group upstream",
+		"channel unavailable",
+		"token expired",
+		"token status unavailable",
 	} {
 		if strings.Contains(text, marker) {
 			return true
@@ -224,15 +224,15 @@ func inferAssessmentStepTier(step deepassessment.Step) string {
 		return modeltier.TierHigh
 	}
 	combined := strings.ToLower(step.Title + " " + step.Instruction)
-	for _, kw := range []string{"复核", "复现", "review", "verify", "reproduce", "利用", "exploit", "rce", "注入", "越权"} {
+	for _, kw := range []string{"review", "reproduce", "review", "verify", "reproduce", "exploit", "exploit", "rce", "injection", "privilege escalation"} {
 		if strings.Contains(combined, kw) {
-			if strings.Contains(combined, "复核") || strings.Contains(combined, "review") {
+			if strings.Contains(combined, "review") || strings.Contains(combined, "review") {
 				return modeltier.TierHigh
 			}
 			return modeltier.TierMid
 		}
 	}
-	for _, kw := range []string{"侦察", "枚举", "测绘", "指纹", "端口", "子域", "目录", "recon", "enumerat", "discover", "fingerprint", "subdomain"} {
+	for _, kw := range []string{"recon", "enumeration", "mapping", "fingerprint", "port", "subdomain", "directory", "recon", "enumerat", "discover", "fingerprint", "subdomain"} {
 		if strings.Contains(combined, kw) {
 			return modeltier.TierLow
 		}
@@ -304,13 +304,13 @@ func (r *deepAssessmentRuntime) recordFailoverEvent(taskID, stepID, fromCh, toCh
 	if r == nil || r.h == nil || r.h.db == nil {
 		return
 	}
-	reason := "发生请求超时或临时通道异常"
+	reason := "request timeout or transient channel error occurred"
 	if IsModelRefusalOrQuotaError(cause) {
-		reason = "触发安全拒答或配额限制"
+		reason = "safety refusal or quota limit triggered"
 	} else if isChannelAuthOrRoutingError(cause) {
-		reason = "通道鉴权失败或上游无可用渠道"
+		reason = "channel authentication failed or no upstream channel available"
 	}
-	msg := fmt.Sprintf("主模型渠道 %q %s（%s），自动切换至备用模型渠道 %q 重试。",
+	msg := fmt.Sprintf("the main model channel %q %s (%s); automatically switching to the fallback channel %q to retry.",
 		fromCh, reason, deepassessment.Clip(cause.Error(), 240), toCh)
 	_, _ = r.h.db.Exec(`INSERT INTO deep_assessment_events(task_id,step_id,kind,message,created_at) VALUES(?,?,?,?,?)`,
 		taskID, stepID, "model_failover", msg, time.Now().UTC())

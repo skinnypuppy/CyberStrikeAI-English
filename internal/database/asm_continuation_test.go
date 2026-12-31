@@ -15,7 +15,7 @@ func TestListASMAgentContinuationsFiltersAccessStatusAndCounts(t *testing.T) {
 	defer db.Close()
 	rows := []*ASMAgentContinuation{
 		{ID: "cont-waiting", TaskIDsJSON: `[]`, ConversationID: "conv-a", OwnerUserID: "user-a", Behavior: "auto", Status: "waiting"},
-		{ID: "cont-stopped", TaskIDsJSON: `[]`, ConversationID: "conv-a", OwnerUserID: "user-a", Behavior: "auto", Status: "user_stopped", LastError: "用户主动停止"},
+		{ID: "cont-stopped", TaskIDsJSON: `[]`, ConversationID: "conv-a", OwnerUserID: "user-a", Behavior: "auto", Status: "user_stopped", LastError: "用户主动stop"},
 		{ID: "cont-completed", TaskIDsJSON: `[]`, ConversationID: "conv-b", OwnerUserID: "user-b", Behavior: "auto", Status: "completed"},
 	}
 	for _, item := range rows {
@@ -41,7 +41,7 @@ func TestListASMAgentContinuationsFiltersAccessStatusAndCounts(t *testing.T) {
 		t.Fatalf("unexpected paginated continuation page: total=%d items=%#v err=%v", total, items, err)
 	}
 	items, total, err = db.ListASMAgentContinuations(ASMAgentContinuationFilter{
-		Statuses: []string{"user_stopped"}, Query: "主动停止", Page: 1, PageSize: 20,
+		Statuses: []string{"user_stopped"}, Query: "主动stop", Page: 1, PageSize: 20,
 		Access: RBACListAccess{UserID: "user-a", Scope: RBACScopeOwn},
 	})
 	if err != nil || total != 1 || len(items) != 1 || items[0].ID != "cont-stopped" {

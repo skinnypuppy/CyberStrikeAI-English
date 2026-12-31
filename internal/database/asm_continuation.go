@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const asmContinuationRecoveredMessage = "原任务已在 ASM 扫描完成后转入自动续跑。"
+const asmContinuationRecoveredMessage = "The original task switched to auto-continuation after the ASM scan completed."
 
 // ASMAgentContinuation records the durable hand-off from a completed ASM scan
 // back to the Agent conversation that created it.
@@ -302,7 +302,7 @@ func (db *DB) StopASMAgentContinuationsForConversation(conversationID, reason st
 	}
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
-		reason = "用户主动停止来源 Agent 对话，不再自动恢复"
+		reason = "the user stopped the source agent conversation; no automatic recovery"
 	}
 	now := time.Now().UTC()
 	result, err := db.Exec(`UPDATE asm_agent_continuations
@@ -513,8 +513,8 @@ func (db *DB) RepairMissingASMContinuationTurnTimings(limit int) (int, error) {
 			return repaired, fmt.Errorf("查询 ASM 续跑前置消息失败: %w", readErr)
 		}
 		content := strings.TrimSpace(previousContent)
-		pendingPlaceholder := content == "处理中..." || content == "Processing..."
-		restartInterrupted := content == "任务因服务重启已中断。" || content == "任务因服务重启已中断，审批已取消。"
+		pendingPlaceholder := content == "processing..." || content == "Processing..."
+		restartInterrupted := content == "Task interrupted by service restart." || content == "Task interrupted by service restart; approval cancelled."
 		if !pendingPlaceholder && !restartInterrupted {
 			continue
 		}

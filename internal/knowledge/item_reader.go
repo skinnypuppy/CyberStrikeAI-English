@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 )
 
-var ErrKnowledgeItemNotFound = errors.New("知识项不存在")
+var ErrKnowledgeItemNotFound = errors.New("knowledge item does not exist")
 
 // KnowledgeItemWindow represents a bounded Unicode character slice of one document.
 type KnowledgeItemWindow struct {

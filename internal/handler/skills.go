@@ -167,7 +167,7 @@ func (h *SkillsHandler) GetSkills(c *gin.Context) {
 func (h *SkillsHandler) GetSkill(c *gin.Context) {
 	skillName := c.Param("name")
 	if skillName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "skill名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "skill name cannot be empty"})
 		return
 	}
 
@@ -203,7 +203,7 @@ func (h *SkillsHandler) GetSkill(c *gin.Context) {
 	case "full", "":
 		opt.Depth = "full"
 	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "depth 仅支持 summary 或 full"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "depth supports only summary or full"})
 		return
 	}
 
@@ -301,7 +301,7 @@ func (h *SkillsHandler) PutSkillPackageFile(c *gin.Context) {
 func (h *SkillsHandler) GetSkillBoundRoles(c *gin.Context) {
 	skillName := c.Param("name")
 	if skillName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "skill名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "skill name cannot be empty"})
 		return
 	}
 
@@ -333,7 +333,7 @@ func (h *SkillsHandler) CreateSkill(c *gin.Context) {
 	}
 
 	if !isValidSkillName(req.Name) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "skill 目录名须为小写字母、数字、连字符（与 Agent Skills name 一致）"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "the skill directory name must be lowercase letters, digits, and hyphens (consistent with the Agent Skills name)"})
 		return
 	}
 
@@ -359,7 +359,7 @@ func (h *SkillsHandler) CreateSkill(c *gin.Context) {
 	}
 
 	if _, err := os.Stat(filepath.Join(skillDir, "SKILL.md")); err == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "skill已存在"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "skill already exists"})
 		return
 	}
 
@@ -371,10 +371,10 @@ func (h *SkillsHandler) CreateSkill(c *gin.Context) {
 
 	h.logger.Info("创建skill成功", zap.String("skill", req.Name))
 	if h.audit != nil {
-		h.audit.RecordOK(c, "skill", "create", "创建 Skill", "skill", req.Name, nil)
+		h.audit.RecordOK(c, "skill", "create", "create skill", "skill", req.Name, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"message": "skill已创建",
+		"message": "skill created",
 		"skill": map[string]interface{}{
 			"name": req.Name,
 			"path": skillDir,
@@ -386,7 +386,7 @@ func (h *SkillsHandler) CreateSkill(c *gin.Context) {
 func (h *SkillsHandler) UpdateSkill(c *gin.Context) {
 	skillName := c.Param("name")
 	if skillName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "skill名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "skill name cannot be empty"})
 		return
 	}
 
@@ -434,10 +434,10 @@ func (h *SkillsHandler) UpdateSkill(c *gin.Context) {
 
 	h.logger.Info("更新skill成功", zap.String("skill", skillName))
 	if h.audit != nil {
-		h.audit.RecordOK(c, "skill", "update", "更新 Skill", "skill", skillName, nil)
+		h.audit.RecordOK(c, "skill", "update", "update skill", "skill", skillName, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"message": "skill已更新",
+		"message": "skill updated",
 	})
 }
 
@@ -445,7 +445,7 @@ func (h *SkillsHandler) UpdateSkill(c *gin.Context) {
 func (h *SkillsHandler) DeleteSkill(c *gin.Context) {
 	skillName := c.Param("name")
 	if skillName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "skill名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "skill name cannot be empty"})
 		return
 	}
 
@@ -463,15 +463,15 @@ func (h *SkillsHandler) DeleteSkill(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "删除skill失败: " + err.Error()})
 		return
 	}
-	responseMsg := "skill已删除"
+	responseMsg := "skill deleted"
 	if len(affectedRoles) > 0 {
-		responseMsg = fmt.Sprintf("skill已删除，已自动从 %d 个角色中移除绑定: %s",
+		responseMsg = fmt.Sprintf("skill deleted; automatically unbound from %d roles: %s",
 			len(affectedRoles), strings.Join(affectedRoles, ", "))
 	}
 
 	h.logger.Info("删除skill成功", zap.String("skill", skillName))
 	if h.audit != nil {
-		h.audit.RecordOK(c, "skill", "delete", "删除 Skill", "skill", skillName, map[string]interface{}{
+		h.audit.RecordOK(c, "skill", "delete", "delete skill", "skill", skillName, map[string]interface{}{
 			"affected_roles": affectedRoles,
 		})
 	}
@@ -554,7 +554,7 @@ func (h *SkillsHandler) GetSkillStats(c *gin.Context) {
 // ClearSkillStats 清空所有Skills统计信息
 func (h *SkillsHandler) ClearSkillStats(c *gin.Context) {
 	if h.db == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "数据库连接未配置"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "database connection not configured"})
 		return
 	}
 
@@ -566,7 +566,7 @@ func (h *SkillsHandler) ClearSkillStats(c *gin.Context) {
 
 	h.logger.Info("已清空所有Skills统计信息")
 	c.JSON(http.StatusOK, gin.H{
-		"message": "已清空所有Skills统计信息",
+		"message": "All skill statistics cleared",
 	})
 }
 
@@ -574,12 +574,12 @@ func (h *SkillsHandler) ClearSkillStats(c *gin.Context) {
 func (h *SkillsHandler) ClearSkillStatsByName(c *gin.Context) {
 	skillName := c.Param("name")
 	if skillName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "skill名称不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "skill name cannot be empty"})
 		return
 	}
 
 	if h.db == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "数据库连接未配置"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "database connection not configured"})
 		return
 	}
 
@@ -591,7 +591,7 @@ func (h *SkillsHandler) ClearSkillStatsByName(c *gin.Context) {
 
 	h.logger.Info("已清空指定skill统计信息", zap.String("skill", skillName))
 	c.JSON(http.StatusOK, gin.H{
-		"message": fmt.Sprintf("已清空skill '%s' 的统计信息", skillName),
+		"message": fmt.Sprintf("statistics for skill '%s' cleared", skillName),
 	})
 }
 

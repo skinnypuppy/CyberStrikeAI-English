@@ -56,8 +56,8 @@ func TestFormatFactIndexLinksHint_incomingOnly(t *testing.T) {
 		{EdgeType: "exploits", SourceFactKey: "exploit/rce", Confidence: "confirmed"},
 	}
 	hint := FormatFactIndexLinksHint("finding/sqli", in)
-	if !strings.Contains(hint, "关系边:") {
-		t.Fatalf("missing 关系边 label: %q", hint)
+	if !strings.Contains(hint, "off系边:") {
+		t.Fatalf("missing off系边 label: %q", hint)
 	}
 	if !strings.Contains(hint, "discovered_on←target/dev") {
 		t.Fatalf("missing discovered_on: %q", hint)
@@ -90,7 +90,7 @@ func TestBuildFactPathOverviewSection(t *testing.T) {
 		"target/dev": {}, "finding/sqli": {}, "exploit/rce": {}, "note/log": {},
 	}
 	section := BuildFactPathOverviewSection(edges, keys, 800)
-	if !strings.Contains(section, "### 攻击路径（事实关系）") {
+	if !strings.Contains(section, "### Attackpath（事实off系）") {
 		t.Fatalf("missing header: %q", section)
 	}
 	if !strings.Contains(section, "target/dev → finding/sqli") {
@@ -133,7 +133,7 @@ func TestBuildFactIndexBlock_withLinksAndPathOverview(t *testing.T) {
 		ProjectID:  proj.ID,
 		FactKey:    "target/dev",
 		Category:   "target",
-		Summary:    "dev 子域",
+		Summary:    "dev subdomain",
 		Confidence: "confirmed",
 	})
 	if err != nil {
@@ -161,10 +161,10 @@ func TestBuildFactIndexBlock_withLinksAndPathOverview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(block, "关系边: discovered_on←target/dev") {
+	if !strings.Contains(block, "off系边: discovered_on←target/dev") {
 		t.Fatalf("finding line should include relation hint: %q", block)
 	}
-	if !strings.Contains(block, "### 攻击路径（事实关系）") {
+	if !strings.Contains(block, "### Attackpath（事实off系）") {
 		t.Fatalf("missing relation overview: %q", block)
 	}
 	if !strings.Contains(block, "target/dev → finding/sqli") {

@@ -45,13 +45,13 @@ func (h *ConfigHandler) GetComplianceRedline(c *gin.Context) {
 func (h *ConfigHandler) UpdateComplianceRedline(c *gin.Context) {
 	var req complianceRedlineUpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的合规红线配置请求"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid compliance redline configuration request"})
 		return
 	}
 	if !req.Enabled {
 		if !req.ConfirmLaws || !req.ConfirmWrittenAuthorization || !req.ConfirmOperatorLiability {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "关闭敏感目标合规禁测红线前，必须完整勾选法律法规知悉、事前书面授权及操作者责任自担三项确认声明",
+				"error": "Before disabling the sensitive-target compliance redline, all three confirmation declarations must be checked: awareness of laws and regulations, prior written authorization, and operator responsibility",
 			})
 			return
 		}
@@ -74,7 +74,7 @@ func (h *ConfigHandler) UpdateComplianceRedline(c *gin.Context) {
 
 	if h.configPath != "" {
 		if err := h.saveComplianceRedlineYAML(req.Enabled, confirmedAt, confirmedBy); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "保存合规红线配置失败"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save compliance redline configuration"})
 			return
 		}
 	}
@@ -87,10 +87,10 @@ func (h *ConfigHandler) UpdateComplianceRedline(c *gin.Context) {
 
 	if h.audit != nil {
 		lvl := "info"
-		msg := "已开启敏感目标合规禁测红线"
+		msg := "sensitive-target compliance redline enabled"
 		if !req.Enabled {
 			lvl = "warn"
-			msg = "已在勾选法律合规声明后关闭敏感目标合规禁测红线"
+			msg = "the sensitive-target compliance redline was disabled after the legal compliance declaration was checked"
 		}
 		h.audit.Record(c, audit.Entry{
 			Level:    lvl,
@@ -176,13 +176,13 @@ func NewMCPTokenHandler(db *database.DB, auditSvc *audit.Service) *MCPTokenHandl
 func (h *MCPTokenHandler) ListTokens(c *gin.Context) {
 	sess, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
 	includeAll := sess.ScopeFor("mcp:read") == database.RBACScopeAll && sess.Permissions["rbac:read"]
 	items, err := h.db.ListExternalMCPTokens(sess.UserID, includeAll)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取 MCP 访问令牌列表失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read the MCP access token list"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"tokens": items})
@@ -191,11 +191,11 @@ func (h *MCPTokenHandler) ListTokens(c *gin.Context) {
 func (h *MCPTokenHandler) CreateToken(c *gin.Context) {
 	sess, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
 	if !sess.Permissions["mcp:execute"] {
-		c.JSON(http.StatusForbidden, gin.H{"error": "当前账号缺少 mcp:execute 权限，无法签发外部 MCP 访问令牌"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "the current account lacks mcp:execute permission; external MCP access tokens cannot be issued"})
 		return
 	}
 	var req struct {
@@ -208,7 +208,7 @@ func (h *MCPTokenHandler) CreateToken(c *gin.Context) {
 		ExpiresAt         string   `json:"expires_at"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的令牌创建参数"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid token creation parameters"})
 		return
 	}
 
@@ -219,11 +219,11 @@ func (h *MCPTokenHandler) CreateToken(c *gin.Context) {
 			continue
 		}
 		if _, known := security.PermissionCatalog[sc]; !known {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "未知的权限范围: " + sc})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "unknown permission scope: " + sc})
 			return
 		}
 		if !sess.Permissions[sc] {
-			c.JSON(http.StatusForbidden, gin.H{"error": "不能授予超出当前账号自身拥有的权限: " + sc})
+			c.JSON(http.StatusForbidden, gin.H{"error": "cannot grant permissions beyond what the current account itself holds: " + sc})
 			return
 		}
 	}
@@ -233,7 +233,7 @@ func (h *MCPTokenHandler) CreateToken(c *gin.Context) {
 			continue
 		}
 		if !sess.Permissions["project:read"] || !h.db.UserCanAccessResource(sess.UserID, sess.ScopeFor("project:read"), "project", pid) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权绑定项目: " + pid})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to bind project: " + pid})
 			return
 		}
 	}
@@ -242,13 +242,13 @@ func (h *MCPTokenHandler) CreateToken(c *gin.Context) {
 	if strings.TrimSpace(req.ExpiresAt) != "" {
 		parsed, err := time.Parse(time.RFC3339, strings.TrimSpace(req.ExpiresAt))
 		if err != nil || !parsed.After(time.Now()) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "expires_at 必须为未来的 RFC3339 时间"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "expires_at must be an RFC3339 time in the future"})
 			return
 		}
 		expPtr = &parsed
 	} else if req.ExpiresInDays > 0 {
 		if req.ExpiresInDays > 3650 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "有效期不能超过 3650 天"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "validity cannot exceed 3650 days"})
 			return
 		}
 		exp := time.Now().UTC().AddDate(0, 0, req.ExpiresInDays)
@@ -273,7 +273,7 @@ func (h *MCPTokenHandler) CreateToken(c *gin.Context) {
 		h.audit.Record(c, audit.Entry{
 			Category: "mcp", Action: "create_external_token", Result: "success",
 			ResourceType: "mcp_token", ResourceID: tok.ID,
-			Message: "创建外部受控 MCP 访问令牌: " + tok.Name,
+			Message: "create an externally controlled MCP access token: " + tok.Name,
 			Detail:  map[string]interface{}{"scopes": tok.Scopes, "allowed_project_ids": tok.AllowedProjectIDs, "allowed_cidrs": tok.AllowedCIDRs, "max_tasks": tok.MaxTasks},
 		})
 	}
@@ -286,21 +286,21 @@ func (h *MCPTokenHandler) CreateToken(c *gin.Context) {
 func (h *MCPTokenHandler) RevokeToken(c *gin.Context) {
 	sess, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
 	id := strings.TrimSpace(c.Param("id"))
 	allowAny := sess.ScopeFor("mcp:write") == database.RBACScopeAll && sess.Permissions["rbac:write"]
 	if err := h.db.RevokeExternalMCPToken(id, sess.UserID, allowAny); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "令牌不存在或无权操作"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "token does not exist or no permission"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "吊销令牌失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to revoke token"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "mcp", Action: "revoke_external_token", Result: "success", ResourceType: "mcp_token", ResourceID: id, Message: "吊销外部 MCP 访问令牌"})
+		h.audit.Record(c, audit.Entry{Category: "mcp", Action: "revoke_external_token", Result: "success", ResourceType: "mcp_token", ResourceID: id, Message: "revoke external MCP access token"})
 	}
 	c.JSON(http.StatusOK, gin.H{"revoked": true})
 }
@@ -308,21 +308,21 @@ func (h *MCPTokenHandler) RevokeToken(c *gin.Context) {
 func (h *MCPTokenHandler) DeleteToken(c *gin.Context) {
 	sess, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
 	id := strings.TrimSpace(c.Param("id"))
 	allowAny := sess.ScopeFor("mcp:write") == database.RBACScopeAll && sess.Permissions["rbac:write"]
 	if err := h.db.DeleteExternalMCPToken(id, sess.UserID, allowAny); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "令牌不存在或无权操作"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "token does not exist or no permission"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "删除令牌失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to revoke token"})
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "mcp", Action: "delete_external_token", Result: "success", ResourceType: "mcp_token", ResourceID: id, Message: "删除外部 MCP 访问令牌"})
+		h.audit.Record(c, audit.Entry{Category: "mcp", Action: "delete_external_token", Result: "success", ResourceType: "mcp_token", ResourceID: id, Message: "delete external MCP access token"})
 	}
 	c.JSON(http.StatusOK, gin.H{"deleted": true})
 }
@@ -330,7 +330,7 @@ func (h *MCPTokenHandler) DeleteToken(c *gin.Context) {
 func (h *MCPTokenHandler) ListAudit(c *gin.Context) {
 	sess, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
 	includeAll := sess.ScopeFor("mcp:read") == database.RBACScopeAll && sess.Permissions["rbac:read"]
@@ -339,7 +339,7 @@ func (h *MCPTokenHandler) ListAudit(c *gin.Context) {
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
 	items, err := h.db.ListExternalMCPTokenAudit(sess.UserID, includeAll, tokenID, limit, offset)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "读取 MCP 令牌审计记录失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read MCP token audit records"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})

@@ -204,7 +204,7 @@ func (s *Service) OnVulnerabilityVerdictChanged(ctx context.Context, findingID s
 		return
 	}
 	if fwCfg.AutoPublishHighConfidence && cand != nil && cand.RedactionPassed && cand.ConfidenceScore >= 0.90 {
-		if _, pubErr := s.PublishCandidate(ctx, cand.ID, "system:auto", "高置信度且通过零残留脱敏校验，自动发布"); pubErr != nil {
+		if _, pubErr := s.PublishCandidate(ctx, cand.ID, "system:auto", "high confidence and passed zero-residue sanitization; published automatically"); pubErr != nil {
 			s.logger.Warn("飞轮高置信度自动发布失败，保留为待审草稿", zap.String("candidateId", cand.ID), zap.Error(pubErr))
 		}
 	}
@@ -428,7 +428,7 @@ func (s *Service) distillFromAssessmentWithOpts(ctx context.Context, req Distill
 
 	scope := LoadProjectRedactionScope(s.db, projectID, title)
 	techTags := s.InferProjectTechFingerprints(projectID)
-	rawMaterial := fmt.Sprintf("深度测评已验证观察事实：\n%s\n涉及完成态工具：%s\n技术栈指纹：%s\n",
+	rawMaterial := fmt.Sprintf("Assessment-verified observed facts:\n%s\nCompleted-state tools involved: %s\nTech stack fingerprints: %s\n",
 		strings.Join(facts, "\n"), strings.Join(toolNames, ", "), strings.Join(techTags, ", "))
 	preSanitized, _ := SanitizeArtifact(rawMaterial, scope)
 
@@ -441,7 +441,7 @@ func (s *Service) distillFromAssessmentWithOpts(ctx context.Context, req Distill
 		}
 	}
 
-	category := "综合渗透方法论"
+	category := "comprehensive penetration methodology"
 	var draft distilledDraftLLM
 	if opts.disableLLM {
 		draft = buildDeterministicFallbackDraftWithScope(targetKind, "positive", category, "assessment_chain", toolNames, techTags, preSanitized, nil, nil, scope)
@@ -529,7 +529,7 @@ func (s *Service) distillFromConversation(ctx context.Context, req DistillReques
 	projectID := strings.TrimSpace(conv.ProjectID)
 	scope := LoadProjectRedactionScope(s.db, projectID, conv.Title)
 	techTags := s.InferProjectTechFingerprints(projectID)
-	rawMaterial := fmt.Sprintf("会话战术执行摘要：\n涉及工具：%s\n执行回执摘录：\n%s\n",
+	rawMaterial := fmt.Sprintf("Session tactical execution summary:\nTools involved: %s\nExecution receipt excerpts:\n%s\n",
 		strings.Join(toolNames, ", "), strings.Join(snippets, "\n"))
 	preSanitized, _ := SanitizeArtifact(rawMaterial, scope)
 
@@ -537,7 +537,7 @@ func (s *Service) distillFromConversation(ctx context.Context, req DistillReques
 	if targetKind != database.FlywheelTargetSkill && targetKind != database.FlywheelTargetKnowledge {
 		targetKind = database.FlywheelTargetKnowledge
 	}
-	category := "实战排查与验证"
+	category := "hands-on investigation and verification"
 	draft := s.generateOrFallbackDraft(ctx, req.AIChannelID, targetKind, "positive", category, "tactical_workflow", toolNames, techTags, preSanitized, nil, nil)
 
 	finalContent, report := SanitizeArtifact(draft.Content, scope)
@@ -682,31 +682,31 @@ func (s *Service) collectFindingReceipts(v *database.Vulnerability) (hasReceipts
 
 func buildRawVulnerabilityMaterial(v *database.Vulnerability, q *database.VulnerabilityQuality, toolNames, snippets, techTags []string) string {
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("漏洞分类: %s\n严重度: %s\n核实结论: %s\n", v.Type, v.Severity, v.Status))
+	b.WriteString(fmt.Sprintf("Vulnerability class: %s\nSeverity: %s\nVerified conclusion: %s\n", v.Type, v.Severity, v.Status))
 	if len(techTags) > 0 {
-		b.WriteString("环境技术栈标签: " + strings.Join(techTags, ", ") + "\n")
+		b.WriteString("environment tech-stack tags: " + strings.Join(techTags, ", ") + "\n")
 	}
 	if len(toolNames) > 0 {
-		b.WriteString("验证使用工具链: " + strings.Join(toolNames, " -> ") + "\n")
+		b.WriteString("toolchain used for verification: " + strings.Join(toolNames, " -> ") + "\n")
 	}
 	if v.Preconditions != "" {
-		b.WriteString("前置条件: " + clipRunes(v.Preconditions, 400) + "\n")
+		b.WriteString("Prerequisites: " + clipRunes(v.Preconditions, 400) + "\n")
 	}
 	if v.ReproSteps != "" {
-		b.WriteString("验证步骤: " + clipRunes(v.ReproSteps, 1200) + "\n")
+		b.WriteString("Verification steps: " + clipRunes(v.ReproSteps, 1200) + "\n")
 	}
 	if v.Evidence != "" {
-		b.WriteString("关键现象摘录: " + clipRunes(v.Evidence, 900) + "\n")
+		b.WriteString("key observations: " + clipRunes(v.Evidence, 900) + "\n")
 	}
 	if v.Recommendation != "" {
-		b.WriteString("修复建议: " + clipRunes(v.Recommendation, 500) + "\n")
+		b.WriteString("Remediation: " + clipRunes(v.Recommendation, 500) + "\n")
 	}
 	if q != nil {
-		b.WriteString(fmt.Sprintf("五维对抗复核:\n- 可达性: %s\n- 前置条件: %s\n- 可复现性: %s\n- 影响范围: %s\n- 实际影响: %s\n- 对照组可达: %v / 原机理失效: %v / 受阻标识: %s\n",
+		b.WriteString(fmt.Sprintf("Five-dimension adversarial review:\n- Reachability: %s\n- Prerequisites: %s\n- Reproducibility: %s\n- Impact scope: %s\n- Actual impact: %s\n- Control group reachable: %v / original mechanism gone: %v / blocked flag: %s\n",
 			q.Reachability, q.Preconditions, q.Reproducibility, q.Scope, q.Impact, q.ControlReachable, q.MechanismInvalid, q.BlockedBy))
 	}
 	if len(snippets) > 0 {
-		b.WriteString("原始工具回执摘录:\n" + strings.Join(snippets, "\n") + "\n")
+		b.WriteString("raw tool receipt excerpt:\n" + strings.Join(snippets, "\n") + "\n")
 	}
 	return b.String()
 }
@@ -736,14 +736,14 @@ func (s *Service) generateOrFallbackDraftWithScope(
 严格只输出一个 JSON 对象，字段如下：
 {
   "target_kind": "` + targetKind + `",
-  "category": "一级风险分类名（如 SQL Injection / XSS / SSRF / Access Control / Authentication）",
+  "category": "top-level risk category name (e.g. SQL Injection / XSS / SSRF / Access Control / Authentication)",
   "slug": "lowercase-hyphen-slug",
-  "title": "简明方法论标题（禁止含具体目标名）",
-  "summary": "一句话说明适用指纹、验证要点或误报排除核心准则",
-  "content": "完整 Markdown 正文（必须包含：## 适用场景与指纹、## 验证步骤、## 误报排除与五维对照、## 工具命令模板、## 修复建议）",
-  "cwe": "如 CWE-89",
-  "wstg": "如 WSTG-INPV-05",
-  "tech_tags": ["如 proto:https", "waf:cloudflare"]
+  "title": "concise methodology title (must not contain a specific target name)",
+  "summary": "one sentence on applicable fingerprints, verification essentials, or false-positive exclusion principles",
+  "content": "Full Markdown body (must include: ## Applicable scenarios and fingerprints, ## Verification steps, ## False-positive exclusion and five-dimension comparison, ## Tool command template, ## Remediation)",
+  "cwe": "e.g. CWE-89",
+  "wstg": "e.g. WSTG-INPV-05",
+  "tech_tags": ["e.g. proto:https", "waf:cloudflare"]
 }`
 		raw, err := s.generator(ctx, aiChannelID, sys, sanitizedInput)
 		if err == nil {
@@ -803,95 +803,95 @@ func buildDeterministicFallbackDraftWithScope(
 	q *database.VulnerabilityQuality,
 	scope RedactionScope,
 ) distilledDraftLLM {
-	label := firstNonEmpty(category, vulnType, "通用安全验证")
+	label := firstNonEmpty(category, vulnType, "generic security verification")
 	subtitle := ""
 	if v != nil {
 		subtitle = deriveCleanMethodologySubtitle(v.Title, label, scope)
 	}
-	title := label + " 实战验证与取证方法"
+	title := label + " hands-on verification and forensics method"
 	if subtitle != "" {
 		title = label + " · " + subtitle
 	}
-	summary := fmt.Sprintf("基于真实工具回执沉淀的 %s 验证步骤与对照组核验规范。", label)
+	summary := fmt.Sprintf("%s verification steps and control-group verification specs distilled from real tool receipts.", label)
 	if polarity == "negative" {
-		title = label + " 常见误报识别与五维反证排除"
+		title = label + " common false-positive identification and five-dimension counter-evidence exclusion"
 		if subtitle != "" {
-			title = label + " · " + subtitle + "（误报排除）"
+			title = label + " · " + subtitle + "(false positive excluded)"
 		}
-		summary = fmt.Sprintf("识别 %s 假阳性特征，结合正常对照组可达性与机理失效验证避免重复误报。", label)
+		summary = fmt.Sprintf("Identify %s false-positive features; combine control-group reachability with mechanism-failure verification to avoid repeating false positives.", label)
 	}
 
-	tagLine := "通用 Web / API 服务"
+	tagLine := "generic web / API service"
 	if len(techTags) > 0 {
 		tagLine = strings.Join(techTags, "、")
 	}
-	toolLine := "http_request / 内置安全验证工具"
+	toolLine := "http_request / built-in security verification tool"
 	if len(toolNames) > 0 {
 		toolLine = strings.Join(toolNames, " → ")
 	}
 
 	var md strings.Builder
 	md.WriteString("# " + title + "\n\n")
-	md.WriteString("## 适用场景与指纹\n")
-	md.WriteString("- **技术栈/环境特征**：" + tagLine + "\n")
-	md.WriteString("- **风险分类**：" + label + "\n")
-	md.WriteString("- **推荐工具链**：`" + toolLine + "`\n")
+	md.WriteString("## Applicable scenarios and fingerprints\n")
+	md.WriteString("- **Tech stack / environment features**: " + tagLine + "\n")
+	md.WriteString("- **Risk classification**: " + label + "\n")
+	md.WriteString("- **Recommended toolchain**: `" + toolLine + "`\n")
 	if v != nil && strings.TrimSpace(v.Preconditions) != "" {
 		pre, _ := SanitizeArtifact(v.Preconditions, scope)
 		if strings.TrimSpace(pre) != "" {
-			md.WriteString("- **前置条件**：" + clipRunes(pre, 240) + "\n")
+			md.WriteString("- **Prerequisites**: " + clipRunes(pre, 240) + "\n")
 		}
 	}
 	md.WriteString("\n")
 
-	md.WriteString("## 验证步骤\n")
+	md.WriteString("## Verification steps\n")
 	if v != nil && strings.TrimSpace(v.ReproSteps) != "" {
 		steps, _ := SanitizeArtifact(v.ReproSteps, scope)
 		md.WriteString(steps + "\n\n")
 	} else {
-		md.WriteString("1. 先发送无害基准请求确认目标端点与正常对照组响应特征（状态码、Content-Type、响应长度）。\n")
-		md.WriteString("2. 按最小副作用原则构造只读验证载荷，采集完整请求/响应回执。\n")
-		md.WriteString("3. 对比控制组与实验组差异，确保结论由真实机理触发而非统一错误页或网关拦截页引起。\n\n")
+		md.WriteString("1. First send a harmless baseline request to confirm the target endpoint's response characteristics versus the normal control group (status code, Content-Type, response length).\n")
+		md.WriteString("2. Construct read-only verification payloads on the minimal-side-effect principle, collecting complete request/response receipts.\n")
+		md.WriteString("3. Compare differences between the control and experiment groups, ensuring the conclusion was triggered by the real mechanism rather than a uniform error page or gateway block page.\n\n")
 	}
 	if v != nil && strings.TrimSpace(v.Evidence) != "" {
 		ev, _ := SanitizeArtifact(v.Evidence, scope)
 		if strings.TrimSpace(ev) != "" {
-			md.WriteString("### 关键判定特征\n")
+			md.WriteString("### Key judgment features\n")
 			md.WriteString(clipRunes(ev, 600) + "\n\n")
 		}
 	}
 
-	md.WriteString("## 误报排除与五维对照\n")
+	md.WriteString("## False-positive exclusion and five-dimension comparison\n")
 	if q != nil {
 		if q.Reachability != "" {
-			md.WriteString("- **可达性（Reachability）**：" + q.Reachability + "\n")
+			md.WriteString("- **Reachability**: " + q.Reachability + "\n")
 		}
 		if q.Preconditions != "" {
-			md.WriteString("- **前置条件（Preconditions）**：" + q.Preconditions + "\n")
+			md.WriteString("- **Prerequisites**: " + q.Preconditions + "\n")
 		}
 		if q.Reproducibility != "" {
-			md.WriteString("- **可复现性（Reproducibility）**：" + q.Reproducibility + "\n")
+			md.WriteString("- **Reproducibility**: " + q.Reproducibility + "\n")
 		}
 		if q.Scope != "" {
-			md.WriteString("- **作用范围（Scope）**：" + q.Scope + "\n")
+			md.WriteString("- **Scope**: " + q.Scope + "\n")
 		}
 		if q.Impact != "" {
-			md.WriteString("- **实际影响（Impact）**：" + q.Impact + "\n")
+			md.WriteString("- **Actual impact (Impact)**: " + q.Impact + "\n")
 		}
 	} else {
-		md.WriteString("- 必须同时确认**正常对照组可达**且**漏洞触发机理可稳定复现**。\n")
-		md.WriteString("- 遇到 WAF 拦截页（403/429）、SPA 前端兜底路由（任意路径返回相同 200 HTML）或缺少登录态时，严禁直接判真阳性或已修复。\n")
+		md.WriteString("- You must confirm both that the **normal control group is reachable** and that the **vulnerability's trigger mechanism reproduces reliably**.\n")
+		md.WriteString("- When hitting WAF block pages (403/429), SPA frontend fallback routes (the same 200 HTML for any path), or a missing login state, never directly judge true-positive or fixed.\n")
 	}
-	md.WriteString("\n## 工具命令模板\n")
-	md.WriteString("```text\n# 使用 target.example.com 作为占位目标执行验证\n# 工具序列: " + toolLine + "\n```\n\n")
+	md.WriteString("\n## Tool command template\n")
+	md.WriteString("```text\n# Use target.example.com as the placeholder target for verification\n# Tool sequence: " + toolLine + "\n```\n\n")
 
-	md.WriteString("## 修复建议\n")
+	md.WriteString("## Remediation\n")
 	if v != nil && strings.TrimSpace(v.Recommendation) != "" {
 		rec, _ := SanitizeArtifact(v.Recommendation, scope)
 		md.WriteString(rec + "\n")
 	} else {
-		md.WriteString("- 实施严格的参数化处理与服务端权限校验，最小化错误回显中的敏感堆栈信息。\n")
-		md.WriteString("- 修复后使用一键复测核验五维对照组，确认原攻击机理彻底失效且正常业务不受影响。\n")
+		md.WriteString("- Implement strict parameterization and server-side permission checks; minimize sensitive stack traces in error output.\n")
+		md.WriteString("- After remediation, use one-click retest to verify the five-dimension control group, confirming the original attack mechanism is fully gone and normal business is unaffected.\n")
 	}
 
 	slugSeed := label + "-" + polarity
@@ -953,7 +953,7 @@ func ensureValidSkillMarkdown(slug, summary, body string, toolNames, techTags []
 	desc := strings.ReplaceAll(strings.TrimSpace(summary), "\n", " ")
 	desc = strings.ReplaceAll(desc, `"`, `'`)
 	if desc == "" {
-		desc = "CyberStrikeAI 数据飞轮沉淀的实战验证与误报排除标准作业技能。"
+		desc = "Hands-on verification and false-positive exclusion standard practices distilled by the CyberStrikeAI data flywheel."
 	}
 	desc = clipRunes(desc, 300)
 	if strings.TrimSpace(body) == "" {
@@ -982,27 +982,27 @@ func normalizeKnowledgeCategory(vulnType string) string {
 	switch {
 	case strings.Contains(vt, "sql") || vt == "cwe-89":
 		return "SQL Injection"
-	case strings.Contains(vt, "xss") || strings.Contains(vt, "跨站脚本") || vt == "cwe-79":
+	case strings.Contains(vt, "xss") || strings.Contains(vt, "cross-site scripting") || vt == "cwe-79":
 		return "XSS"
 	case strings.Contains(vt, "ssrf") || vt == "cwe-918":
 		return "SSRF"
 	case strings.Contains(vt, "csrf") || vt == "cwe-352":
 		return "CSRF"
-	case strings.Contains(vt, "idor") || strings.Contains(vt, "bola") || strings.Contains(vt, "越权") || strings.Contains(vt, "access"):
+	case strings.Contains(vt, "idor") || strings.Contains(vt, "bola") || strings.Contains(vt, "privilege escalation") || strings.Contains(vt, "access"):
 		return "Access Control"
-	case strings.Contains(vt, "auth") || strings.Contains(vt, "认证") || strings.Contains(vt, "弱口令"):
+	case strings.Contains(vt, "auth") || strings.Contains(vt, "authentication") || strings.Contains(vt, "weak password"):
 		return "Authentication"
-	case strings.Contains(vt, "upload") || strings.Contains(vt, "上传"):
+	case strings.Contains(vt, "upload") || strings.Contains(vt, "upload"):
 		return "File Upload"
-	case strings.Contains(vt, "rce") || strings.Contains(vt, "command") || strings.Contains(vt, "命令"):
+	case strings.Contains(vt, "rce") || strings.Contains(vt, "command") || strings.Contains(vt, "command"):
 		return "Command Injection"
-	case strings.Contains(vt, "traversal") || strings.Contains(vt, "路径") || strings.Contains(vt, "lfi"):
+	case strings.Contains(vt, "traversal") || strings.Contains(vt, "path") || strings.Contains(vt, "lfi"):
 		return "Path Traversal"
-	case strings.Contains(vt, "deserial") || strings.Contains(vt, "反序列化"):
+	case strings.Contains(vt, "deserial") || strings.Contains(vt, "deserialization"):
 		return "Deserialization"
-	case strings.Contains(vt, "info") || strings.Contains(vt, "泄露"):
+	case strings.Contains(vt, "info") || strings.Contains(vt, "disclosure"):
 		return "Information Disclosure"
-	case strings.Contains(vt, "config") || strings.Contains(vt, "配置"):
+	case strings.Contains(vt, "config") || strings.Contains(vt, "configuration"):
 		return "Security Misconfiguration"
 	default:
 		if strings.TrimSpace(vulnType) != "" && utf8.RuneCountInString(vulnType) <= 32 && !strings.ContainsAny(vulnType, "/\\\n\r") {

@@ -9,18 +9,18 @@ import (
 )
 
 const (
-	factRhythmCore              = "勿等会话结束或收尾再批量写入。每**确认**一条新认知（开放端口/服务版本、入口路径、认证态或凭据特征、可利用点或攻击面变化）后，**立即**调用 `upsert_project_fact`（同 fact_key 覆盖更新）。每**验证**出一条可复现漏洞（含 POC/影响）后，**立即**调用 `record_vulnerability`；与事实可各记一次。继续下一步工作前优先落库，避免上下文压缩后细节丢失。未绑项目时说明无法写黑板，仍在本轮保留证据摘要。"
-	factRhythmCoordinatorSuffix = "委派/子任务返回新认知或漏洞时，由协调者及时写入，勿假定子代理已记。"
-	factRhythmSubAgentSuffix    = "若工具集中无上述工具，须在交付物末尾给出「待落库」结构化条目（fact_key 建议、summary、body/POC 要点），供协调者**立即**写入。"
+	factRhythmCore              = "Do not wait for session end or wrap-up to batch-write. Every time a new insight is **confirmed** (open port/service version, entry path, auth state or credential trait, exploitable point, or attack-surface change), **immediately** call `upsert_project_fact` (covering updates with the same fact_key). Every time a reproducible vulnerability (with POC/impact) is **verified**, **immediately** call `record_vulnerability`; facts and vulnerabilities may each be recorded once. Prioritize persistence before continuing to the next work item so details survive context compression. When no project is bound, state that the blackboard cannot be written and keep an evidence summary for this round."
+	factRhythmCoordinatorSuffix = "When delegations/subtasks return new insights or vulnerabilities, the coordinator must record them promptly; do not assume the sub-agent already did."
+	factRhythmSubAgentSuffix    = "If those tools are unavailable in the toolset, append 'pending write' structured entries (suggested fact_key, summary, body/POC highlights) at the end of the deliverable so the coordinator can write them **immediately**."
 )
 
 func factRecordingIncrementalRhythmBuiltin(coordinator, subAgent bool) string {
 	var b strings.Builder
-	b.WriteString("- **边渗透边记录（强制节奏）**：勿等会话结束或收尾再批量写入。每**确认**一条新认知（开放端口/服务版本、入口路径、认证态或凭据特征、可利用点或攻击面变化）后，**立即**调用 ")
+	b.WriteString("- **Record as you go (mandatory cadence)**: do not batch-write at session end or wrap-up. Every time a new insight is **confirmed** (open port/service version, entry path, auth state or credential trait, exploitable point, or attack-surface change), **immediately** call ")
 	b.WriteString(builtin.ToolUpsertProjectFact)
-	b.WriteString("（同 fact_key 覆盖更新）。每**验证**出一条可复现漏洞（含 POC/影响）后，**立即**调用 ")
+	b.WriteString("(covering updates with the same fact_key). Every time a reproducible vulnerability (with POC/impact) is **verified**, **immediately** call ")
 	b.WriteString(builtin.ToolRecordVulnerability)
-	b.WriteString("；与事实可各记一次。继续下一步工作前优先落库，避免上下文压缩后细节丢失。未绑项目时说明无法写黑板，仍在本轮保留证据摘要。")
+	b.WriteString("; facts and vulnerabilities may each be recorded once. Prioritize persistence before moving to the next work item so details survive context compression. When no project is bound, state that the blackboard cannot be written and keep an evidence summary for this round.")
 	if coordinator {
 		b.WriteString(factRhythmCoordinatorSuffix)
 	}

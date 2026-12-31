@@ -52,7 +52,7 @@ func TestEnginePausesIntoWaitingWindowAndAutoResumesOnWake(t *testing.T) {
 	rt := &stubWindowRuntime{}
 	wakeAt := time.Now().UTC().Add(1200 * time.Millisecond)
 	rt.hold.Store(&TimeWindowHold{
-		Reason:   "当前处于禁测封网期，等待下次开放时间窗",
+		Reason:   "current处于禁测封网期，等待下次on放时间窗",
 		ResumeAt: &wakeAt,
 	})
 

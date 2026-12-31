@@ -135,7 +135,7 @@ func (h *C2Handler) CreateListener(c *gin.Context) {
 	listener.EncryptionKey = ""
 	listener.ImplantToken = ""
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "listener_create", "创建 C2 监听器", "c2_listener", listener.ID, map[string]interface{}{
+		h.audit.RecordOK(c, "c2", "listener_create", "create C2 listener", "c2_listener", listener.ID, map[string]interface{}{
 			"name": listener.Name, "bind": listener.BindHost, "port": listener.BindPort,
 		})
 	}
@@ -256,7 +256,7 @@ func (h *C2Handler) DeleteListener(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "listener_delete", "删除 C2 监听器", "c2_listener", id, nil)
+		h.audit.RecordOK(c, "c2", "listener_delete", "delete C2 listener", "c2_listener", id, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"deleted": true})
 }
@@ -276,7 +276,7 @@ func (h *C2Handler) StartListener(c *gin.Context) {
 	listener.EncryptionKey = ""
 	listener.ImplantToken = ""
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "listener_start", "启动 C2 监听器", "c2_listener", id, nil)
+		h.audit.RecordOK(c, "c2", "listener_start", "start C2 listener", "c2_listener", id, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"listener": listener})
 }
@@ -293,7 +293,7 @@ func (h *C2Handler) StopListener(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "listener_stop", "停止 C2 监听器", "c2_listener", id, nil)
+		h.audit.RecordOK(c, "c2", "listener_stop", "stop C2 listener", "c2_listener", id, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"stopped": true})
 }
@@ -361,7 +361,7 @@ func (h *C2Handler) DeleteSession(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "session_delete", "删除 C2 会话", "c2_session", id, nil)
+		h.audit.RecordOK(c, "c2", "session_delete", "delete C2 session", "c2_session", id, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"deleted": true})
 }
@@ -389,7 +389,7 @@ func (h *C2Handler) DeleteSessions(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "session_delete", "批量删除 C2 会话", "c2_session", "", map[string]interface{}{
+		h.audit.RecordOK(c, "c2", "session_delete", "batch delete C2 sessions", "c2_session", "", map[string]interface{}{
 			"count": n, "ids": req.IDs,
 		})
 	}
@@ -467,7 +467,7 @@ func (h *C2Handler) SetSessionNote(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "session_note", "更新 C2 会话备注", "c2_session", id, map[string]interface{}{
+		h.audit.RecordOK(c, "c2", "session_note", "update C2 session notes", "c2_session", id, map[string]interface{}{
 			"note_len": len(note),
 		})
 	}
@@ -580,7 +580,7 @@ func (h *C2Handler) DeleteTasks(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "task_delete", "批量删除 C2 任务", "c2_task", "", map[string]interface{}{
+		h.audit.RecordOK(c, "c2", "task_delete", "batch delete C2 tasks", "c2_task", "", map[string]interface{}{
 			"count": n, "ids": req.IDs,
 		})
 	}
@@ -619,13 +619,13 @@ func (h *C2Handler) CreateTask(c *gin.Context) {
 		req.SessionID = strings.TrimSpace(c.Param("id"))
 	}
 	if !h.c2ResourceAllowed(c, "c2_session", req.SessionID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	if conversationID := strings.TrimSpace(req.ConversationID); conversationID != "" {
 		session, ok := security.CurrentSession(c)
 		if !ok || !h.mgr().DB().UserCanAccessResource(session.UserID, session.Scope, "conversation", conversationID) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权关联目标对话"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to link target conversation"})
 			return
 		}
 		req.ConversationID = conversationID
@@ -650,7 +650,7 @@ func (h *C2Handler) CreateTask(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "task_create", "创建 C2 任务", "c2_task", task.ID, map[string]interface{}{
+		h.audit.RecordOK(c, "c2", "task_create", "create C2 task", "c2_task", task.ID, map[string]interface{}{
 			"session_id": req.SessionID, "task_type": req.TaskType,
 		})
 	}
@@ -661,7 +661,7 @@ func (h *C2Handler) CreateTask(c *gin.Context) {
 func (h *C2Handler) CancelTask(c *gin.Context) {
 	id := c.Param("id")
 	if !h.c2ResourceAllowed(c, "c2_task", id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	if err := h.mgr().CancelTask(id); err != nil {
@@ -673,7 +673,7 @@ func (h *C2Handler) CancelTask(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.RecordOK(c, "c2", "task_cancel", "取消 C2 任务", "c2_task", id, nil)
+		h.audit.RecordOK(c, "c2", "task_cancel", "cancel C2 task", "c2_task", id, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"cancelled": true})
 }
@@ -682,7 +682,7 @@ func (h *C2Handler) CancelTask(c *gin.Context) {
 func (h *C2Handler) WaitTask(c *gin.Context) {
 	id := c.Param("id")
 	if !h.c2ResourceAllowed(c, "c2_task", id) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	timeout := 60 * time.Second
@@ -738,7 +738,7 @@ func (h *C2Handler) PayloadOneliner(c *gin.Context) {
 		return
 	}
 	if !h.c2ResourceAllowed(c, "c2_listener", req.ListenerID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -752,7 +752,7 @@ func (h *C2Handler) PayloadOneliner(c *gin.Context) {
 			names[i] = string(k)
 		}
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error":            fmt.Sprintf("监听器类型 %s 不支持 %s 类型的 oneliner，请选择兼容的类型", listener.Type, req.Kind),
+			"error":            fmt.Sprintf("listener type %s does not support %s-type oneliners; choose a compatible type", listener.Type, req.Kind),
 			"compatible_kinds": names,
 		})
 		return
@@ -809,7 +809,7 @@ func (h *C2Handler) PayloadBuild(c *gin.Context) {
 		return
 	}
 	if !h.c2ResourceAllowed(c, "c2_listener", req.ListenerID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -851,7 +851,7 @@ func (h *C2Handler) PayloadDownload(c *gin.Context) {
 	}
 	session, ok := security.CurrentSession(c)
 	if !ok || !h.mgr().DB().UserCanAccessC2Payload(session.UserID, session.Scope, filename) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -1045,7 +1045,7 @@ func (h *C2Handler) CreateProfile(c *gin.Context) {
 	}
 
 	if req.JitterMinMS < 0 || req.JitterMaxMS < req.JitterMinMS {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Jitter 必须满足 0 <= min <= max"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "jitter must satisfy 0 <= min <= max"})
 		return
 	}
 	req.ID = "p_" + strings.ReplaceAll(uuid.New().String(), "-", "")[:14]
@@ -1078,7 +1078,7 @@ func (h *C2Handler) UpdateProfile(c *gin.Context) {
 	}
 
 	if req.JitterMinMS < 0 || req.JitterMaxMS < req.JitterMinMS {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Jitter 必须满足 0 <= min <= max"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "jitter must satisfy 0 <= min <= max"})
 		return
 	}
 	profile.Name = req.Name
@@ -1125,7 +1125,7 @@ func (h *C2Handler) UploadFileForImplant(c *gin.Context) {
 		return
 	}
 	if !h.c2ResourceAllowed(c, "c2_session", sessionID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 
@@ -1183,7 +1183,7 @@ func (h *C2Handler) ListFiles(c *gin.Context) {
 		return
 	}
 	if !h.c2ResourceAllowed(c, "c2_session", sessionID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	files, err := h.mgr().DB().ListC2FilesBySession(sessionID)
@@ -1207,7 +1207,7 @@ func (h *C2Handler) DownloadResultFile(c *gin.Context) {
 		return
 	}
 	if !h.c2ResourceAllowed(c, "c2_task", taskID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "无权访问该资源"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "no access to this resource"})
 		return
 	}
 	if task.ResultBlobPath == "" {

@@ -39,10 +39,10 @@ func TestStitchOutputSegmentsJoinsOverlapAndWhitespace(t *testing.T) {
 	if got := stitchOutputSegments("First,", "First,"); got != "First," {
 		t.Fatalf("duplicate: %q", got)
 	}
-	if got := stitchOutputSegments("段落结束\n\n", "\n\n下一段"); got != "段落结束\n\n下一段" {
+	if got := stitchOutputSegments("段落end\n\n", "\n\n下一段"); got != "段落end\n\n下一段" {
 		t.Fatalf("blank lines: %q", got)
 	}
-	if got := stitchOutputSegments("这里是已经写完的前半段内容", "前半段内容以及后续"); got != "这里是已经写完的前半段内容以及后续" {
+	if got := stitchOutputSegments("这里yes已经写完的前半段内容", "前半段内容以及后续"); got != "这里yes已经写完的前半段内容以及后续" {
 		t.Fatalf("rune overlap: %q", got)
 	}
 	if got := stitchOutputSegments("Hello ", " world"); got != "Hello world" {
@@ -150,7 +150,7 @@ func TestContinueAfterOutputTruncationExhaustedKeepsPartial(t *testing.T) {
 	initial := &RunResult{
 		RuntimeStatus:           "blocked",
 		RuntimeCompletionReason: ReasonModelOutputTruncated,
-		Response:                "这里是已经写完的前半段内容",
+		Response:                "这里yes已经写完的前半段内容",
 		MCPExecutionIDs:         []string{"exec-1"},
 		LastAgentTraceInput:     `[{"role":"user","content":"write"}]`,
 	}
@@ -175,13 +175,13 @@ func TestContinueAfterOutputTruncationExhaustedKeepsPartial(t *testing.T) {
 	if out.RuntimeStatus != "blocked" || out.RuntimeCompletionReason != ReasonModelOutputTruncated {
 		t.Fatalf("status: %+v", out)
 	}
-	if out.Response != "这里是已经写完的前半段内容以及后续" {
+	if out.Response != "这里yes已经写完的前半段内容以及后续" {
 		t.Fatalf("response = %q", out.Response)
 	}
 	if strings.Join(out.MCPExecutionIDs, ",") != "exec-1,exec-2" {
 		t.Fatalf("ids: %#v", out.MCPExecutionIDs)
 	}
-	if !strings.Contains(out.LastAgentTraceInput, "这里是已经写完的前半段内容") {
+	if !strings.Contains(out.LastAgentTraceInput, "这里yes已经写完的前半段内容") {
 		t.Fatalf("degraded trace lost the first fragment: %s", out.LastAgentTraceInput)
 	}
 }
@@ -245,9 +245,9 @@ func TestContinueAfterOutputTruncationAbortsInFlightSegment(t *testing.T) {
 func TestShouldContinueTruncatedOutputSkipsUnfinishedPlanAndHITL(t *testing.T) {
 	cases := []*RunResult{
 		{RuntimeStatus: "blocked", RuntimeCompletionReason: ReasonUnfinishedPlan, Response: "计划还在"},
-		{RuntimeStatus: "awaiting_hitl", RuntimeCompletionReason: "awaiting_hitl", Response: "等待审批"},
-		{RuntimeStatus: "cancelled", RuntimeCompletionReason: "cancelled", Response: "已取消"},
-		{RuntimeStatus: "failed", RuntimeCompletionReason: "failed", Response: "失败"},
+		{RuntimeStatus: "awaiting_hitl", RuntimeCompletionReason: "awaiting_hitl", Response: "等待approval"},
+		{RuntimeStatus: "cancelled", RuntimeCompletionReason: "cancelled", Response: "已cancel"},
+		{RuntimeStatus: "failed", RuntimeCompletionReason: "failed", Response: "failed"},
 		{RuntimeStatus: "completed", RuntimeCompletionReason: "verified", Response: "完成"},
 	}
 	for _, result := range cases {

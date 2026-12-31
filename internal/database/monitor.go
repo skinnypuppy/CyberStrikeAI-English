@@ -636,7 +636,7 @@ func (db *DB) UserCanAccessToolExecution(userID, scope, executionID string) bool
 func (db *DB) CancelOrphanedRunningToolExecutions(endTime time.Time, errMsg string) (int64, error) {
 	errMsg = strings.TrimSpace(errMsg)
 	if errMsg == "" {
-		errMsg = "执行已中断（服务重启或会话结束）"
+		errMsg = "execution interrupted (service restart or session ended)"
 	}
 	query := `
 		UPDATE tool_executions
@@ -658,7 +658,7 @@ func (db *DB) CancelOrphanedRunningToolExecutions(endTime time.Time, errMsg stri
 func (db *DB) FinalizeStaleRunningToolExecutions(endTime time.Time, minAge time.Duration, activeIDs map[string]struct{}, errMsg string) (int64, error) {
 	errMsg = strings.TrimSpace(errMsg)
 	if errMsg == "" {
-		errMsg = "执行已中断（会话已结束）"
+		errMsg = "execution interrupted (session ended)"
 	}
 	if minAge < 0 {
 		minAge = 0

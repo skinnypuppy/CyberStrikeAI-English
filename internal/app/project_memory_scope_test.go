@@ -75,7 +75,7 @@ func TestProjectMemoryToolScopeAndHistoricalOptIn(t *testing.T) {
 		args["source_conversation_id"] = history.ID
 		result = call(name, args)
 		body = text(result)
-		if result.IsError || !strings.Contains(body, "note/context-history") || !strings.Contains(body, "历史参考") || !strings.Contains(body, history.ID) || !strings.Contains(body, "更新时间=") || strings.Contains(body, "note/context-own") {
+		if result.IsError || !strings.Contains(body, "note/context-history") || !strings.Contains(body, "历史参考") || !strings.Contains(body, history.ID) || !strings.Contains(body, "updated at=") || strings.Contains(body, "note/context-own") {
 			t.Fatalf("explicit history lost provenance: %s", body)
 		}
 	}
@@ -100,7 +100,7 @@ func TestProjectMemoryToolScopeAndHistoricalOptIn(t *testing.T) {
 		t.Fatalf("explicit history unavailable: %s", text(visible))
 	}
 	unknown := call(builtin.ToolGetProjectFact, map[string]interface{}{"fact_key": "note/context-legacy", "include_history": true})
-	if unknown.IsError || !strings.Contains(text(unknown), "未知来源") || !strings.Contains(text(unknown), "历史参考") {
+	if unknown.IsError || !strings.Contains(text(unknown), "unknown来源") || !strings.Contains(text(unknown), "历史参考") {
 		t.Fatal("unknown origin presented as current memory")
 	}
 	outsideRead := call(builtin.ToolGetProjectFact, map[string]interface{}{"fact_key": "note/context-outside", "include_history": true, "project_id": pOther.ID})

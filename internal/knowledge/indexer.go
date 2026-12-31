@@ -149,7 +149,7 @@ func (idx *Indexer) IndexItem(ctx context.Context, itemID string) error {
 
 	ids, err := idx.indexChain.Invoke(ctx, []*Document{root}, idxOpts...)
 	if err != nil {
-		msg := fmt.Sprintf("索引写入失败 (知识项：%s): %v", itemID, err)
+		msg := fmt.Sprintf("index write failed (knowledge item: %s): %v", itemID, err)
 		idx.mu.Lock()
 		idx.lastError = msg
 		idx.lastErrorTime = time.Now()
@@ -264,7 +264,7 @@ func (idx *Indexer) runRebuildIndex(ctx context.Context) error {
 	idx.setIndexRunTotal(len(itemIDs))
 	idx.logger.Info("开始重建索引", zap.Int("totalItems", len(itemIDs)))
 
-	return idx.indexItemIDs(ctx, itemIDs, "索引重建完成")
+	return idx.indexItemIDs(ctx, itemIDs, "index rebuild completed")
 }
 
 func (idx *Indexer) runIndexMissing(ctx context.Context) error {
@@ -290,7 +290,7 @@ func (idx *Indexer) runIndexMissing(ctx context.Context) error {
 	idx.setIndexRunTotal(len(itemIDs))
 	idx.logger.Info("开始补齐缺失索引", zap.Int("totalItems", len(itemIDs)))
 
-	return idx.indexItemIDs(ctx, itemIDs, "索引构建完成")
+	return idx.indexItemIDs(ctx, itemIDs, "index build completed")
 }
 
 func scanKnowledgeItemIDs(rows *sql.Rows) ([]string, error) {
@@ -331,7 +331,7 @@ func (idx *Indexer) indexItemIDs(ctx context.Context, itemIDs []string, doneMess
 			}
 
 			if consecutiveFailures >= maxConsecutiveFailures {
-				errorMsg := fmt.Sprintf("连续 %d 个知识项索引失败，可能存在配置问题（如嵌入模型配置错误、API 密钥无效、余额不足等）。第一个失败项：%s, 错误：%v", consecutiveFailures, firstFailureItemID, firstFailureError)
+				errorMsg := fmt.Sprintf("%d consecutive knowledge items failed to index; there may be a configuration problem (e.g. wrong embedding model configuration, invalid API key, exhausted balance). First failure: %s, error: %v", consecutiveFailures, firstFailureItemID, firstFailureError)
 				idx.mu.Lock()
 				idx.lastError = errorMsg
 				idx.lastErrorTime = time.Now()
@@ -348,7 +348,7 @@ func (idx *Indexer) indexItemIDs(ctx context.Context, itemIDs []string, doneMess
 			}
 
 			if failedCount > len(itemIDs)*3/10 && failedCount == len(itemIDs)*3/10+1 {
-				errorMsg := fmt.Sprintf("索引失败的知识项过多 (%d/%d)，可能存在配置问题。第一个失败项：%s, 错误：%v", failedCount, len(itemIDs), firstFailureItemID, firstFailureError)
+				errorMsg := fmt.Sprintf("too many knowledge items failed to index (%d/%d); there may be a configuration problem. First failure: %s, error: %v", failedCount, len(itemIDs), firstFailureItemID, firstFailureError)
 				idx.mu.Lock()
 				idx.lastError = errorMsg
 				idx.lastErrorTime = time.Now()

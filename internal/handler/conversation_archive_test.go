@@ -77,7 +77,7 @@ func TestConversationArchiveAndLedgerHandlers(t *testing.T) {
 						FactKey:  "test/endpoint-" + cid[:8],
 						Category: "note",
 						Summary:  "Tested endpoint in " + cid[:8] + " — mTLS / rate-limit verified",
-						Body:     "## 已测条件\n匿名探测\n\n## 结论与边界\n已排除匿名直连",
+						Body:     "## Tested conditions\n匿名probe\n\n## 结论与boundary\n已exclude匿名直连",
 					},
 				},
 			}, nil

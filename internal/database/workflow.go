@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-var ErrWorkflowAlreadyExists = errors.New("工作流 ID 已存在")
+var ErrWorkflowAlreadyExists = errors.New("workflow ID already exists")
 
 // CreateWorkflowDefinition never replaces a definition with the same ID.
 func (db *DB) CreateWorkflowDefinition(wf *WorkflowDefinition) error {

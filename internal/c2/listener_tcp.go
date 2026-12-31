@@ -274,7 +274,7 @@ func (l *TCPReverseListener) runTaskOnConn(c *tcpReverseConn, env TaskEnvelope) 
 	startedAt := NowUnixMillis()
 	cmd, ok := buildTCPCommand(TaskType(env.TaskType), env.Payload)
 	if !ok {
-		l.reportTaskResult(env.TaskID, startedAt, false, "", "tcp_reverse listener 不支持该任务类型: "+env.TaskType, "", "")
+		l.reportTaskResult(env.TaskID, startedAt, false, "", "the tcp_reverse listener does not support this task type: "+env.TaskType, "", "")
 		return
 	}
 

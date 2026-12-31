@@ -32,7 +32,7 @@ func TestConversationArchiveLifecycleAndFiltering(t *testing.T) {
 	if _, err := db.AddMessage(c1.ID, "user", "enumerate api endpoints", nil); err != nil {
 		t.Fatalf("AddMessage: %v", err)
 	}
-	if err := db.UpsertRobotSessionBinding("tg:user1", c1.ID, "默认", "single"); err != nil {
+	if err := db.UpsertRobotSessionBinding("tg:user1", c1.ID, "default", "single"); err != nil {
 		t.Fatalf("UpsertRobotSessionBinding: %v", err)
 	}
 

@@ -7,7 +7,7 @@ import (
 
 func TestSaveGoalsIdempotencyDeduplicationAndAntiObjectiveEcho(t *testing.T) {
 	s, task := fixture(t)
-	longObj := "对企业订单管理系统进行全量鉴权核验；重点检查水平越权、垂直越权与多租户隔离缺陷"
+	longObj := "对企业订单管理系统进行全量authentication核验；重点check水平privilege escalation、垂直privilege escalation与多租户隔离缺陷"
 	if err := s.Change(task.ID, "", "set_obj", "", func(cur *Task) error {
 		cur.Objective = longObj
 		return nil
@@ -22,8 +22,8 @@ func TestSaveGoalsIdempotencyDeduplicationAndAntiObjectiveEcho(t *testing.T) {
 
 	// 2. Duplicate sub-goals in same call are deduplicated idempotently
 	if err := s.SaveGoals(task.ID, []AssessmentGoal{
-		{ID: "g1", Text: "核验订单详情接口水平越权"},
-		{ID: "g2", Text: "核验订单详情接口水平越权！", RiskClass: "WSTG-ATHZ-02"},
+		{ID: "g1", Text: "核验订单详情endpoint水平privilege escalation"},
+		{ID: "g2", Text: "核验订单详情endpoint水平privilege escalation！", RiskClass: "WSTG-ATHZ-02"},
 	}); err != nil {
 		t.Fatalf("unexpected SaveGoals error: %v", err)
 	}
@@ -38,7 +38,7 @@ func TestSaveGoalsIdempotencyDeduplicationAndAntiObjectiveEcho(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := s.SaveGoals(task.ID, []AssessmentGoal{
-		{ID: "g1", Text: "核验订单详情接口水平越权", RiskClass: "WSTG-ATHZ-02"},
+		{ID: "g1", Text: "核验订单详情endpoint水平privilege escalation", RiskClass: "WSTG-ATHZ-02"},
 	}); err != nil {
 		t.Fatal(err)
 	}

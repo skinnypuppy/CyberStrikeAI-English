@@ -98,20 +98,20 @@ type DiscoveryArtifact struct {
 func (a DiscoveryArtifact) Missing() []string {
 	var missing []string
 	if strings.TrimSpace(a.Wordlist) == "" || a.EntriesTested < MinDiscoveryWordlistEntries || strings.TrimSpace(a.EvidenceReceiptID) == "" {
-		missing = append(missing, fmt.Sprintf("(a) 真实字典枚举（wordlist 非空、entries_tested >= %d，且绑定本测评成功原始回执 evidence_receipt_id）", MinDiscoveryWordlistEntries))
+		missing = append(missing, fmt.Sprintf("(a) Real dictionary enumeration (wordlist non-empty, entries_tested >= %d, and linked to this assessment's successful raw receipt evidence_receipt_id)", MinDiscoveryWordlistEntries))
 	}
 	if len(cleanNonEmptyList(a.NestedPaths)) == 0 {
-		missing = append(missing, "(b) 已发现路径下的二级/嵌套路径枚举（nested_paths）")
+		missing = append(missing, "(b) Secondary/nested path enumeration under discovered paths (nested_paths)")
 	}
 	if len(cleanNonEmptyList(a.ParametersTested)) == 0 {
-		missing = append(missing, "(c) 参数名发现与探测（parameters_tested）")
+		missing = append(missing, "(c) Parameter discovery and probing (parameters_tested)")
 	}
 	methods := uniqueUpperMethods(a.MethodMatrix)
 	if len(methods) < 2 {
-		missing = append(missing, "(d) HTTP 方法矩阵探测（method_matrix 至少覆盖 2 种以上方法，如 GET/POST/PUT/DELETE/OPTIONS）")
+		missing = append(missing, "(d) HTTP method matrix probing (method_matrix must cover at least 2 methods, e.g. GET/POST/PUT/DELETE/OPTIONS)")
 	}
 	if len(cleanNonEmptyList(a.StaticDocsJS)) == 0 {
-		missing = append(missing, "(e) 前端静态资源/JS bundle/接口文档审查记录（static_docs_js）")
+		missing = append(missing, "(e) Frontend static asset/JS bundle/API documentation review records (static_docs_js)")
 	}
 	return missing
 }
@@ -867,7 +867,7 @@ func (s *Store) CheckProposalCapabilities(t *Task, steps []Step) ([]string, erro
 		for _, raw := range st.Consumes {
 			cid := strings.TrimSpace(raw)
 			if cp, closed := closedByID[cid]; closed {
-				msg := fmt.Sprintf("步骤 %s 的 consumes 引用了已关闭/不可达能力 %s (%s %s: %s)", st.ID, cid, cp.Verb, cp.Object, cp.CloseReason)
+				msg := fmt.Sprintf("step %s's consumes references a closed/unreachable capability %s (%s %s: %s)", st.ID, cid, cp.Verb, cp.Object, cp.CloseReason)
 				if strict {
 					return nil, fmt.Errorf("Strict 能力门禁拦截：%s", msg)
 				}
@@ -875,7 +875,7 @@ func (s *Store) CheckProposalCapabilities(t *Task, steps []Step) ([]string, erro
 			}
 		}
 		if len(cleanNonEmptyList(st.Gains)) == 0 {
-			msg := fmt.Sprintf("步骤 %s 未声明预期利用能力收益 gains（当前为 Shadow 账本引导模式）", st.ID)
+			msg := fmt.Sprintf("step %s does not declare expected exploitation capability gains (currently in shadow-ledger guided mode)", st.ID)
 			if strict {
 				return nil, fmt.Errorf("Strict 能力门禁拦截：步骤 %s 必须声明至少一项预期获取的 gains 利用能力", st.ID)
 			}

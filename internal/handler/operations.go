@@ -155,7 +155,7 @@ func (h *OperationsHandler) GetConfig(c *gin.Context) { c.JSON(200, h.Store.Conf
 func (h *OperationsHandler) UpdateConfig(c *gin.Context) {
 	var next config.OperationsConfig
 	if c.ShouldBindJSON(&next) != nil {
-		c.JSON(400, gin.H{"error": "无效的能力配置"})
+		c.JSON(400, gin.H{"error": "invalid capability configuration"})
 		return
 	}
 	next = evidence.Normalize(next)
@@ -166,13 +166,13 @@ func (h *OperationsHandler) UpdateConfig(c *gin.Context) {
 	h.Config.mu.Lock()
 	defer h.Config.mu.Unlock()
 	if e := saveConfigSection(h.Config.configPath, "operations", next); e != nil {
-		c.JSON(500, gin.H{"error": "保存能力配置失败"})
+		c.JSON(500, gin.H{"error": "failed to save capability configuration"})
 		return
 	}
 	h.Config.config.Operations = next
 	h.Store.Configure(next)
 	h.RegisterTools()
-	h.record(c, "configure", "更新全局研究、记录与执行能力", nil)
+	h.record(c, "configure", "update global research, recording, and execution capabilities", nil)
 	c.JSON(200, next)
 }
 func (h *OperationsHandler) visible(c *gin.Context, r evidence.Record) bool {
@@ -208,7 +208,7 @@ func (h *OperationsHandler) List(c *gin.Context) {
 	}
 	session, ok := security.CurrentSession(c)
 	if !ok || !security.SessionHasPermission(c, "monitor:read") {
-		c.JSON(403, gin.H{"error": "无权查看记录"})
+		c.JSON(403, gin.H{"error": "no permission to view record"})
 		return
 	}
 	visibility := &evidence.Visibility{UserID: session.UserID, AllHTTP: session.ScopeFor("monitor:read") == database.RBACScopeAll, OwnConversations: session.ScopeFor("monitor:read") == database.RBACScopeOwn, LLM: security.SessionHasPermission(c, "config:read") && session.ScopeFor("config:read") == database.RBACScopeAll && session.ScopeFor("monitor:read") == database.RBACScopeAll, ProjectRead: security.SessionHasPermission(c, "project:read"), AllProjects: session.ScopeFor("project:read") == database.RBACScopeAll, OwnProjects: session.ScopeFor("project:read") == database.RBACScopeOwn}
@@ -220,7 +220,7 @@ func (h *OperationsHandler) List(c *gin.Context) {
 		ExecutionID:     c.Query("execution_id"),
 	}, limit, offset, visibility)
 	if e != nil {
-		c.JSON(500, gin.H{"error": "读取记录失败"})
+		c.JSON(500, gin.H{"error": "failed to read record"})
 		return
 	}
 	hasMore := len(rows) > limit
@@ -236,13 +236,13 @@ func (h *OperationsHandler) List(c *gin.Context) {
 func (h *OperationsHandler) authorized(c *gin.Context, body bool) (evidence.Record, bool) {
 	r, e := h.Store.Get(c.Request.Context(), c.Param("id"), false)
 	if e != nil || !h.visible(c, r) {
-		c.JSON(404, gin.H{"error": "记录不存在或无权访问"})
+		c.JSON(404, gin.H{"error": "record does not exist or access denied"})
 		return r, false
 	}
 	if body {
 		r, e = h.Store.Get(c.Request.Context(), r.ID, true)
 		if e != nil {
-			c.JSON(500, gin.H{"error": "记录校验失败"})
+			c.JSON(500, gin.H{"error": "record validation failed"})
 			return r, false
 		}
 	}
@@ -257,7 +257,7 @@ func (h *OperationsHandler) Get(c *gin.Context) {
 func (h *OperationsHandler) Export(c *gin.Context) {
 	if r, ok := h.authorized(c, true); ok {
 		c.Header("Content-Disposition", `attachment; filename="evidence-`+r.ID+`.json"`)
-		h.record(c, "export", "导出脱敏诊断或 HTTP 证据", gin.H{"id": r.ID})
+		h.record(c, "export", "export sanitized diagnostics or HTTP evidence", gin.H{"id": r.ID})
 		c.JSON(200, evidence.Redacted(r))
 	}
 }
@@ -269,18 +269,18 @@ func (h *OperationsHandler) Send(c *gin.Context) {
 		ReplayOf       string `json:"replay_of"`
 	}
 	if c.ShouldBindJSON(&req) != nil {
-		c.JSON(400, gin.H{"error": "请求格式无效"})
+		c.JSON(400, gin.H{"error": "invalid request format"})
 		return
 	}
 	s, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(401, gin.H{"error": "未登录"})
+		c.JSON(401, gin.H{"error": "not logged in"})
 		return
 	}
 	id := evidence.Identity{OwnerID: s.UserID}
 	if req.ConversationID != "" {
 		if !security.SessionHasPermission(c, "chat:read") || !h.DB.UserCanAccessResource(s.UserID, s.ScopeFor("chat:read"), "conversation", req.ConversationID) {
-			c.JSON(403, gin.H{"error": "无权访问该对话"})
+			c.JSON(403, gin.H{"error": "no access to this conversation"})
 			return
 		}
 		id.ConversationID = req.ConversationID
@@ -288,11 +288,11 @@ func (h *OperationsHandler) Send(c *gin.Context) {
 	}
 	if req.ProjectID != "" {
 		if !security.SessionHasPermission(c, "project:read") || !h.DB.UserCanAccessResource(s.UserID, s.ScopeFor("project:read"), "project", req.ProjectID) {
-			c.JSON(403, gin.H{"error": "无权访问该项目"})
+			c.JSON(403, gin.H{"error": "no access to this project"})
 			return
 		}
 		if id.ProjectID != "" && id.ProjectID != req.ProjectID {
-			c.JSON(409, gin.H{"error": "项目与会话归属不一致"})
+			c.JSON(409, gin.H{"error": "project and session ownership mismatch"})
 			return
 		}
 		id.ProjectID = req.ProjectID
@@ -300,11 +300,11 @@ func (h *OperationsHandler) Send(c *gin.Context) {
 	if req.ReplayOf != "" {
 		original, e := h.Store.Get(c.Request.Context(), req.ReplayOf, false)
 		if e != nil || original.Kind != "http" || !h.visible(c, original) {
-			c.JSON(404, gin.H{"error": "原始证据不存在或无权访问"})
+			c.JSON(404, gin.H{"error": "original evidence does not exist or access denied"})
 			return
 		}
 		if req.ProjectID != "" && req.ProjectID != original.ProjectID {
-			c.JSON(409, gin.H{"error": "重发须保留原始证据的项目归属"})
+			c.JSON(409, gin.H{"error": "replay must preserve the original evidence's project attribution"})
 			return
 		}
 		if req.ConversationID == "" {
@@ -322,7 +322,7 @@ func (h *OperationsHandler) Send(c *gin.Context) {
 		c.JSON(400, gin.H{"error": e.Error()})
 		return
 	}
-	h.record(c, "http_request", "手动发送 HTTP 请求", gin.H{"evidence_id": out.EvidenceID, "replay_of": req.ReplayOf, "method": req.Method})
+	h.record(c, "http_request", "manually send HTTP request", gin.H{"evidence_id": out.EvidenceID, "replay_of": req.ReplayOf, "method": req.Method})
 	c.JSON(200, out)
 }
 
@@ -365,18 +365,18 @@ func (h *OperationsHandler) Import(c *gin.Context) {
 		Note            string         `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(400, gin.H{"error": "导入请求格式无效"})
+		c.JSON(400, gin.H{"error": "invalid import request format"})
 		return
 	}
 	s, ok := security.CurrentSession(c)
 	if !ok {
-		c.JSON(401, gin.H{"error": "未登录"})
+		c.JSON(401, gin.H{"error": "not logged in"})
 		return
 	}
 	rawURL := strings.TrimSpace(req.URL)
 	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		c.JSON(400, gin.H{"error": "仅支持导入有效的 http(s) URL"})
+		c.JSON(400, gin.H{"error": "only valid http(s) URLs can be imported"})
 		return
 	}
 	method := strings.ToUpper(strings.TrimSpace(req.Method))
@@ -384,7 +384,7 @@ func (h *OperationsHandler) Import(c *gin.Context) {
 		method = "GET"
 	}
 	if len(method) > 16 {
-		c.JSON(400, gin.H{"error": "HTTP 方法无效"})
+		c.JSON(400, gin.H{"error": "invalid HTTP method"})
 		return
 	}
 	source := strings.TrimSpace(req.Source)
@@ -393,11 +393,11 @@ func (h *OperationsHandler) Import(c *gin.Context) {
 		source = "external_import"
 	case "browser_extension", "burp_suite":
 	default:
-		c.JSON(400, gin.H{"error": "不支持的导入来源（仅允许 browser_extension / burp_suite / external_import）"})
+		c.JSON(400, gin.H{"error": "unsupported import source (only browser_extension / burp_suite / external_import allowed)"})
 		return
 	}
 	if req.Status < 0 || req.Status > 999 {
-		c.JSON(400, gin.H{"error": "HTTP 状态码无效"})
+		c.JSON(400, gin.H{"error": "invalid HTTP status code"})
 		return
 	}
 	if req.DurationMS < 0 {
@@ -411,7 +411,7 @@ func (h *OperationsHandler) Import(c *gin.Context) {
 	id := evidence.Identity{OwnerID: s.UserID}
 	if req.ConversationID != "" {
 		if !security.SessionHasPermission(c, "chat:read") || !h.DB.UserCanAccessResource(s.UserID, s.ScopeFor("chat:read"), "conversation", req.ConversationID) {
-			c.JSON(403, gin.H{"error": "无权访问该对话"})
+			c.JSON(403, gin.H{"error": "no access to this conversation"})
 			return
 		}
 		id.ConversationID = req.ConversationID
@@ -419,11 +419,11 @@ func (h *OperationsHandler) Import(c *gin.Context) {
 	}
 	if req.ProjectID != "" {
 		if !security.SessionHasPermission(c, "project:read") || !h.DB.UserCanAccessResource(s.UserID, s.ScopeFor("project:read"), "project", req.ProjectID) {
-			c.JSON(403, gin.H{"error": "无权访问该项目"})
+			c.JSON(403, gin.H{"error": "no access to this project"})
 			return
 		}
 		if id.ProjectID != "" && id.ProjectID != req.ProjectID {
-			c.JSON(409, gin.H{"error": "项目与会话归属不一致"})
+			c.JSON(409, gin.H{"error": "project and session ownership mismatch"})
 			return
 		}
 		id.ProjectID = req.ProjectID
@@ -460,7 +460,7 @@ func (h *OperationsHandler) Import(c *gin.Context) {
 		saved = rec
 		saved.ID = evID
 	}
-	h.record(c, "evidence_import", "导入外部 HTTP 证据", gin.H{"evidence_id": evID, "source": source, "method": method, "project_id": id.ProjectID, "conversation_id": id.ConversationID})
+	h.record(c, "evidence_import", "import external HTTP evidence", gin.H{"evidence_id": evID, "source": source, "method": method, "project_id": id.ProjectID, "conversation_id": id.ConversationID})
 	c.JSON(201, gin.H{"evidence_id": evID, "record": saved})
 }
 func (h *OperationsHandler) Bind(c *gin.Context) {
@@ -474,24 +474,24 @@ func (h *OperationsHandler) Bind(c *gin.Context) {
 		Note            string `json:"note"`
 	}
 	if c.ShouldBindJSON(&req) != nil {
-		c.JSON(400, gin.H{"error": "参数无效"})
+		c.JSON(400, gin.H{"error": "invalid parameter"})
 		return
 	}
 	s, _ := security.CurrentSession(c)
 	if !security.SessionHasPermission(c, "vulnerability:write") || !h.DB.UserCanAccessResource(s.UserID, s.ScopeFor("vulnerability:write"), "vulnerability", req.VulnerabilityID) {
-		c.JSON(403, gin.H{"error": "无权绑定该漏洞"})
+		c.JSON(403, gin.H{"error": "no permission to bind vulnerability"})
 		return
 	}
 	v, e := h.DB.GetVulnerability(req.VulnerabilityID)
 	if e != nil || r.Kind != "http" || (r.Source == "web_fetch" && req.Role != "supporting") || v.Archived || !((r.ProjectID != "" && r.ProjectID == v.ProjectID) || (r.ConversationID != "" && r.ConversationID == v.ConversationID)) {
-		c.JSON(409, gin.H{"error": "仅可关联同项目或同对话的 HTTP 证据，归档漏洞只读"})
+		c.JSON(409, gin.H{"error": "only HTTP evidence from the same project or conversation can be linked; archived vulnerabilities are read-only"})
 		return
 	}
 	if e = h.Store.Bind(c.Request.Context(), r.ID, v.ID, req.Role, req.Note); e != nil {
 		c.JSON(400, gin.H{"error": e.Error()})
 		return
 	}
-	h.record(c, "bind", "绑定漏洞 HTTP 证据", gin.H{"evidence_id": r.ID, "vulnerability_id": v.ID, "role": req.Role})
+	h.record(c, "bind", "bind vulnerability HTTP evidence", gin.H{"evidence_id": r.ID, "vulnerability_id": v.ID, "role": req.Role})
 	c.JSON(200, gin.H{"success": true})
 }
 func (h *OperationsHandler) Delete(c *gin.Context) {
@@ -503,7 +503,7 @@ func (h *OperationsHandler) Delete(c *gin.Context) {
 		c.JSON(409, gin.H{"error": e.Error()})
 		return
 	}
-	h.record(c, "delete", "删除未绑定记录", gin.H{"id": r.ID})
+	h.record(c, "delete", "delete unbound record", gin.H{"id": r.ID})
 	c.JSON(200, gin.H{"success": true})
 }
 func (h *OperationsHandler) record(c *gin.Context, action, message string, detail map[string]interface{}) {

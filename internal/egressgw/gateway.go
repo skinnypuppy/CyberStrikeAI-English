@@ -347,7 +347,7 @@ func (g *Gateway) authorizeAndDial(ctx context.Context, binding ScopeBinding, ra
 	// Prevent self-proxy loops targeting our own gateway port on host.docker.internal / localhost
 	lowerHost := strings.ToLower(host)
 	if (lowerHost == "localhost" && !g.opts.allowLoopbackForTest) || lowerHost == "host.docker.internal" {
-		reason := fmt.Sprintf("禁止沙箱访问宿主机内部地址 %s:%d", host, portNum)
+		reason := fmt.Sprintf("the sandbox is forbidden from accessing the host's internal address %s:%d", host, portNum)
 		g.recordBlock(&g.blockedIMDS, reason)
 		return nil, "", "", nil, http.StatusForbidden, errors.New(reason)
 	}
@@ -361,7 +361,7 @@ func (g *Gateway) authorizeAndDial(ctx context.Context, binding ScopeBinding, ra
 	if projID != "" && g.opts.DB != nil {
 		proj, _ = g.opts.DB.GetProject(projID)
 		if proj != nil && proj.Status == database.ProjectStatusArchived {
-			reason := fmt.Sprintf("项目 %s 已归档，出站网关拒绝新连接", proj.Name)
+			reason := fmt.Sprintf("project %s is archived; the egress gateway refuses new connections", proj.Name)
 			g.recordBlock(&g.blockedScope, reason)
 			return nil, "", "", nil, http.StatusForbidden, errors.New(reason)
 		}
@@ -415,7 +415,7 @@ func (g *Gateway) authorizeAndDial(ctx context.Context, binding ScopeBinding, ra
 		if addr.IsLoopback() && g.opts.allowLoopbackForTest {
 			// In-package unit test against local httptest server; still run scope checks below.
 		} else if why, forbidden := isAlwaysForbiddenIP(addr); forbidden {
-			reason := fmt.Sprintf("出站网关硬阻断危险目标 %s -> %s", host, why)
+			reason := fmt.Sprintf("egress gateway hard-blocked a dangerous target %s -> %s", host, why)
 			g.recordBlock(&g.blockedIMDS, reason)
 			return nil, "", "", nil, http.StatusForbidden, errors.New(reason)
 		}
@@ -432,7 +432,7 @@ func (g *Gateway) authorizeAndDial(ctx context.Context, binding ScopeBinding, ra
 				}
 			}
 			if !ipExplicit {
-				reason := fmt.Sprintf("出站网关阻断未授权私网地址 %s (%s)；如需测试内网请在项目 targets 显式授权或开启 allow_private_http", host, addr.String())
+				reason := fmt.Sprintf("the egress gateway blocked an unauthorized private address %s (%s); to test intranets, explicitly authorize them in the project's targets or enable allow_private_http", host, addr.String())
 				g.recordBlock(&g.blockedIMDS, reason)
 				return nil, "", "", nil, http.StatusForbidden, errors.New(reason)
 			}
@@ -440,7 +440,7 @@ func (g *Gateway) authorizeAndDial(ctx context.Context, binding ScopeBinding, ra
 		// Re-evaluate resolved IP against exclusion rules to stop DNS Rebinding to excluded hosts!
 		if guard != nil {
 			if v := guard.CheckValueWithMode(addr.String(), project.ScopeCheckExcludeOnly); v != nil {
-				reason := fmt.Sprintf("DNS 重绑定拦截：域名 %s 解析至排除 IP %s (%v)", host, addr.String(), v)
+				reason := fmt.Sprintf("DNS rebinding blocked: domain %s resolves to excluded IP %s (%v)", host, addr.String(), v)
 				g.recordBlock(&g.blockedScope, reason)
 				return nil, "", "", nil, http.StatusForbidden, errors.New(reason)
 			}

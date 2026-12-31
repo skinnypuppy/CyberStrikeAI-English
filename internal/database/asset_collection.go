@@ -23,7 +23,7 @@ type AssetCollection struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-const observationEvidenceMeaning = "已有观察证据：成功原始回执支持的测评观察，或带成功工具回执的已确认项目事实。同一资产只计一次。这不是扫描覆盖，也不表示没有漏洞。"
+const observationEvidenceMeaning = "Existing observation evidence: assessment observations backed by successful raw receipts, or confirmed project facts with successful tool receipts. Each asset counts once. Not scan coverage, and does not mean no vulnerabilities exist."
 
 // An asset counts once when either evidence path is present.
 func observationAssetPredicate(assetIDExpr, projectClause string) string {

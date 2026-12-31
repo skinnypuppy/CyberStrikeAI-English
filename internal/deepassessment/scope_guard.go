@@ -20,7 +20,7 @@ func (v *ExclusionViolation) Error() string {
 	if v == nil {
 		return ""
 	}
-	return fmt.Sprintf("目标范围硬门禁拦截：%q 命中本次测评排除范围 (%s)", v.Matched, v.Rule)
+	return fmt.Sprintf("target scope hard gate: %q hit this assessment's exclusion range (%s)", v.Matched, v.Rule)
 }
 
 // BuildExclusionGuard compiles all out-of-scope rules from task objective/scope exclusions,
@@ -35,7 +35,7 @@ func BuildExclusionGuard(t *Task, denyConstraints []AssessmentConstraint, projec
 		// Also extract CIDRs/wildcards explicitly mentioned in supplementary Scope exclusion lines.
 		for _, line := range strings.Split(t.Scope, "\n") {
 			lower := strings.ToLower(line)
-			if strings.Contains(lower, "排除") || strings.Contains(lower, "禁止") || strings.Contains(lower, "不得") ||
+			if strings.Contains(lower, "exclude") || strings.Contains(lower, "forbidden") || strings.Contains(lower, "must not") ||
 				strings.Contains(lower, "exclud") || strings.Contains(lower, "out of scope") || strings.Contains(lower, "deny") || strings.Contains(lower, "forbid") {
 				inner.AddExcludeText(line)
 			}

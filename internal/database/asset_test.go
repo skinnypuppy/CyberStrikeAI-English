@@ -19,7 +19,7 @@ func TestAssetURLNormalizationAndValidation(t *testing.T) {
 	}
 	defer db.Close()
 
-	asset := &Asset{Host: "https://例子.测试/path", Tags: []string{" prod ", "prod"}}
+	asset := &Asset{Host: "https://例子.test/path", Tags: []string{" prod ", "prod"}}
 	result, err := db.UpsertAssets([]*Asset{asset}, "")
 	if err != nil || result.Created != 1 {
 		t.Fatalf("URL asset was not created: result=%#v err=%v", result, err)

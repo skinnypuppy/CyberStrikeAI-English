@@ -209,7 +209,7 @@ func isEmptyCandidate(s string) bool {
 		return true
 	}
 	return strings.Contains(s, "no assistant text was captured") ||
-		strings.Contains(s, "未捕获到助手文本输出")
+		strings.Contains(s, "no assistant text output captured")
 }
 
 func evidenceRefs(ids []string) []string {

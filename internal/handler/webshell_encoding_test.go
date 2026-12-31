@@ -7,7 +7,7 @@ import (
 	"golang.org/x/text/transform"
 )
 
-// mustEncode 使用指定编码对 UTF-8 字符串做编码，得到原始字节，用于构造测试输入
+// mustEncode 使用指定编码对 UTF-8 characters串做编码，得到原始字节，用于构造test输入
 func mustEncode(t *testing.T, s string, enc string) []byte {
 	t.Helper()
 	var tr transform.Transformer
@@ -49,23 +49,23 @@ func TestNormalizeWebshellEncoding(t *testing.T) {
 }
 
 func TestDecodeWebshellOutput_AutoDetectsGBK(t *testing.T) {
-	// 模拟 Windows 中文 cmd 输出的 GBK 字节流
-	want := "用户名                        SID                                            类型"
+	// 模拟 Windows medium文 cmd output的 GBK 字节流
+	want := "用户名                        SID                                            type"
 	raw := mustEncode(t, want, "gbk")
 
-	// auto 模式：UTF-8 校验失败后应当回退 GB18030 解码，得到原始中文
+	// auto mode：UTF-8 校验failed后应当回退 GB18030 解码，得到原始medium文
 	got := decodeWebshellOutput(raw, "auto")
 	if got != want {
 		t.Errorf("decodeWebshellOutput(auto) = %q, want %q", got, want)
 	}
 
-	// 显式 GBK 模式：同样应当正确解码
+	// 显式 GBK mode：同样应当正确解码
 	got = decodeWebshellOutput(raw, "gbk")
 	if got != want {
 		t.Errorf("decodeWebshellOutput(gbk) = %q, want %q", got, want)
 	}
 
-	// 显式 GB18030 模式：GBK 是 GB18030 子集，也应正确解码
+	// 显式 GB18030 mode：GBK yes GB18030 子集，也应正确解码
 	got = decodeWebshellOutput(raw, "gb18030")
 	if got != want {
 		t.Errorf("decodeWebshellOutput(gb18030) = %q, want %q", got, want)
@@ -73,7 +73,7 @@ func TestDecodeWebshellOutput_AutoDetectsGBK(t *testing.T) {
 }
 
 func TestDecodeWebshellOutput_PassthroughUTF8(t *testing.T) {
-	// 已经是 UTF-8 的中文字符串，各模式都应返回原串（不破坏）
+	// 已经yes UTF-8 的medium文characters串，各mode都应返回原串（不破坏）
 	want := "hello 世界"
 	for _, enc := range []string{"", "auto", "utf-8"} {
 		if got := decodeWebshellOutput([]byte(want), enc); got != want {
@@ -83,7 +83,7 @@ func TestDecodeWebshellOutput_PassthroughUTF8(t *testing.T) {
 }
 
 func TestDecodeWebshellOutput_ASCIIStable(t *testing.T) {
-	// 纯 ASCII 在任何模式下都必须保持原样
+	// 纯 ASCII 在任何mode下都必须保持原样
 	want := "whoami\nAdministrator\n"
 	for _, enc := range []string{"", "auto", "utf-8", "gbk", "gb18030"} {
 		if got := decodeWebshellOutput([]byte(want), enc); got != want {

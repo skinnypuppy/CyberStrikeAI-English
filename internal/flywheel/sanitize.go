@@ -268,7 +268,7 @@ func SanitizeArtifact(raw string, scope RedactionScope) (string, RedactionReport
 	// Layer 1: Prompt-injection marker neutralization (CSAI_DATA stem + bracket variants).
 	if strings.Contains(strings.ToUpper(out), "CSAI_DATA") {
 		report.NeutralizedMarkers++
-		report.Warnings = append(report.Warnings, "已中和潜在的 CSAI_DATA 数据包络标记")
+		report.Warnings = append(report.Warnings, "neutralized a potential CSAI_DATA data-envelope marker")
 		out = promptguard.Neutralize(out)
 		out = regexp.MustCompile(`(?i)csai_data`).ReplaceAllString(out, "csai-data-marker-removed")
 	}
@@ -482,14 +482,14 @@ func SanitizeArtifact(raw string, scope RedactionScope) (string, RedactionReport
 	for _, sec := range secrets {
 		if len(sec) >= 4 && strings.Contains(lowerOut, strings.ToLower(sec)) {
 			report.Passed = false
-			report.Warnings = append(report.Warnings, "检测到疑似未脱敏凭据残留: "+maskPreview(sec))
+			report.Warnings = append(report.Warnings, "suspected un-sanitized credential residue detected: "+maskPreview(sec))
 		}
 	}
 	for _, tok := range sortedTargets {
 		clean := strings.ToLower(strings.TrimSpace(tok))
 		if len(clean) >= 4 && !isSafePublicDomain(clean) && !isDocOrLoopbackIP(clean) && strings.Contains(lowerOut, clean) {
 			report.Passed = false
-			report.Warnings = append(report.Warnings, "检测到项目目标标识残留: "+maskPreview(tok))
+			report.Warnings = append(report.Warnings, "project target identifier residue detected: "+maskPreview(tok))
 		}
 	}
 
@@ -500,7 +500,7 @@ func isGenericSecurityTerm(s string) bool {
 	low := strings.ToLower(strings.TrimSpace(s))
 	switch low {
 	case "web", "api", "app", "admin", "test", "default", "prod", "production", "staging", "demo",
-		"sql", "xss", "ssrf", "rce", "idor", "pentest", "assessment", "默认项目", "测试项目":
+		"sql", "xss", "ssrf", "rce", "idor", "pentest", "assessment", "default project", "test project":
 		return true
 	}
 	return false

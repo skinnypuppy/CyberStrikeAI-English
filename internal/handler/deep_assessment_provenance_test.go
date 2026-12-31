@@ -185,7 +185,7 @@ func TestDeepAssessmentEvidencePathsHistoryAndEndpointGaps(t *testing.T) {
 		t.Fatal(history)
 	}
 	body = call(router, "GET", "report", "", 200)
-	for _, expected := range []string{"端点证据与历次测评对照", "新增观察文本 1 条", "新增证据端点 1 个", "待人工复核的验收项 2", "tab=evidence-path&criterion=2", "endpoint_state=missing"} {
+	for _, expected := range []string{"端点evidence与历次测评control", "new观察文本 1 条", "newevidence端点 1 个", "待manualreview的验收项 2", "tab=evidence-path&criterion=2", "endpoint_state=missing"} {
 		if !strings.Contains(body, expected) {
 			t.Fatalf("missing %q in report", expected)
 		}

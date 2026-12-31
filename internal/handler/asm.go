@@ -130,7 +130,7 @@ func (h *ASMHandler) Create(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "create", Result: "success", ResourceType: "asm_resource", ResourceID: item.ID, Message: "创建 ASM 资源", Detail: map[string]interface{}{"provider": item.Provider, "name": item.Name}})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "create", Result: "success", ResourceType: "asm_resource", ResourceID: item.ID, Message: "create ASM resource", Detail: map[string]interface{}{"provider": item.Provider, "name": item.Name}})
 	}
 	c.JSON(http.StatusCreated, item)
 }
@@ -151,7 +151,7 @@ func (h *ASMHandler) Update(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "update", Result: "success", ResourceType: "asm_resource", ResourceID: item.ID, Message: "更新 ASM 资源", Detail: map[string]interface{}{"provider": item.Provider, "name": item.Name}})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "update", Result: "success", ResourceType: "asm_resource", ResourceID: item.ID, Message: "update ASM resource", Detail: map[string]interface{}{"provider": item.Provider, "name": item.Name}})
 	}
 	c.JSON(http.StatusOK, item)
 }
@@ -163,9 +163,9 @@ func (h *ASMHandler) Delete(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "delete", Result: "success", ResourceType: "asm_resource", ResourceID: id, Message: "删除 ASM 资源"})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "delete", Result: "success", ResourceType: "asm_resource", ResourceID: id, Message: "delete ASM resource"})
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "ASM 资源已删除"})
+	c.JSON(http.StatusOK, gin.H{"message": "ASM resource deleted"})
 }
 
 func (h *ASMHandler) Test(c *gin.Context) {
@@ -179,9 +179,9 @@ func (h *ASMHandler) Test(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "test", Result: "success", ResourceType: "asm_resource", ResourceID: id, Message: "ASM 连接测试成功"})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "test", Result: "success", ResourceType: "asm_resource", ResourceID: id, Message: "ASM connection test succeeded"})
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "连接成功", "result": result})
+	c.JSON(http.StatusOK, gin.H{"message": "connected successfully", "result": result})
 }
 
 func (h *ASMHandler) TaskProfile(c *gin.Context) {
@@ -218,7 +218,7 @@ func (h *ASMHandler) CreateTask(c *gin.Context) {
 	if scopeProjectID != "" && h.db != nil {
 		if session, ok := security.CurrentSession(c); ok {
 			if !session.Permissions["project:read"] || !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("project:read"), "project", scopeProjectID) {
-				c.JSON(http.StatusForbidden, gin.H{"error": "无权访问所选项目"})
+				c.JSON(http.StatusForbidden, gin.H{"error": "no access to the selected project"})
 				return
 			}
 		}
@@ -264,7 +264,7 @@ func (h *ASMHandler) CreateTask(c *gin.Context) {
 		}
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_task", Result: "success", ResourceType: "asm_resource", ResourceID: resourceID, Message: "从 ASM 任务中心创建任务", Detail: map[string]interface{}{"name": req.Name, "target": req.Target, "project_id": scopeProjectID}})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_task", Result: "success", ResourceType: "asm_resource", ResourceID: resourceID, Message: "create task from the ASM task center", Detail: map[string]interface{}{"name": req.Name, "target": req.Target, "project_id": scopeProjectID}})
 	}
 	c.JSON(http.StatusCreated, result)
 }
@@ -310,7 +310,7 @@ func (h *ASMHandler) validateTaskAgentTrigger(c *gin.Context, trigger *asmTaskAg
 		return fmt.Errorf("不支持的 Agent 模式: %s", trigger.AgentMode)
 	}
 	role := strings.TrimSpace(trigger.RoleName)
-	if role != "" && role != "默认" {
+	if role != "" && role != "default" {
 		if h.agentHandler.config == nil || h.agentHandler.config.Roles == nil {
 			return fmt.Errorf("角色 %s 不存在", role)
 		}
@@ -351,7 +351,7 @@ func (h *ASMHandler) provisionTaskCenterAgent(c *gin.Context, resourceID string,
 	mode := config.NormalizeAgentMode(trigger.AgentMode)
 	role := strings.TrimSpace(trigger.RoleName)
 	if role == "" {
-		role = "默认"
+		role = "default"
 	}
 	titleSource := strings.TrimSpace(req.Name)
 	if titleSource == "" {
@@ -366,7 +366,7 @@ func (h *ASMHandler) provisionTaskCenterAgent(c *gin.Context, resourceID string,
 	meta.RoleName = role
 	meta.AgentMode = mode
 	meta.ClientIP = c.ClientIP()
-	conv, err := h.db.CreateConversation(safeTruncateString("ASM 自动分析 · "+titleSource, 100), meta)
+	conv, err := h.db.CreateConversation(safeTruncateString("ASM automatic analysis · "+titleSource, 100), meta)
 	if err != nil {
 		return result, fmt.Errorf("创建自动分析对话失败: %w", err)
 	}
@@ -428,7 +428,7 @@ func (h *ASMHandler) CreateTemplate(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_template", Result: "success", ResourceType: "asm_resource", ResourceID: resourceID, Message: "创建 ASM 扫描模板", Detail: map[string]interface{}{"name": req.Name, "preset_id": req.PresetID, "base_template_id": req.BaseTemplateID}})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "create_template", Result: "success", ResourceType: "asm_resource", ResourceID: resourceID, Message: "create ASM scan template", Detail: map[string]interface{}{"name": req.Name, "preset_id": req.PresetID, "base_template_id": req.BaseTemplateID}})
 	}
 	c.JSON(http.StatusCreated, result)
 }
@@ -507,7 +507,7 @@ func (h *ASMHandler) StopTaskHistory(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "stop_task", Result: "success", ResourceType: "asm_task", ResourceID: id, Message: "从 ASM 任务中心停止任务"})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "stop_task", Result: "success", ResourceType: "asm_task", ResourceID: id, Message: "stop task from the ASM task center"})
 	}
 	c.JSON(http.StatusOK, item)
 }
@@ -580,7 +580,7 @@ func (h *ASMHandler) ImportTaskAssets(c *gin.Context) {
 		owner = session.UserID
 		allowGlobal = session.ScopeFor("asset:write") == database.RBACScopeAll
 		if projectID != "" && h.db != nil && !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("asset:write"), "project", projectID) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权向所选项目导入资产"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to import assets into the selected project"})
 			return
 		}
 	}
@@ -600,7 +600,7 @@ func (h *ASMHandler) ImportTaskAssets(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "import_assets", Result: "success", ResourceType: "asm_task", ResourceID: taskID, Message: "从 ASM 任务导入统一资产库", Detail: map[string]interface{}{"project_id": projectID, "created": result.Created, "updated": result.Updated}})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "import_assets", Result: "success", ResourceType: "asm_task", ResourceID: taskID, Message: "import from ASM tasks into the unified asset library", Detail: map[string]interface{}{"project_id": projectID, "created": result.Created, "updated": result.Updated}})
 	}
 	c.JSON(http.StatusOK, result)
 }
@@ -618,7 +618,7 @@ func (h *ASMHandler) ImportTaskVulnerabilities(c *gin.Context) {
 	if session, ok := security.CurrentSession(c); ok {
 		owner = session.UserID
 		if projectID != "" && h.db != nil && !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("vulnerability:write"), "project", projectID) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "无权向所选项目导入漏洞"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "no permission to import vulnerabilities into the selected project"})
 			return
 		}
 	}
@@ -637,7 +637,7 @@ func (h *ASMHandler) ImportTaskVulnerabilities(c *gin.Context) {
 		return
 	}
 	if h.audit != nil {
-		h.audit.Record(c, audit.Entry{Category: "asm", Action: "import_vulnerabilities", Result: "success", ResourceType: "asm_task", ResourceID: taskID, Message: "从 ASM 任务导入漏洞管理", Detail: map[string]interface{}{"project_id": projectID, "created": result.Created, "skipped_duplicate": result.SkippedDuplicate}})
+		h.audit.Record(c, audit.Entry{Category: "asm", Action: "import_vulnerabilities", Result: "success", ResourceType: "asm_task", ResourceID: taskID, Message: "import from ASM tasks into vulnerability management", Detail: map[string]interface{}{"project_id": projectID, "created": result.Created, "skipped_duplicate": result.SkippedDuplicate}})
 	}
 	c.JSON(http.StatusOK, result)
 }

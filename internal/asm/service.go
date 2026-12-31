@@ -131,44 +131,44 @@ func providerResultTypes(provider string) []ResultType {
 	switch normalizeProvider(provider) {
 	case ProviderARL:
 		return []ResultType{
-			{ID: "site", Label: "站点", Default: true},
-			{ID: "domain", Label: "子域名"},
+			{ID: "site", Label: "site", Default: true},
+			{ID: "domain", Label: "subdomain"},
 			{ID: "ip", Label: "IP"},
-			{ID: "cert", Label: "SSL 证书"},
-			{ID: "service", Label: "服务"},
-			{ID: "fileleak", Label: "文件泄露"},
-			{ID: "url", Label: "URL 信息"},
-			{ID: "vulnerability", Label: "风险"},
-			{ID: "npoc_service", Label: "服务 (Python)"},
-			{ID: "cip", Label: "C 段"},
+			{ID: "cert", Label: "SSL certificate"},
+			{ID: "service", Label: "service"},
+			{ID: "fileleak", Label: "file exposure"},
+			{ID: "url", Label: "URL information"},
+			{ID: "vulnerability", Label: "risk"},
+			{ID: "npoc_service", Label: "service (Python)"},
+			{ID: "cip", Label: "C-segment"},
 			{ID: "nuclei_result", Label: "Nuclei"},
-			{ID: "stat_finger", Label: "指纹统计"},
+			{ID: "stat_finger", Label: "fingerprint statistics"},
 			{ID: "wih", Label: "WIH"},
 		}
 	case ProviderXingRin:
 		return []ResultType{
-			{ID: "site", Label: "站点", Default: true}, {ID: "domain", Label: "子域名"},
-			{ID: "ip", Label: "IP"}, {ID: "url", Label: "端点 / URL"},
-			{ID: "service", Label: "端口 / 服务"}, {ID: "directory", Label: "目录扫描"},
-			{ID: "vulnerability", Label: "漏洞"}, {ID: "screenshot", Label: "站点截图"},
+			{ID: "site", Label: "site", Default: true}, {ID: "domain", Label: "subdomain"},
+			{ID: "ip", Label: "IP"}, {ID: "url", Label: "endpoint / URL"},
+			{ID: "service", Label: "port / service"}, {ID: "directory", Label: "directory scan"},
+			{ID: "vulnerability", Label: "vulnerability"}, {ID: "screenshot", Label: "site screenshot"},
 		}
 	case ProviderLunaFox:
 		return []ResultType{
-			{ID: "site", Label: "站点", Default: true}, {ID: "domain", Label: "子域名"},
-			{ID: "ip", Label: "IP"}, {ID: "url", Label: "端点 / URL"},
-			{ID: "service", Label: "端口 / 服务"}, {ID: "directory", Label: "目录扫描"},
-			{ID: "vulnerability", Label: "漏洞"}, {ID: "screenshot", Label: "站点截图"},
+			{ID: "site", Label: "site", Default: true}, {ID: "domain", Label: "subdomain"},
+			{ID: "ip", Label: "IP"}, {ID: "url", Label: "endpoint / URL"},
+			{ID: "service", Label: "port / service"}, {ID: "directory", Label: "directory scan"},
+			{ID: "vulnerability", Label: "vulnerability"}, {ID: "screenshot", Label: "site screenshot"},
 		}
 	case ProviderScopeSentry:
 		return []ResultType{
-			{ID: "site", Label: "资产 / 站点", Default: true}, {ID: "domain", Label: "子域名"},
+			{ID: "site", Label: "asset / site", Default: true}, {ID: "domain", Label: "subdomain"},
 			{ID: "ip", Label: "IP"}, {ID: "url", Label: "URL"},
-			{ID: "service", Label: "IP / 服务"}, {ID: "crawler", Label: "爬虫结果"},
-			{ID: "sensitive", Label: "敏感信息"}, {ID: "directory", Label: "目录扫描"},
-			{ID: "takeover", Label: "子域接管"}, {ID: "vulnerability", Label: "漏洞"},
+			{ID: "service", Label: "IP / service"}, {ID: "crawler", Label: "crawler results"},
+			{ID: "sensitive", Label: "sensitive information"}, {ID: "directory", Label: "directory scan"},
+			{ID: "takeover", Label: "subdomain takeover"}, {ID: "vulnerability", Label: "vulnerability"},
 		}
 	default:
-		return []ResultType{{ID: "site", Label: "站点", Default: true}}
+		return []ResultType{{ID: "site", Label: "site", Default: true}}
 	}
 }
 
@@ -317,11 +317,11 @@ func (s *Service) RegisterAdapter(adapter Adapter) {
 func normalizeProvider(value string) string {
 	provider := strings.ToLower(strings.TrimSpace(value))
 	switch provider {
-	case "lighthouse", "arl-lighthouse", "灯塔":
+	case "lighthouse", "arl-lighthouse", "Lighthouse":
 		return ProviderARL
-	case "xingrin", "xinghuan", "星环":
+	case "xingrin", "xinghuan", "XingRin":
 		return ProviderXingRin
-	case "lunafox", "luna-fox", "luna_fox", "yuehu", "月狐":
+	case "lunafox", "luna-fox", "luna_fox", "yuehu", "LunaFox":
 		return ProviderLunaFox
 	case "scope-sentry", "scope_sentry":
 		return ProviderScopeSentry
@@ -333,11 +333,11 @@ func normalizeProvider(value string) string {
 func providerDisplayName(provider string) string {
 	switch provider {
 	case ProviderARL:
-		return "ARL / 灯塔"
+		return "ARL / Lighthouse"
 	case ProviderXingRin:
-		return "XingRin / 星环"
+		return "XingRin"
 	case ProviderLunaFox:
-		return "LunaFox / 月狐"
+		return "LunaFox"
 	case ProviderScopeSentry:
 		return "ScopeSentry"
 	default:
@@ -616,7 +616,7 @@ func (s *Service) GetTaskProfile(ctx context.Context, resourceID string) (interf
 			}
 		}
 		object["task_option_query_modes"] = []string{"single", "all"}
-		object["task_option_all_note"] = "kind=all 会按当前分页批量读取所有列表型动态选项；*_detail 类型需要 id，必须单独查询"
+		object["task_option_all_note"] = "kind=all reads all list-type dynamic options in bulk under the current pagination; *_detail types require an id and must be queried separately"
 		return object, nil
 	}
 	return profile, nil
@@ -698,7 +698,7 @@ func (s *Service) listAllTaskOptions(ctx context.Context, conn *Connection, prof
 	for _, kind := range kinds {
 		if strings.HasSuffix(kind, "_detail") {
 			result.SkippedKinds = append(result.SkippedKinds, TaskOptionSkip{
-				Kind: kind, Reason: "该类型需要 id，请使用具体 kind 和 id 单独查询",
+				Kind: kind, Reason: "this type requires an id; query it separately with the specific kind and id",
 			})
 			continue
 		}

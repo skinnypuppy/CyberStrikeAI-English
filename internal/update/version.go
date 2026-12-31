@@ -99,10 +99,10 @@ func versionStep(step func(string, string), before, after string, err error) {
 		return
 	}
 	if before == "" {
-		step("version", fmt.Sprintf("版本号随新代码写入 config.yaml：%s（重启后页头生效）", after))
+		step("version", fmt.Sprintf("the version number was written into config.yaml with the new code: %s (takes effect on the page header after restart)", after))
 		return
 	}
-	step("version", fmt.Sprintf("版本号已随新代码更新：%s → %s（config.yaml，重启后页头生效）", before, after))
+	step("version", fmt.Sprintf("the version number was updated with the new code: %s -> %s (config.yaml; the page header updates after restart)", before, after))
 }
 
 // restoreVersionAfterRollback puts the old number back with the old code - but only while

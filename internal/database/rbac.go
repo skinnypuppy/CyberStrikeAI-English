@@ -164,10 +164,10 @@ func (db *DB) BootstrapRBAC(adminPasswordHash string, permissions map[string]str
 	}
 
 	systemRoles := []RBACRole{
-		{ID: RBACSystemRoleAdmin, Name: "管理员", Description: "全局管理权限", Scope: RBACScopeAll, IsSystem: true},
-		{ID: RBACSystemRoleOperator, Name: "操作员", Description: "可执行日常安全工作流，不能管理账号与核心配置", Scope: RBACScopeAssigned, IsSystem: true},
-		{ID: RBACSystemRoleAuditor, Name: "审计员", Description: "只读查看审计、监控与资产", Scope: RBACScopeAll, IsSystem: true},
-		{ID: RBACSystemRoleViewer, Name: "只读用户", Description: "只读查看被授权资源", Scope: RBACScopeAssigned, IsSystem: true},
+		{ID: RBACSystemRoleAdmin, Name: "administrator", Description: "global administration permission", Scope: RBACScopeAll, IsSystem: true},
+		{ID: RBACSystemRoleOperator, Name: "operator", Description: "can run routine security workflows; cannot manage accounts or core configuration", Scope: RBACScopeAssigned, IsSystem: true},
+		{ID: RBACSystemRoleAuditor, Name: "auditor", Description: "read-only view of audit, monitoring, and assets", Scope: RBACScopeAll, IsSystem: true},
+		{ID: RBACSystemRoleViewer, Name: "read-only user", Description: "read-only view of authorized resources", Scope: RBACScopeAssigned, IsSystem: true},
 	}
 	for _, role := range systemRoles {
 		if _, err := tx.Exec(`
@@ -715,7 +715,7 @@ func (db *DB) CountAssignableRBACResources(resourceType, search string) (int, er
 func normalizeRBACResourceLabel(label, id string) string {
 	label = strings.TrimSpace(label)
 	if label == "" {
-		return "资源 " + shortRBACResourceID(id)
+		return "resource " + shortRBACResourceID(id)
 	}
 	if isWeakRBACResourceLabel(label) {
 		return label + " · " + shortRBACResourceID(id)
@@ -868,7 +868,7 @@ func (db *DB) AssignResourcesToUser(userID, resourceType string, resourceIDs []s
 	for _, rawID := range resourceIDs {
 		id := strings.TrimSpace(rawID)
 		if id == "" {
-			return 0, errors.New("资源 ID 不能为空")
+			return 0, errors.New("resource ID cannot be empty")
 		}
 		if _, exists := seen[id]; exists {
 			continue
@@ -877,7 +877,7 @@ func (db *DB) AssignResourcesToUser(userID, resourceType string, resourceIDs []s
 		uniqueIDs = append(uniqueIDs, id)
 	}
 	if len(uniqueIDs) == 0 {
-		return 0, errors.New("资源 ID 不能为空")
+		return 0, errors.New("resource ID cannot be empty")
 	}
 
 	tx, err := db.Begin()
@@ -891,7 +891,7 @@ func (db *DB) AssignResourcesToUser(userID, resourceType string, resourceIDs []s
 		return 0, err
 	}
 	if userExists == 0 {
-		return 0, errors.New("用户不存在")
+		return 0, errors.New("user does not exist")
 	}
 	for _, resourceID := range uniqueIDs {
 		var exists int
@@ -937,7 +937,7 @@ func (db *DB) AssignResourcesToUserAuto(userID string, resourceIDs []string) (in
 	for _, rawID := range resourceIDs {
 		id := strings.TrimSpace(rawID)
 		if id == "" {
-			return 0, nil, errors.New("资源 ID 不能为空")
+			return 0, nil, errors.New("resource ID cannot be empty")
 		}
 		if _, exists := seen[id]; exists {
 			continue
@@ -956,7 +956,7 @@ func (db *DB) AssignResourcesToUserAuto(userID string, resourceIDs []string) (in
 		return 0, nil, err
 	}
 	if userExists == 0 {
-		return 0, nil, errors.New("用户不存在")
+		return 0, nil, errors.New("user does not exist")
 	}
 
 	typeTablePairs := []struct{ resourceType, table string }{
@@ -1321,7 +1321,7 @@ func (db *DB) DeleteRBACResourceAssignmentWithDetails(id string) (*RBACResourceA
 		WHERE id = ?
 	`, id).Scan(&row.ID, &row.UserID, &row.ResourceType, &row.ResourceID, &createdAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errors.New("资源授权不存在或已撤销")
+		return nil, errors.New("resource authorization does not exist or revoked")
 	}
 	if err != nil {
 		return nil, err
@@ -1335,7 +1335,7 @@ func (db *DB) DeleteRBACResourceAssignmentWithDetails(id string) (*RBACResourceA
 	if affected, rowsErr := result.RowsAffected(); rowsErr != nil {
 		return nil, rowsErr
 	} else if affected != 1 {
-		return nil, errors.New("资源授权不存在或已撤销")
+		return nil, errors.New("resource authorization does not exist or revoked")
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err

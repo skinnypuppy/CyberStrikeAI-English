@@ -29,7 +29,7 @@ type AcceptanceLinkError struct {
 
 func (e *AcceptanceLinkError) Error() string {
 	if e == nil || e.Err == nil {
-		return "事实已保存，但验收项关联失败"
+		return "facts saved, but acceptance item linking failed"
 	}
 	return "事实已保存，但验收项关联失败: " + e.Err.Error()
 }

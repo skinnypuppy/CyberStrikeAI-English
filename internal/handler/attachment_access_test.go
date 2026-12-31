@@ -47,7 +47,7 @@ func attachmentFixture(t *testing.T) (*gin.Engine, *database.DB, string, string)
 
 func TestAttachmentReferenceVisibility(t *testing.T) {
 	r, db, allowed, other := attachmentFixture(t)
-	ownPath := "2026-10-01/_manual/中文 & A.txt"
+	ownPath := "2026-10-01/_manual/medium文 & A.txt"
 	otherPath := "2026-10-01/" + other + "/other.txt"
 	for name, note := range map[string]string{ownPath: allowed, otherPath: other} {
 		file := filepath.Join(chatUploadsRootDirName, name)

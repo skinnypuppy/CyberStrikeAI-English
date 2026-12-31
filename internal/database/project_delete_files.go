@@ -17,7 +17,7 @@ import (
 	"go.uber.org/zap"
 )
 
-var ErrProjectCleanupPending = errors.New("项目记录已删除，服务器将重试文件清理")
+var ErrProjectCleanupPending = errors.New("project record deleted; the server will retry file cleanup")
 
 type deletionRoot struct {
 	Root        string
@@ -453,7 +453,7 @@ func checkCleanupUpdate(result sql.Result, err error) error {
 	if n, err := result.RowsAffected(); err != nil {
 		return err
 	} else if n != 1 {
-		return errors.New("项目清理清单已变更")
+		return errors.New("project cleanup checklist changed")
 	}
 	return nil
 }

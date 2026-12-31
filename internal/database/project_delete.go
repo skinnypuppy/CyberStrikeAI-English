@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	ErrProjectBusy      = errors.New("项目仍有运行中的任务，请先停止任务再删除项目")
-	ErrProjectForbidden = errors.New("无权永久删除该项目或其关联的其他用户数据")
+	ErrProjectBusy      = errors.New("the project still has running tasks; stop them before deleting the project")
+	ErrProjectForbidden = errors.New("no permission to permanently delete the project or other users' linked data")
 )
 
 // ProjectDeleteAccess describes the caller's RBAC identity when cascading

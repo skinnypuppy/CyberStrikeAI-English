@@ -65,7 +65,7 @@ func (h *AgentHandler) runMultiJSON(taskCtx, baseCtx context.Context, cancelWith
 			}
 			h.logger.Error("Agent DeepAgent 执行失败", zap.Error(runErr))
 			clientErr := multiagent.ClientRunErrorMessage(runErr)
-			errMsg := "执行失败: " + clientErr
+			errMsg := "execution failed: " + clientErr
 			if prep.AssistantMessageID != "" {
 				_, _ = h.db.Exec("UPDATE messages SET content = ?, updated_at = ? WHERE id = ?", errMsg, time.Now(), prep.AssistantMessageID)
 			}

@@ -149,7 +149,7 @@ func TestFailuresAndSanitization(t *testing.T) {
 			}
 		})
 	}
-	for _, q := range []string{" ", strings.Repeat("中", 129)} {
+	for _, q := range []string{" ", strings.Repeat("medium", 129)} {
 		if _, e := search(context.Background(), cfg, q, 1, nil); e == nil {
 			t.Fatal("invalid query accepted")
 		}

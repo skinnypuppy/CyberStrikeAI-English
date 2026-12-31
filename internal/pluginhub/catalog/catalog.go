@@ -23,9 +23,9 @@ func Entries() []Entry {
 	return []Entry{
 		{
 			ID:           "full-chain-sentinel",
-			Title:        "全链哨兵 (Full-Chain-Sentinel)",
+			Title:        "Full-Chain Sentinel",
 			Repository:   "https://github.com/zgsfsec/Full-Chain-Sentinel-System",
-			Summary:      "知攻善防实验室出品的渗透测试 Agent 平台（覆盖 Web、小程序、Android/iOS 安全测试、流量重放与开源漏洞监测），支持自动复用 CSAI 模型设置。",
+			Summary:      "A penetration-testing agent platform by ZhiGongShanFang Lab (covering web, mini-program, and Android/iOS security testing, traffic replay, and open-source vulnerability monitoring), supporting automatic reuse of CSAI model settings.",
 			Availability: "plan_available",
 			Builtin:      true,
 		},
@@ -33,7 +33,7 @@ func Entries() []Entry {
 			ID:           "artex",
 			Title:        "ARTEX",
 			Repository:   "https://github.com/RuoJi6/ARTEX",
-			Summary:      "AI 自主渗透测试平台（Go 后端 + Next.js 前端 + PostgreSQL），支持直接复用 CSAI 模型通道。",
+			Summary:      "An AI autonomous pentesting platform (Go backend + Next.js frontend + PostgreSQL) supporting direct reuse of CSAI model channels.",
 			Availability: "plan_available",
 			Builtin:      true,
 		},

@@ -8,10 +8,10 @@ import (
 
 // WebshellSkillHintDefault 对话页 / Agent 单代理共用的 Skills 说明，放在 webshell 上下文末尾，
 // 供 AI 选择 skill 加载入口时参考。
-const WebshellSkillHintDefault = "Skills 包请使用「多代理 / Agent DeepAgent」会话中的内置 `skill` 工具渐进加载。"
+const WebshellSkillHintDefault = "For skill packages, use the built-in `skill` tool in a 'Multi-agent / Agent DeepAgent' session to load progressively."
 
 // WebshellSkillHintMultiAgent 多代理 / Agent 多代理准备阶段使用的 Skills 说明
-const WebshellSkillHintMultiAgent = "Skills 包请使用 Agent 多代理内置 `skill` 工具。"
+const WebshellSkillHintMultiAgent = "For skill packages, use the Agent multi-agent's built-in `skill` tool."
 
 // webshellAssistantToolList AI 助手在 WebShell 上下文下允许使用的工具清单（展示给模型用）。
 // 注意：此处只是展示字符串，真正的权限限制是在调用方设置的 roleTools 切片里。
@@ -42,32 +42,32 @@ func BuildWebshellAssistantContext(conn *database.WebShellConnection, skillHint,
 	var b strings.Builder
 	b.Grow(512 + len(userMsg))
 
-	b.WriteString("[WebShell 助手上下文] 连接 ID：")
+	b.WriteString("[WebShell assistant context] connection ID: ")
 	b.WriteString(conn.ID)
-	b.WriteString("，备注：")
+	b.WriteString(", notes: ")
 	b.WriteString(remark)
 	b.WriteByte('\n')
 
 	// 目标系统：明确告诉 AI 能用/不能用的命令集，避免它对着 Windows 发 ls/cat/rm
-	b.WriteString("- 目标系统：")
+	b.WriteString("- target system: ")
 	b.WriteString(describeTargetOSForPrompt(targetOS))
 	b.WriteByte('\n')
 
 	// 响应编码：仅在非 auto 时显式告知，auto 模式由后端自适应，不打扰模型
 	if encHint := describeEncodingForPrompt(encoding); encHint != "" {
-		b.WriteString("- 响应编码：")
+		b.WriteString("- response encoding: ")
 		b.WriteString(encHint)
 		b.WriteByte('\n')
 	}
 
 	// 工具清单 & connection_id 约束：保持旧有表达，AI 已熟悉
-	b.WriteString("可用工具（仅在该连接上操作时使用，connection_id 填 \"")
+	b.WriteString("available tools (used only when operating on this connection; fill connection_id with \"")
 	b.WriteString(conn.ID)
 	b.WriteString("\"）：")
 	b.WriteString(webshellAssistantToolList)
-	b.WriteString("。边渗透边记录：每确认新认知即 upsert_project_fact，每验证漏洞即 record_vulnerability，勿等会话结束。")
+	b.WriteString(". Record as you go: call upsert_project_fact for each new confirmed insight and record_vulnerability for each verified vulnerability; do not wait for the session to end.")
 	b.WriteString(skillHint)
-	b.WriteString("\n\n用户请求：")
+	b.WriteString("\n\nUser request: ")
 	b.WriteString(userMsg)
 
 	return b.String()
@@ -78,16 +78,16 @@ func BuildWebshellAssistantContext(conn *database.WebShellConnection, skillHint,
 func describeTargetOSForPrompt(targetOS string) string {
 	switch targetOS {
 	case "windows":
-		return "Windows（推荐 cmd/PowerShell：dir /a、type、del /q /f、move /y、md、ren；" +
-			"查找文件用 `dir /s /b 过滤词` 或 PowerShell `Get-ChildItem -Recurse`；" +
-			"避免 ls / cat / rm / mv / find 等 Unix 命令，否则将返回 `不是内部或外部命令`）"
+		return "Windows (prefer cmd/PowerShell: dir /a, type, del /q /f, move /y, md, ren; " +
+			"use `dir /s /b filter-word` or PowerShell `Get-ChildItem -Recurse` to find files;" +
+			"avoid Unix commands such as ls / cat / rm / mv / find, otherwise `is not recognized as an internal or external command` is returned)"
 	case "linux":
-		return "Linux/Unix（推荐 sh/bash：ls -la、cat、rm -f、mv、mkdir -p；" +
-			"查找文件用 `find /path -name '*pattern*'`；" +
-			"避免 dir、type、del、move 等 Windows 命令）"
+		return "Linux/Unix (prefer sh/bash: ls -la, cat, rm -f, mv, mkdir -p; " +
+			"use `find /path -name '*pattern*'` to find files;" +
+			"avoid Windows commands such as dir, type, del, move)"
 	default:
 		// 理论上不会走到这里，resolveWebshellOS 已经兜底
-		return "未知（请先执行 `uname || ver` 探测再决定命令集）"
+		return "unknown (run `uname || ver` first to probe before choosing the command set)"
 	}
 }
 
@@ -95,11 +95,11 @@ func describeTargetOSForPrompt(targetOS string) string {
 func describeEncodingForPrompt(encoding string) string {
 	switch encoding {
 	case "utf-8":
-		return "UTF-8（目标原生 UTF-8，无需额外解码）"
+		return "UTF-8 (target is natively UTF-8; no extra decoding)"
 	case "gbk":
-		return "GBK（中文 Windows；后端已自动转码为 UTF-8 返回，若仍出现大量 \\uFFFD 替换字符说明命令失败或编码识别错误）"
+		return "GBK (Chinese Windows; the backend transcodes to UTF-8 automatically - large numbers of \\uFFFD replacement characters mean the command failed or encoding detection was wrong)"
 	case "gb18030":
-		return "GB18030（后端已自动转码为 UTF-8 返回）"
+		return "GB18030 (the backend transcodes to UTF-8 automatically)"
 	default:
 		return ""
 	}

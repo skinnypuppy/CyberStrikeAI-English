@@ -1096,7 +1096,7 @@ func (m *BatchTaskManager) PrepareSingleTaskRun(queueID, taskID string) error {
 			c()
 		}
 	}
-	const staleRunMsg = "为单条执行其它任务，已中止"
+	const staleRunMsg = "other task selected for single execution; aborted"
 	for _, sid := range siblingRunningIDs {
 		m.UpdateTaskStatus(queueID, sid, BatchTaskStatusCancelled, "", staleRunMsg)
 	}

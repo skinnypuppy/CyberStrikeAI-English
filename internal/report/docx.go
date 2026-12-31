@@ -28,7 +28,7 @@ type Template struct {
 }
 
 func DefaultTemplate() Template {
-	return Template{Title: "安全检查报告", Introduction: "本报告汇总当前会话已记录的检查结果，供人工复核与修复跟踪。", IncludeSummary: true, IncludeEvidence: true, IncludeRemediation: true}
+	return Template{Title: "security check report", Introduction: "This report summarizes the check results recorded in this session for human review and remediation tracking.", IncludeSummary: true, IncludeEvidence: true, IncludeRemediation: true}
 }
 func (t Template) Validate() error {
 	if strings.TrimSpace(t.Title) == "" {
@@ -37,7 +37,7 @@ func (t Template) Validate() error {
 	for _, f := range []struct {
 		name, value string
 		limit       int
-	}{{"标题", t.Title, 200}, {"单位", t.Organization, 500}, {"检查范围", t.Scope, 10000}, {"章节说明", t.Introduction, 10000}} {
+	}{{"title", t.Title, 200}, {"unit", t.Organization, 500}, {"check scope", t.Scope, 10000}, {"section notes", t.Introduction, 10000}} {
 		if !utf8.ValidString(f.value) || utf8.RuneCountInString(f.value) > f.limit {
 			return fmt.Errorf("%s超出长度限制（%d 字）", f.name, f.limit)
 		}
@@ -92,48 +92,48 @@ func Render(t Template, s Snapshot) ([]byte, error) {
 	}
 	field := func(label, value string) {
 		if strings.TrimSpace(value) == "" {
-			value = "未记录"
+			value = "not recorded"
 		}
 		p("Normal", label+"："+value)
 	}
 	p("Title", t.Title)
 	if t.Organization != "" {
-		field("单位", t.Organization)
+		field("unit", t.Organization)
 	}
-	field("生成时间", s.GeneratedAt.Format("2006-01-02 15:04:05 -07:00"))
+	field("generated at", s.GeneratedAt.Format("2006-01-02 15:04:05 -07:00"))
 	if s.ConversationID != "" {
-		field("会话", s.ConversationTitle+"（"+s.ConversationID+"）")
+		field("session", s.ConversationTitle+"（"+s.ConversationID+"）")
 	}
 	if s.RunID != "" {
-		field("运行 ID", s.RunID)
+		field("run ID", s.RunID)
 	}
-	p("Heading1", "检查范围与说明")
-	field("检查范围", t.Scope)
+	p("Heading1", "scope and description check")
+	field("check scope", t.Scope)
 	p("Normal", t.Introduction)
 	if len(s.Findings) != 1 {
-		p("Normal", "本报告保留生成时的记录状态。未记录漏洞不代表目标安全，记录状态、证据充分性及覆盖范围需人工复核。")
-		p("Heading1", "风险统计")
+		p("Normal", "This report preserves the record status at generation time. Unrecorded vulnerabilities do not mean the target is safe; record status, evidence sufficiency, and coverage require human review.")
+		p("Heading1", "risk statistics")
 		counts := map[string]int{}
 		for _, v := range s.Findings {
 			counts[v.Severity]++
 		}
-		field("发现总数", fmt.Sprint(len(s.Findings)))
+		field("total findings", fmt.Sprint(len(s.Findings)))
 		for _, severity := range []string{"critical", "high", "medium", "low", "info"} {
 			field(severity, fmt.Sprint(counts[severity]))
 		}
-		p("Normal", "统计包含当前筛选范围内的全部记录；误报、已忽略与待确认记录请结合各项状态判断，不应全部视为已验证漏洞。")
+		p("Normal", "Statistics include all records in the current filter scope; use each record's status for false positives, ignored, and pending-confirmations, and never treat all of them as verified vulnerabilities.")
 	}
 	if t.IncludeSummary {
-		p("Heading1", "最终回复（原文，待人工复核）")
-		field("会话最终回复", s.Summary)
+		p("Heading1", "final reply (verbatim, pending manual review)")
+		field("session final reply", s.Summary)
 	}
 	if len(s.Findings) == 1 {
-		p("Heading1", "漏洞详情")
+		p("Heading1", "vulnerability details")
 	} else {
-		p("Heading1", "发现详情")
+		p("Heading1", "finding details")
 	}
 	if len(s.Findings) == 0 {
-		p("Normal", "当前范围内没有已记录的漏洞；这不构成安全保证。")
+		p("Normal", "No recorded vulnerabilities in the current scope; this does not constitute a security guarantee.")
 	}
 	for i, v := range s.Findings {
 		if len(s.Findings) != 1 {
@@ -141,17 +141,17 @@ func Render(t Template, s Snapshot) ([]byte, error) {
 		} else {
 			p("Heading2", v.Title)
 		}
-		for _, f := range [][2]string{{"记录 ID", v.ID}, {"严重程度", v.Severity}, {"记录状态", v.Status}, {"类型", v.Type}, {"目标", v.Target}, {"描述", v.Description}, {"前置条件", v.Preconditions}, {"影响", v.Impact}} {
+		for _, f := range [][2]string{{"record ID", v.ID}, {"severity", v.Severity}, {"record status", v.Status}, {"type", v.Type}, {"target", v.Target}, {"description", v.Description}, {"prerequisites", v.Preconditions}, {"impact", v.Impact}} {
 			field(f[0], f[1])
 		}
 		if t.IncludeEvidence {
-			field("复现步骤", v.ReproSteps)
-			field("证据 / POC", v.Evidence)
+			field("reproduction steps", v.ReproSteps)
+			field("evidence / POC", v.Evidence)
 		}
 		if t.IncludeRemediation {
-			field("修复建议", v.Recommendation)
-			field("复测方式", v.RetestNotes)
-			field("复测记录", v.RetestLog)
+			field("remediation", v.Recommendation)
+			field("retest method", v.RetestNotes)
+			field("retest records", v.RetestLog)
 		}
 	}
 	body.WriteString(`<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>`)

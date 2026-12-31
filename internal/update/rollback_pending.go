@@ -65,18 +65,18 @@ func finishRollback(ctx context.Context, opts Options, pending rollbackPendingSt
 	bin := filepath.Join(root, opts.binaryName())
 	if !pending.RestoreBinary && pending.LiveSHA256 == "" {
 		if _, err := os.Lstat(bin); !os.IsNotExist(err) {
-			return nil, &Error{Reason: "binary_changed", Message: "恢复记录要求二进制不存在，但现场不匹配；已保留记录"}
+			return nil, &Error{Reason: "binary_changed", Message: "the restore record requires the binary to be absent, but the scene does not match; the record is kept"}
 		}
 	}
 	if pending.RestoreBinary {
 		current, currentErr := fileSHA256(bin)
 		if currentErr != nil || current != pending.PreviousSHA256 {
 			if currentErr == nil && current != pending.LiveSHA256 {
-				return nil, &Error{Reason: "binary_changed", Message: "回滚中断后现有二进制发生变化，已保留现场"}
+				return nil, &Error{Reason: "binary_changed", Message: "the existing binary changed after an interrupted rollback; the scene was preserved"}
 			}
 			previous, previousErr := fileSHA256(bin + ".prev")
 			if previousErr != nil || previous != pending.PreviousSHA256 {
-				return nil, &Error{Reason: "binary_changed", Message: "回滚备份与恢复记录不一致，已保留现场"}
+				return nil, &Error{Reason: "binary_changed", Message: "rollback backup inconsistent with the restore record; the scene was preserved"}
 			}
 			if err := restorePrevBinary(bin); err != nil {
 				return nil, &Error{Reason: "swap_failed", Message: err.Error()}
@@ -85,7 +85,7 @@ func finishRollback(ctx context.Context, opts Options, pending rollbackPendingSt
 	} else if pending.LiveSHA256 != "" {
 		current, err := fileSHA256(bin)
 		if err != nil || current != pending.LiveSHA256 {
-			return nil, &Error{Reason: "binary_changed", Message: "回滚中断后现有二进制发生变化，已保留现场"}
+			return nil, &Error{Reason: "binary_changed", Message: "the existing binary changed after an interrupted rollback; the scene was preserved"}
 		}
 	}
 	content := buildPendingState{BackupDir: pending.BackupDir, KeptContent: pending.Kept, DeletedContent: pending.Deleted}

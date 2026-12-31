@@ -38,7 +38,7 @@ func (h *ConfigHandler) GetToolGuard(c *gin.Context) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.toolGuard == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "调用拦截服务未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "invocation interception service not initialized"})
 		return
 	}
 	c.Header("ETag", h.toolGuardETag())
@@ -72,7 +72,7 @@ func (h *ConfigHandler) UpdateToolGuard(c *gin.Context) {
 		return
 	}
 	if req.Enabled == nil || req.Rules == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "必须明确提供 enabled 和 rules；清空规则请提供空数组"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "enabled and rules must be provided explicitly; pass an empty array to clear the rules"})
 		return
 	}
 	cfg := toolguard.Config{Enabled: *req.Enabled, Rules: *req.Rules}
@@ -84,15 +84,15 @@ func (h *ConfigHandler) UpdateToolGuard(c *gin.Context) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.toolGuard == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "调用拦截服务未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "invocation interception service not initialized"})
 		return
 	}
 	if c.GetHeader("If-Match") == "" {
-		c.JSON(http.StatusPreconditionRequired, gin.H{"code": "tool_guard_version_required", "error": "缺少调用拦截配置版本，请刷新页面后重试"})
+		c.JSON(http.StatusPreconditionRequired, gin.H{"code": "tool_guard_version_required", "error": "missing invocation interception config version; refresh the page and retry"})
 		return
 	}
 	if c.GetHeader("If-Match") != h.toolGuardETag() {
-		c.JSON(http.StatusConflict, gin.H{"code": "tool_guard_conflict", "error": "调用拦截配置已被其他用户修改，本次修改未保存。请刷新页面获取最新配置后重试"})
+		c.JSON(http.StatusConflict, gin.H{"code": "tool_guard_conflict", "error": "the invocation interception config was modified by another user; this change was not saved. Refresh the page to get the latest config and retry"})
 		return
 	}
 	// Commit the file first; a validation/write failure must leave the current
@@ -110,7 +110,7 @@ func (h *ConfigHandler) UpdateToolGuard(c *gin.Context) {
 	h.config.ToolGuard = &cfg
 	h.toolGuardRevision = uuid.NewString()
 	if h.audit != nil {
-		h.audit.RecordOK(c, "config", "tool_guard_update", "更新调用拦截规则", "config", "tool_guard", map[string]interface{}{
+		h.audit.RecordOK(c, "config", "tool_guard_update", "update invocation interception rules", "config", "tool_guard", map[string]interface{}{
 			"enabled": cfg.Enabled, "rule_count": len(cfg.Rules),
 		})
 	}
@@ -130,7 +130,7 @@ func (h *ConfigHandler) TestToolGuard(c *gin.Context) {
 		return
 	}
 	if req.Config == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请提供待测试的 config"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "provide the config to test"})
 		return
 	}
 	policy, err := toolguard.Compile(*req.Config)

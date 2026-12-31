@@ -229,11 +229,11 @@ func TestTaskHistoryRecordsEveryXingRinChildInOneBatch(t *testing.T) {
 func TestTaskHistoryExposesProviderExecutionProfile(t *testing.T) {
 	item := &database.ASMTask{
 		ID: "scope-profile", Provider: ProviderScopeSentry,
-		OptionsJSON: `{"template_id":"template-1","_execution_profile":{"kind":"template","label":"ScopeSentry 模板","id":"template-1","name":"CyberStrikeAI · 全量扫描","port_scope":"all","enabled_capabilities":["port_scan","vulnerability_scan"]}}`,
+		OptionsJSON: `{"template_id":"template-1","_execution_profile":{"kind":"template","label":"ScopeSentry template","id":"template-1","name":"CyberStrikeAI · full scan","port_scope":"all","enabled_capabilities":["port_scan","vulnerability_scan"]}}`,
 		DetailJSON:  `{}`,
 	}
 	view := taskHistoryView(item)
-	if meaningfulString(view.ExecutionProfile["id"]) != "template-1" || meaningfulString(view.ExecutionProfile["name"]) != "CyberStrikeAI · 全量扫描" {
+	if meaningfulString(view.ExecutionProfile["id"]) != "template-1" || meaningfulString(view.ExecutionProfile["name"]) != "CyberStrikeAI · full scan" {
 		t.Fatalf("template profile was not exposed: %#v", view.ExecutionProfile)
 	}
 
@@ -250,7 +250,7 @@ func TestTaskHistoryExposesProviderExecutionProfile(t *testing.T) {
 	resolvedLegacy := &database.ASMTask{
 		ID: "scope-resolved-legacy", Provider: ProviderScopeSentry,
 		OptionsJSON: `{"template_id":"legacy-template","_execution_profile":{"kind":"template","id":"legacy-template","name":""}}`,
-		DetailJSON:  `{"execution_profile":{"kind":"template","label":"ScopeSentry 模板","id":"legacy-template","name":"外网全量模板"}}`,
+		DetailJSON:  `{"execution_profile":{"kind":"template","label":"ScopeSentry template","id":"legacy-template","name":"外网全量模板"}}`,
 	}
 	resolvedLegacyView := taskHistoryView(resolvedLegacy)
 	if meaningfulString(resolvedLegacyView.ExecutionProfile["name"]) != "外网全量模板" {
@@ -259,16 +259,16 @@ func TestTaskHistoryExposesProviderExecutionProfile(t *testing.T) {
 
 	arlLegacy := &database.ASMTask{
 		ID: "arl-policy-name", Provider: ProviderARL, OptionsJSON: `{}`,
-		DetailJSON: `{"tasks":{"items":[{"options":{"policy_name":"CyberStrikeAI · 快速探测"}}]}}`,
+		DetailJSON: `{"tasks":{"items":[{"options":{"policy_name":"CyberStrikeAI · 快速probe"}}]}}`,
 	}
 	arlLegacyView := taskHistoryView(arlLegacy)
-	if meaningfulString(arlLegacyView.ExecutionProfile["name"]) != "CyberStrikeAI · 快速探测" {
+	if meaningfulString(arlLegacyView.ExecutionProfile["name"]) != "CyberStrikeAI · 快速probe" {
 		t.Fatalf("legacy ARL policy name was not recovered: %#v", arlLegacyView.ExecutionProfile)
 	}
 
 	arlReturned := &database.ASMTask{
 		ID: "arl-returned-profile", Provider: ProviderARL, OptionsJSON: `{"policy_id":"policy-1"}`,
-		DetailJSON: `{"execution_profile":{"kind":"policy","label":"ARL 策略","id":"policy-1","name":"外网全量策略"}}`,
+		DetailJSON: `{"execution_profile":{"kind":"policy","label":"ARL policy","id":"policy-1","name":"外网全量策略"}}`,
 	}
 	arlReturnedView := taskHistoryView(arlReturned)
 	if meaningfulString(arlReturnedView.ExecutionProfile["name"]) != "外网全量策略" {
