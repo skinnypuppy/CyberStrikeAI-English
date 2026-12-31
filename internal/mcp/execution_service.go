@@ -226,7 +226,7 @@ func (s *ExecutionService) Submit(ctx context.Context, req ExecutionRequest) (*E
 
 	if s.storage != nil {
 		if err := s.storage.SaveToolExecution(exec); err != nil {
-			s.logger.Warn("保存执行记录到数据库失败", zap.Error(err), zap.String("executionId", id))
+			s.logger.Warn("failed to save the execution record to the database", zap.Error(err), zap.String("executionId", id))
 		}
 	}
 	notifyToolRunBegin(ctx, id)
@@ -291,7 +291,7 @@ func (s *ExecutionService) markEntryRunning(entry *executionEntry) {
 	s.mu.Unlock()
 	if s.storage != nil {
 		if err := s.storage.SaveToolExecution(runningExec); err != nil {
-			s.logger.Warn("保存执行记录到数据库失败", zap.Error(err), zap.String("executionId", runningExec.ID))
+			s.logger.Warn("failed to save the execution record to the database", zap.Error(err), zap.String("executionId", runningExec.ID))
 		}
 	}
 }
@@ -381,7 +381,7 @@ func (s *ExecutionService) finishEntry(ctx context.Context, entry *executionEntr
 
 	if s.storage != nil {
 		if saveErr := s.storage.SaveToolExecution(finalExec); saveErr != nil {
-			s.logger.Warn("保存执行记录到数据库失败", zap.Error(saveErr), zap.String("executionId", id))
+			s.logger.Warn("failed to save the execution record to the database", zap.Error(saveErr), zap.String("executionId", id))
 		}
 	}
 	s.mu.Lock()
