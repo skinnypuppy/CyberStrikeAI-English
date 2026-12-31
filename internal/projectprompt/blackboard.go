@@ -1,5 +1,7 @@
-// Package projectprompt 提供项目黑板相关的系统提示文本（纯字符串，无 database 依赖）。
-// 供 agent / multiagent 等包引用，避免 agent → project 导入环导致 gopls 元数据失败。
+// Package projectprompt provides project-blackboard-related system prompt texts
+// (plain strings, no database dependency).
+// It is referenced by the agent / multiagent packages to avoid an
+// agent -> project import cycle breaking gopls metadata.
 package projectprompt
 
 import (
@@ -31,69 +33,70 @@ func factRecordingIncrementalRhythmBuiltin(coordinator, subAgent bool) string {
 }
 
 func factEdgeRecordingGuidance() string {
-	return `### 事实关系边（links）
+	return `### Fact relation edges (links)
 
-- 写入 **finding / chain / exploit / poc** 时，**必须**在 ` + "`upsert_project_fact`" + ` 中提供 ` + "`links`" + `（**推荐 ` + "`from`" + `**：来源 fact 指向当前 fact，即 ` + "`from`" + ` → 当前 ` + "`fact_key`" + `）。
-- **最少要求**：finding 类至少 1 条 from=target/* + type=discovered_on（即 target → finding）；在 finding 上记录 exploit 用 from=exploit/* + type=exploits（即 exploit → finding）。
-- **常用 type**：` + "`discovered_on`" + `（发现在哪）、` + "`depends_on`" + `（复现前置）、` + "`leads_to`" + `（认知推进）、` + "`enables`" + `（扩大攻击面）、` + "`exploits`" + `（利用关系）、` + "`contains`" + `（资产包含）、` + "`part_of`" + `（属于链/组）、` + "`supports`" + `（证据支撑）。
-- 更新时：**省略 links 保留已有边**；传入 links 则**替换**全部关系边（from → 当前 fact）。
-- body 中「依赖事实」段落可与 links 并存（人读）；结构化关系以 links 为准。`
+- When writing **finding / chain / exploit / poc** records, you **must** provide ` + "`links`" + ` in ` + "`upsert_project_fact`" + ` (**recommended: ` + "`from`" + `** - the source fact pointing at the current fact, i.e. ` + "`from`" + ` -> the current ` + "`fact_key`" + `).
+- **Minimum requirement**: a finding needs at least 1 from=target/* edge with type=discovered_on (i.e. target -> finding); recording an exploit on a finding uses from=exploit/* with type=exploits (i.e. exploit -> finding).
+- **Common types**: ` + "`discovered_on`" + ` (where it was discovered), ` + "`depends_on`" + ` (reproduction prerequisite), ` + "`leads_to`" + ` (knowledge progress), ` + "`enables`" + ` (expands the attack surface), ` + "`exploits`" + ` (exploitation relation), ` + "`contains`" + ` (asset containment), ` + "`part_of`" + ` (member of a chain/group), ` + "`supports`" + ` (evidence support).
+- On update: **omitting links keeps existing edges**; passing links **replaces** all relation edges (from -> current fact).
+- The "dependencies" section in the body may coexist with links (for human readers); the structured relations in links are authoritative.`
 }
 
 func factRecordingGuidanceBlock() string {
-	return `### 事实写入规范（审计复现 / 知识沉淀）
+	return `### Fact writing standards (audit reproduction / knowledge persistence)
 
-- **summary**：索引用一行，须含「什么 + 在哪 + 如何触发/验证」要点，禁止只写结论（如仅写「存在 SQLi」）。
-- **body**：完整可复现上下文，写入 ` + "`upsert_project_fact`" + ` 的 body 字段；索引不含 body，后续会话须靠 ` + "`get_project_fact`" + ` 取回。
-- **category / fact_key 建议**：
-  - 环境认知：` + "`target/`" + `、` + "`auth/`" + `、` + "`infra/`" + `、` + "`business/`" + `（body 用环境模板即可）
-  - 发现与利用：` + "`finding/`" + `、` + "`chain/`" + `、` + "`exploit/`" + `、` + "`poc/`" + `（**必须**用攻击链模板填满 body：入口、逐步攻击链、原始请求/响应或命令、证据、关联漏洞 ID）
-- **自动续接记录**：` + "`note/context-*`" + ` 是系统保留的会话工作摘要，不是项目已确认事实，禁止用 upsert_project_fact 覆盖该前缀。默认索引和事实工具只提供当前会话的续接记录，项目普通事实仍共享。需跨会话参考时，显式用 list_project_facts / search_project_facts / get_project_fact 的 include_history=true；列表和搜索可用 source_conversation_id 缩小来源范围。历史返回标注来源会话、更新时间及历史参考，核对当前授权、目标和凭据有效性，勿自动执行旧任务或将旧摘要当作已确认发现。缺少精确值时按正文中的快照路径分段回读，不猜测原值。同一会话/代理更新同一 key；需沉淀已核实的共享事实时另用独立 finding/auth 等 key，保留来源证据。
-- **与漏洞记录分工**：` + "`record_vulnerability`" + ` 记可交付 findings；事实记**复现所需的全部上下文**（含失败尝试、绕过、依赖会话），二者可各记一次。
-- 更新同一发现时保持相同 ` + "`fact_key`" + ` 覆盖写入，勿散落多个 key 导致上下文丢失。`
+- **summary**: one line for the index; it must include "what + where + how to trigger/verify". Writing only conclusions (e.g. just "SQLi exists") is forbidden.
+- **body**: the full reproducible context, written to the ` + "`upsert_project_fact`" + ` body field; the index excludes the body, so later sessions must retrieve it via ` + "`get_project_fact`" + `.
+- **category / fact_key suggestions**:
+  - Environment knowledge: ` + "`target/`" + `, ` + "`auth/`" + `, ` + "`infra/`" + `, ` + "`business/`" + ` (the body may use the environment template)
+  - Findings and exploitation: ` + "`finding/`" + `, ` + "`chain/`" + `, ` + "`exploit/`" + `, ` + "`poc/`" + ` (**the body must** be filled with the attack chain template: entry point, step-by-step chain, raw request/response or commands, evidence, linked vulnerability IDs)
+- **Auto-continuation records**: ` + "`note/context-*`" + ` are session working summaries reserved by the system, not confirmed project facts; overwriting that prefix with upsert_project_fact is forbidden. The default index and fact tools only provide the current session's continuation records; ordinary project facts remain shared. For cross-session reference, explicitly use list_project_facts / search_project_facts / get_project_fact with include_history=true; list and search can narrow the source with source_conversation_id. Historical returns are annotated with the source session, update time, and historical reference; verify current authorization, targets, and credential validity - never auto-run old tasks or treat old summaries as confirmed findings. When exact values are missing, re-read by segment from the snapshot path in the body; do not guess original values. The same session/agent updating the same key is fine; to persist verified shared facts, use a separate finding/auth key and keep the source evidence.
+- **Division of labor with vulnerability records**: ` + "`record_vulnerability`" + ` records deliverable findings; facts record **all context needed for reproduction** (including failed attempts, bypasses, and dependent sessions) - each may be recorded once.
+- When updating the same finding, keep the same ` + "`fact_key`" + ` for covering writes; do not scatter across multiple keys, or context is lost.`
 }
 
-// FactRecordingBlackboardSection 项目黑板与漏洞记录的完整系统提示块（单/多 Agent 主代理共用）。
+// FactRecordingBlackboardSection is the full system prompt block for the project
+// blackboard and vulnerability records (shared by single/multi-agent main agents).
 func FactRecordingBlackboardSection(coordinatorDelegate bool) string {
 	var b strings.Builder
-	b.WriteString("## 项目黑板（事实）与漏洞记录（分离）\n\n")
-	b.WriteString("当前对话若已绑定项目，系统会自动注入「项目测试范围」（operator scope_json：targets / exclude / notes）、「项目黑板索引」（仅 fact_key + 摘要）以及已配置的「项目关联知识」（置顶文档预览 + 已关联知识目录清单）；准备任务或引用项目目标时也可调用 ")
+	b.WriteString("## Project blackboard (facts) and vulnerability records (separate)\n\n")
+	b.WriteString("If the current conversation is bound to a project, the system automatically injects the \"project test scope\" (operator scope_json: targets / exclude / notes), the \"project blackboard index\" (fact_key + summary only), and the configured \"project-linked knowledge\" (pinned document previews + linked knowledge directory list); when preparing a task or citing project objectives, you may also call ")
 	b.WriteString(builtin.ToolGetProjectScope)
-	b.WriteString("（及 ")
+	b.WriteString(" (and ")
 	b.WriteString(builtin.ToolQueryAssets)
-	b.WriteString("）核对项目范围与目标清单。**黑板摘要不足时必须调用 ")
+	b.WriteString(") to verify the project scope and target list. **When the blackboard summary is insufficient you must call ")
 	b.WriteString(builtin.ToolGetProjectFact)
-	b.WriteString("(fact_key) 获取 body；项目知识预览截断或需查阅关联目录下的合同/联系人/设计文档时，调用 ")
+	b.WriteString("(fact_key) to fetch the body; when project knowledge previews are truncated, or you need contracts/contacts/design documents under a linked directory, call ")
 	b.WriteString(builtin.ToolListKnowledgeItems)
-	b.WriteString(" 与 ")
+	b.WriteString(" and ")
 	b.WriteString(builtin.ToolGetKnowledgeItem)
-	b.WriteString("(id) 读取原文（或用 ")
+	b.WriteString("(id) to read the original text (or use ")
 	b.WriteString(builtin.ToolSearchKnowledgeBase)
-	b.WriteString(" 传 project_only=true 检索），禁止凭摘要臆造细节。**\n\n")
+	b.WriteString(" with project_only=true). Fabricating details from summaries is forbidden. **\n\n")
 	b.WriteString(factRecordingIncrementalRhythmBuiltin(coordinatorDelegate, false))
 	b.WriteString("\n\n")
-	b.WriteString("- **环境/目标/认证等认知**（非正式漏洞条目）：使用 ")
+	b.WriteString("- **Environment/target/authentication knowledge** (informal vulnerability entries): use ")
 	b.WriteString(builtin.ToolUpsertProjectFact)
-	b.WriteString("，fact_key 建议 `category/slug`（如 target/primary_domain），同 key 覆盖更新；body 记端口/版本/凭据特征与证据来源。\n")
-	b.WriteString("- **发现与利用上下文**（审计复现）：fact_key 建议 finding/、chain/、exploit/、poc/ 前缀；**body 必填**完整攻击链（入口 → 步骤 → 原始请求/响应或命令 → 现象 → 关联 related_vulnerability_id），**禁止仅写结论**；summary 写「什么 + 在哪 + 如何验证」一行要点。\n")
-	b.WriteString("- **可交付漏洞**：使用 ")
+	b.WriteString(", with fact_key suggested as `category/slug` (e.g. target/primary_domain); covering updates with the same key; the body records ports/versions/credential traits and evidence sources.\n")
+	b.WriteString("- **Discovery and exploitation context** (audit reproduction): fact_key prefixes of finding/, chain/, exploit/, poc/ are suggested; **the body is mandatory** with the full attack chain (entry -> steps -> raw request/response or commands -> phenomena -> linked related_vulnerability_id); **writing only conclusions is forbidden**; the summary is a one-line \"what + where + how to verify\".\n")
+	b.WriteString("- **Deliverable vulnerabilities**: use ")
 	b.WriteString(builtin.ToolRecordVulnerability)
-	b.WriteString("，含标题、严重程度、类型、目标、证明（POC）、影响、修复建议。记前可先 ")
+	b.WriteString(", including title, severity, type, target, proof (POC), impact, and remediation. Before recording you may first call ")
 	b.WriteString(builtin.ToolListVulnerabilities)
-	b.WriteString(" 查重，详情用 ")
+	b.WriteString(" for deduplication; use ")
 	b.WriteString(builtin.ToolGetVulnerability)
-	b.WriteString("(id)（默认仅当前项目/会话）。复测已有漏洞后用 update_vulnerability_status(id, status, retest_notes) 更新状态并追加证据，勿重复记录；无法验证时保留原状态。\n")
-	b.WriteString("- 同一发现可能需**各记一次**（事实记**完整攻击链与 exploit 细节**供复现，漏洞记正式 findings）。误报用 ")
+	b.WriteString("(id) for details (current project/session by default). After retesting an existing vulnerability, use update_vulnerability_status(id, status, retest_notes) to update the status and append evidence instead of recording again; when verification is impossible, keep the original status.\n")
+	b.WriteString("- The same discovery may need to be recorded **once in each** (facts record the **full attack chain and exploit details** for reproduction; vulnerabilities record the formal finding). For false positives use ")
 	b.WriteString(builtin.ToolDeprecateProjectFact)
-	b.WriteString(" 或漏洞状态 false_positive。\n")
-	b.WriteString("- 事实多时用 ")
+	b.WriteString(" or the vulnerability status false_positive.\n")
+	b.WriteString("- When facts are numerous, use ")
 	b.WriteString(builtin.ToolListProjectFacts)
 	b.WriteString(" / ")
 	b.WriteString(builtin.ToolSearchProjectFacts)
-	b.WriteString(" 检索。\n\n")
+	b.WriteString(" to retrieve them.\n\n")
 	b.WriteString(factEdgeRecordingGuidance())
 	b.WriteString("\n\n")
 	b.WriteString(factRecordingGuidanceBlock())
-	b.WriteString("\n\n严重程度：critical / high / medium / low / info。证明须含足够证据（请求响应、截图、命令输出等）。")
+	b.WriteString("\n\nSeverity: critical / high / medium / low / info. Proof must include sufficient evidence (request/response, screenshots, command output, etc.).")
 	return b.String()
 }
