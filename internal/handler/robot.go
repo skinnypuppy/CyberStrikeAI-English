@@ -957,7 +957,7 @@ func robotAgentModeLabel(mode string) string {
 
 func parseRobotAgentMode(input string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(input)) {
-	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "eino single agent", "eino single agent":
+	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "eino单代理", "eino 单代理":
 		return "single", true
 	case "deep":
 		return "deep", true

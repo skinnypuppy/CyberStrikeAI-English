@@ -25,7 +25,7 @@ type projectScopeJSON struct {
 
 func isNoopScopeEntry(raw string) bool {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", "none", "n/a", "na", "null", "nil", "-", "—", "none", "none yet":
+	case "", "none", "n/a", "na", "null", "nil", "-", "—", "无", "暂无":
 		return true
 	default:
 		return false

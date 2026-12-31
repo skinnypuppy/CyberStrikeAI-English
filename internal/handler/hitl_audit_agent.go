@@ -299,7 +299,7 @@ func normalizeAuditAgentDecision(v string) string {
 	switch strings.TrimSpace(v) {
 	case "passed", "approved", "allow", "agree", "通过":
 		return "approve"
-	case "rejected", "rejected", "forbidden", "veto":
+	case "rejected", "拒绝", "forbidden", "veto":
 		return "reject"
 	}
 	return ""

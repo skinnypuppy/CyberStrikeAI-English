@@ -659,7 +659,7 @@ var acceptanceTokenPattern = regexp.MustCompile(`[a-z0-9_./:-]{2,}|[\p{Han}]{2,}
 var acceptanceStopwords = map[string]bool{
 	"verify": true, "check": true, "test": true, "confirm": true, "ensure": true, "review": true,
 	"the": true, "and": true, "for": true, "with": true, "from": true, "that": true, "this": true,
-	"verify": true, "check": true, "test": true, "confirm": true, "cross-check": true, "recheck": true, "verify": true, "whether": true, "exists": true,
+	"验证": true, "检查": true, "测试": true, "确认": true, "核对": true, "复核": true, "核查": true, "是否": true, "存在": true,
 }
 
 func extractAcceptanceTokens(text string) []string {

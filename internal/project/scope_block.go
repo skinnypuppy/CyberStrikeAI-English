@@ -60,7 +60,7 @@ type ParsedProjectScope struct {
 func IsNoopScopeEntry(raw string) bool {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
-	case "", "none", "n/a", "na", "null", "nil", "-", "—", "none", "none yet":
+	case "", "none", "n/a", "na", "null", "nil", "-", "—", "无", "暂无":
 		return true
 	default:
 		return false

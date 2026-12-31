@@ -127,16 +127,16 @@ func conditionMatched(state *WorkflowLocalState) bool {
 func conditionBranchHint(edge graphEdge) string {
 	if edge.Config != nil {
 		switch strings.ToLower(strings.TrimSpace(cfgString(edge.Config, "branch"))) {
-		case "true", "yes", "y", "yes":
+		case "true", "yes", "y", "是":
 			return "true"
-		case "false", "no", "n", "no":
+		case "false", "no", "n", "否":
 			return "false"
 		}
 	}
 	switch strings.ToLower(strings.TrimSpace(edge.Label)) {
-	case "true", "yes", "y", "yes":
+	case "true", "yes", "y", "是":
 		return "true"
-	case "false", "no", "n", "no":
+	case "false", "no", "n", "否":
 		return "false"
 	}
 	return ""

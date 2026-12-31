@@ -1132,15 +1132,15 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 func normalizeVulnSeverity(raw, resultType string) string {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
-	case "critical", "crit", "Critical", "urgent", "4", "5":
+	case "critical", "crit", "严重", "紧急", "4", "5":
 		return "critical"
-	case "high", "high", "High", "red", "3":
+	case "high", "高", "高危", "red", "3":
 		return "high"
-	case "medium", "med", "moderate", "medium", "Medium", "orange", "yellow", "2":
+	case "medium", "med", "moderate", "中", "中危", "orange", "yellow", "2":
 		return "medium"
-	case "low", "low", "Low", "blue", "1":
+	case "low", "低", "低危", "blue", "1":
 		return "low"
-	case "info", "info", "hint", "green", "0":
+	case "info", "信息", "提示", "green", "0":
 		return "info"
 	}
 	switch {

@@ -235,8 +235,8 @@ func normalizeDirectionKey(text string) string {
 	matches := directionTokenRe.FindAllString(text, 24)
 	stop := map[string]bool{
 		"http": true, "https": true, "test": true, "check": true, "verify": true, "probe": true, "try": true,
-		"attempt": true, "endpoint": true, "route": true, "target": true, "test": true, "verify": true, "attempt": true,
-		"check": true, "probe": true, "continue": true, "targeting": true, "endpoint": true, "exists": true,
+		"测试": true, "验证": true, "尝试": true,
+		"检查": true, "探测": true, "继续": true, "针对": true, "接口": true, "存在": true,
 	}
 	var kept []string
 	seen := map[string]bool{}

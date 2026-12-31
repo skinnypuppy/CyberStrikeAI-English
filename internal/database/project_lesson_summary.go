@@ -21,7 +21,7 @@ var lessonClassificationLabels = map[string]string{
 	"path_traversal": "Path traversal", "path traversal": "Path traversal",
 	"command_injection": "Command injection", "command injection": "Command injection",
 	"remote_code_execution": "Remote code execution", "rce": "Remote code execution",
-	"deserialization": "Unsafe deserialization", "deserialization": "Unsafe deserialization",
+	"deserialization": "Unsafe deserialization", "反序列化": "Unsafe deserialization",
 	"information_disclosure": "Information disclosure", "information disclosure": "Information disclosure",
 	"security_misconfiguration": "Security misconfiguration", "security misconfiguration": "Security misconfiguration",
 	"weak_password": "Weak credentials", "weak credentials": "Weak credentials",
