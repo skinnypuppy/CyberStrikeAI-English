@@ -256,7 +256,8 @@
       "required": [
         "persistentData",
         "modelGateway",
-        "egress"
+        "egress",
+        "containerRuntime"
       ],
       "properties": {
         "persistentData": {
@@ -264,6 +265,12 @@
         },
         "modelGateway": {
           "type": "boolean"
+        },
+        "containerRuntime": {
+          "enum": [
+            "standard",
+            "strict"
+          ]
         },
         "egress": {
           "type": "array",
@@ -890,9 +897,21 @@
               },
               "mountPath": {
                 "$ref": "#/$defs/appPath"
+              },
+              "shared": {
+                "type": "boolean",
+                "default": false
               }
             }
           }
+        },
+        "hostSocket": {
+          "type": "boolean",
+          "default": false
+        },
+        "pullOnly": {
+          "type": "boolean",
+          "default": false
         }
       },
       "allOf": [

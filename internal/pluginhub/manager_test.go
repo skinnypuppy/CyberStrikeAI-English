@@ -128,7 +128,7 @@ distribution:
         resources: {memoryMiB: 128, pids: 64}
 web: {route: root, entryPath: "/", healthPath: "/"}
 access: {mode: platform}
-permissions: {persistentData: true, modelGateway: false, egress: []}
+permissions: {persistentData: true, modelGateway: false, containerRuntime: standard, egress: []}
 `)
 }
 
@@ -333,13 +333,13 @@ func TestPluginCatalogPlanUsesPlatformLock(t *testing.T) {
 	}
 	m.locker = testLocker{}
 	m.drivers["container"] = &fixtureDriver{}
-	result, err := m.CreatePlan(context.Background(), PlanRequest{Actor: "tester", CatalogID: "artex", Isolation: "strict"})
+	result, err := m.CreatePlan(context.Background(), PlanRequest{Actor: "tester", CatalogID: "artex", Isolation: "standard"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	plan, err := manifest.DecodeInstallPlan([]byte(result.Record.PlanJSON))
 	if err != nil || plan.Platform.OS != "linux" || plan.Artifact.Driver != "container" ||
-		len(plan.Artifact.Services) != 2 || result.HostApproved {
+		len(plan.Artifact.Services) != 5 || result.HostApproved {
 		t.Fatalf("unexpected catalog execution plan: %+v %v", plan, err)
 	}
 }

@@ -241,6 +241,7 @@ func containerSpecs(spec Spec, distribution manifest.Distribution, modelEnv map[
 	}
 	var specs []containerSpec
 	secrets := slices.Clone(modelSecrets)
+	sharedDirs := map[string]string{}
 	for _, service := range distribution.Services {
 		if images[service.Name] == "" {
 			return nil, nil, fmt.Errorf("container service is missing online lock")
@@ -271,11 +272,27 @@ func containerSpecs(spec Spec, distribution manifest.Distribution, modelEnv map[
 			if !allowedMountTarget(mount.MountPath) {
 				return nil, nil, fmt.Errorf("container data mount target is reserved")
 			}
-			directory := filepath.Join(spec.Root, "data", service.Name, mount.Name)
-			if err := os.MkdirAll(directory, 0700); err != nil {
-				return nil, nil, err
+			var directory string
+			if mount.Shared {
+				if dir, ok := sharedDirs[mount.Name]; ok {
+					directory = dir
+				} else {
+					directory = filepath.Join(spec.Root, "data", "shared", mount.Name)
+					if err := os.MkdirAll(directory, 0700); err != nil {
+						return nil, nil, err
+					}
+					sharedDirs[mount.Name] = directory
+				}
+			} else {
+				directory = filepath.Join(spec.Root, "data", service.Name, mount.Name)
+				if err := os.MkdirAll(directory, 0700); err != nil {
+					return nil, nil, err
+				}
 			}
 			item.mounts = append(item.mounts, dockerMount{"bind", directory, mount.MountPath, false})
+		}
+		if service.HostSocket {
+			item.mounts = append(item.mounts, dockerMount{"bind", "/var/run/docker.sock", "/var/run/docker.sock", false})
 		}
 		for _, mount := range service.ConfigMounts {
 			if !allowedMountTarget(mount.MountPath) {
@@ -397,6 +414,9 @@ func (d *Docker) startCompose(ctx context.Context, spec Spec, items []containerS
 	services := map[string]any{}
 	for _, item := range items {
 		s := item.service
+		if s.PullOnly {
+			continue
+		}
 		env := map[string]string{}
 		for key, value := range item.env {
 			env[key] = strings.ReplaceAll(value, "$", "$$")
@@ -621,6 +641,9 @@ func (d *Docker) Inspect(ctx context.Context, spec Spec) (State, error) {
 	}
 	var state State
 	for _, s := range distribution.Services {
+		if s.PullOnly {
+			continue
+		}
 		item, err := d.find(ctx, serviceName(spec, s.Name), spec)
 		if err != nil || item == nil || !item.State.Running {
 			return State{}, err
@@ -668,6 +691,9 @@ func (d *Docker) Stop(ctx context.Context, spec Spec) error {
 		return nil
 	}
 	for _, s := range stopOrder(distribution.Services) {
+		if s.PullOnly {
+			continue
+		}
 		item, err := d.find(ctx, serviceName(spec, s.Name), spec)
 		if err != nil {
 			return err
@@ -790,6 +816,9 @@ func (d *Docker) startLogs(spec Spec, items []containerSpec, secrets []string) {
 		defer close(done)
 		var group sync.WaitGroup
 		for _, item := range items {
+			if item.service.PullOnly {
+				continue
+			}
 			group.Add(1)
 			go func(name string) {
 				defer group.Done()

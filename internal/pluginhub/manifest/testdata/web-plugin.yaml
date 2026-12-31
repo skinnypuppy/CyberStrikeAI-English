@@ -118,6 +118,7 @@ llm:
 permissions:
   persistentData: true
   modelGateway: true
+  containerRuntime: standard
   egress: [managed_dependency, managed_model_gateway]
 extensions:
   projectExchange:

@@ -116,5 +116,6 @@ llm:
 permissions:
   persistentData: true
   modelGateway: true
+  containerRuntime: standard
   egress:
     - managed_model_gateway

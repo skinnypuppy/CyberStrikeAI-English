@@ -3,7 +3,7 @@ kind: WebPlugin
 metadata:
   id: artex
   title: ARTEX
-  summary: AI 自主渗透测试平台（Go 后端 + Next.js 前端 + PostgreSQL），支持直接复用 CSAI 模型通道。
+  summary: AI autonomous pentesting platform (Go backend + Next.js frontend + PostgreSQL), supporting direct reuse of CSAI model channels.
   version: "0.7.3"
   repository: https://github.com/BaaRai/ARTEX
   license: AGPL-3.0
@@ -11,31 +11,6 @@ distribution:
   - type: container
     mode: compose
     services:
-      - name: artex
-        role: web
-        image: ghcr.io/baarai/artex:0.7.3
-        containerPort: 8787
-        staticEnv:
-          TZ: Asia/Shanghai
-          ARTEX_EVENT_BUS: memory
-        secretEnv:
-          ARTEX_PG_DSN:
-            kind: connection_uri
-            secretRef: db-password
-            scheme: postgres
-            service: postgres
-            username: artex
-            database: artex
-            options:
-              sslmode: disable
-        depends_on:
-          postgres: service_healthy
-        resources:
-          memoryMiB: 4096
-          pids: 512
-        dataVolumes:
-          - name: app-data
-            mountPath: /app/data
       - name: postgres
         role: dependency
         image: postgres:16-alpine
@@ -59,8 +34,81 @@ distribution:
         dataVolumes:
           - name: pgdata
             mountPath: /var/lib/postgresql/data
+      - name: artex
+        role: web
+        image: ghcr.io/baarai/artex:0.7.3
+        containerPort: 8787
+        staticEnv:
+          TZ: UTC
+          ARTEX_EVENT_BUS: memory
+        secretEnv:
+          ARTEX_PG_DSN:
+            kind: connection_uri
+            secretRef: db-password
+            scheme: postgres
+            service: postgres
+            username: artex
+            database: artex
+            options:
+              sslmode: disable
+          ARTEX_RUNNER_TOKEN:
+            kind: value
+            secretRef: runner-token
+        depends_on:
+          postgres: service_healthy
+        resources:
+          memoryMiB: 4096
+          pids: 512
+        dataVolumes:
+          - name: app-data
+            mountPath: /app/data
+            shared: true
+      - name: artex-runner
+        role: dependency
+        image: ghcr.io/baarai/artex-runner:0.7.3
+        staticEnv:
+          ARTEX_WORKSPACE_ROOT: /app/data/workspace
+          ARTEX_HOST_WORKSPACE_ROOT: /app/data/workspace
+          ARTEX_AUDIT_ROOT: /app/data/audit
+          ARTEX_HOST_AUDIT_ROOT: /app/data/audit
+          ARTEX_CAPTURE_UPSTREAM: artex:8788
+          DOCKER_SOCK: /var/run/docker.sock
+        secretEnv:
+          ARTEX_RUNNER_TOKEN:
+            kind: value
+            secretRef: runner-token
+        depends_on:
+          artex: service_started
+        resources:
+          memoryMiB: 2048
+          pids: 256
+        dataVolumes:
+          - name: app-data
+            mountPath: /app/data
+            shared: true
+        hostSocket: true
+      - name: artex-worker
+        role: dependency
+        image: ghcr.io/baarai/artex-worker:0.7.3
+        pullOnly: true
+        resources:
+          memoryMiB: 1024
+          pids: 128
+      - name: artex-egress-proxy
+        role: dependency
+        image: ghcr.io/baarai/artex-egress-proxy:0.7.3
+        pullOnly: true
+        staticEnv:
+          ARTEX_EGRESS_NET: artex-network
+          ARTEX_CAPTURE_UPSTREAM: artex:8788
+        resources:
+          memoryMiB: 512
+          pids: 64
 secrets:
   db-password:
+    generator: random_base64url
+    bytes: 32
+  runner-token:
     generator: random_base64url
     bytes: 32
 web:
@@ -94,6 +142,7 @@ llm:
 permissions:
   persistentData: true
   modelGateway: true
+  containerRuntime: standard
   egress:
     - managed_dependency
     - managed_model_gateway

@@ -105,6 +105,8 @@ type Service struct {
 	DataVolumes   []Mount           `json:"dataVolumes"`
 	ConfigMounts  []Mount           `json:"configMounts"`
 	Resources     Resources         `json:"resources"`
+	HostSocket    bool              `json:"hostSocket"`
+	PullOnly      bool              `json:"pullOnly"`
 }
 
 type Resources struct {
@@ -116,6 +118,7 @@ type Mount struct {
 	Name      string `json:"name"`
 	Source    string `json:"source"`
 	MountPath string `json:"mountPath"`
+	Shared    bool   `json:"shared"`
 }
 
 type Healthcheck struct {
@@ -147,8 +150,10 @@ type Bootstrap struct {
 }
 
 type Permissions struct {
-	PersistentData bool     `json:"persistentData"`
-	Egress         []string `json:"egress"`
+	PersistentData  bool     `json:"persistentData"`
+	ModelGateway    bool     `json:"modelGateway"`
+	ContainerRuntime string  `json:"containerRuntime"`
+	Egress          []string `json:"egress"`
 }
 
 type Extensions struct {
@@ -233,6 +238,9 @@ func (m *Declaration) validate() error {
 		if err := validateAppPaths(capability.Path); err != nil {
 			return err
 		}
+	}
+	if m.Permissions.ContainerRuntime != "standard" && m.Permissions.ContainerRuntime != "strict" {
+		return fmt.Errorf("permissions.containerRuntime must be standard or strict")
 	}
 	return m.validateBindings()
 }
@@ -353,6 +361,17 @@ func (m *Declaration) validateService(service Service, services map[string]Servi
 	}
 	if len(service.DependsOn) > 0 && !slices.Contains(m.Permissions.Egress, "managed_dependency") {
 		return fmt.Errorf("service dependency requires managed_dependency egress")
+	}
+	if service.HostSocket && m.Permissions.ContainerRuntime != "standard" {
+		return fmt.Errorf("host socket passthrough requires standard isolation")
+	}
+	if service.PullOnly && service.Role == "web" {
+		return fmt.Errorf("pull-only service cannot be web role")
+	}
+	for _, mount := range service.DataVolumes {
+		if mount.Shared && !m.Permissions.PersistentData {
+			return fmt.Errorf("shared data volume requires persistentData")
+		}
 	}
 	return nil
 }

@@ -32,7 +32,7 @@ func Entries() []Entry {
 		{
 			ID:           "artex",
 			Title:        "ARTEX",
-			Repository:   "https://github.com/RuoJi6/ARTEX",
+			Repository:   "https://github.com/BaaRai/ARTEX",
 			Summary:      "An AI autonomous pentesting platform (Go backend + Next.js frontend + PostgreSQL) supporting direct reuse of CSAI model channels.",
 			Availability: "plan_available",
 			Builtin:      true,

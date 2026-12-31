@@ -233,10 +233,13 @@ export function PlanApprovalDrawer({
                             <Tag color={manifest.permissions?.persistentData ? 'amber' : 'grey'}>
                                 {t('pluginHub.permPersistentData', null, '持久化数据卷')}: {manifest.permissions?.persistentData ? 'Yes' : 'No'}
                             </Tag>
-                            <Tag color={manifest.permissions?.modelGateway ? 'blue' : 'grey'}>
-                                {t('pluginHub.permModelGateway', null, 'CSAI 模型网关')}: {manifest.permissions?.modelGateway ? 'Yes' : 'No'}
-                            </Tag>
-                            {(manifest.permissions?.egress || []).map(item => (
+        <Tag color={manifest.permissions?.modelGateway ? 'blue' : 'grey'}>
+            {t('pluginHub.permModelGateway', null, 'CSAI 模型网关')}: {manifest.permissions?.modelGateway ? 'Yes' : 'No'}
+        </Tag>
+        <Tag color="green">
+            {t('pluginHub.permContainerRuntime', null, 'Container Runtime')}: {manifest.permissions?.containerRuntime || '—'}
+        </Tag>
+        {(manifest.permissions?.egress || []).map(item => (
                                 <Tag key={item} color="purple">{item}</Tag>
                             ))}
                         </Space>
@@ -854,6 +857,7 @@ export function PluginDetailDrawer({
                                     <Space wrap>
                                         <Tag>{t('pluginHub.permPersistentData', null, '持久化数据卷')}: {detail.permissions.persistentData ? 'Yes' : 'No'}</Tag>
                                         <Tag>{t('pluginHub.permModelGateway', null, 'CSAI 模型网关')}: {detail.permissions.modelGateway ? 'Yes' : 'No'}</Tag>
+                                        <Tag color="green">{t('pluginHub.permContainerRuntime', null, 'Container Runtime')}: {detail.permissions.containerRuntime || '—'}</Tag>
                                         {(detail.permissions.egress || []).map(e => <Tag key={e} color="purple">{e}</Tag>)}
                                     </Space>
                                 </div>

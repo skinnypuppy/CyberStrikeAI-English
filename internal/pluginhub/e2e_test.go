@@ -243,6 +243,7 @@ llm:
 permissions:
   persistentData: false
   modelGateway: true
+  containerRuntime: standard
   egress: [managed_model_gateway]
 `
 	decl, err := manifest.DecodeDeclaration([]byte(manifestYAML))
