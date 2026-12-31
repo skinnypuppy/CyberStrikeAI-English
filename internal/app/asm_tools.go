@@ -14,7 +14,7 @@ import (
 	"go.uber.org/zap"
 )
 
-const asmAgentContinuationMCPGuidance = "每个 ASM 资源都已由用户在 ASM 扫描页面配置 Agent 联动策略；asm_list_resources 返回的 agent_continuation 是当前生效设置。Agent/MCP 下发任务后，系统会在后台跟踪扫描，并在结果与截图本地化完成后按该策略恢复来源对话。若用户主动停止来源对话，系统会永久取消该对话尚未触发的 ASM 联动，不得重新启动 Agent。任务创建成功后不要调用 sleep 等待，也不要为了等待完成而循环轮询任务状态；只有用户明确要求立即查看当前进度时，才进行一次有界状态查询。"
+const asmAgentContinuationMCPGuidance = "Each ASM resource has its Agent linkage policy configured by the user on the ASM scan page; agent_continuation returned by asm_list_resources is the currently effective setting. After the Agent/MCP dispatches a task, the system tracks the scan in the background and resumes the source conversation per that policy once results and screenshots are localized. If the user stops the source conversation, ASM linkages not yet triggered by that conversation are cancelled permanently and must not be restarted. After a task is created, do not call sleep to wait, and do not poll task status in a loop; only make a single bounded status query when the user explicitly asks for immediate progress."
 
 func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB, logger *zap.Logger) {
 	if server == nil || service == nil {
@@ -26,24 +26,24 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 			value, err := run(ctx, args)
 			if err != nil {
 				if logger != nil {
-					logger.Warn("ASM MCP 工具调用失败", zap.String("tool", tool.Name), zap.Error(err))
+					logger.Warn("ASM MCP tool call failed", zap.String("tool", tool.Name), zap.Error(err))
 				}
-				return textResult("错误: "+err.Error(), true), nil
+				return textResult("Error: "+err.Error(), true), nil
 			}
 			return textResult(asm.MarshalResult(value), false), nil
 		})
 	}
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMListResources, ShortDescription: "列出可用 ASM 连接及 Agent 联动设置",
-		Description: "列出当前已启用、凭据已脱敏的 ASM 资源及其类型、连接状态、能力和 Agent 联动设置。下发 ASM 任务前先调用本工具选择 resource_id。" + asmAgentContinuationMCPGuidance,
+		Name: builtin.ToolASMListResources, ShortDescription: "List available ASM connections and Agent linkage settings",
+		Description: "List enabled ASM resources with sanitized credentials, including type, connection status, capabilities, and Agent linkage settings. Call this before dispatching ASM tasks to choose a resource_id." + asmAgentContinuationMCPGuidance,
 		InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
 	}, func(_ context.Context, _ map[string]interface{}) (interface{}, error) {
 		return service.ListResources(true)
 	})
 
 	resourceSchema := func(extra map[string]interface{}, required ...string) map[string]interface{} {
-		properties := map[string]interface{}{"resource_id": map[string]interface{}{"type": "string", "description": "由 asm_list_resources 返回的 ASM 资源 ID"}}
+		properties := map[string]interface{}{"resource_id": map[string]interface{}{"type": "string", "description": "ASM resource ID returned by asm_list_resources"}}
 		for key, value := range extra {
 			properties[key] = value
 		}
@@ -52,28 +52,28 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	}
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMTestConnection, ShortDescription: "测试 ASM 连接",
-		Description: "验证指定 ASM 的地址与凭据是否可用，并更新资源连接状态。不会创建扫描任务。",
+		Name: builtin.ToolASMTestConnection, ShortDescription: "Test ASM connection",
+		Description: "Verify that the address and credentials of the specified ASM work, and update the resource connection status. Does not create scan tasks.",
 		InputSchema: resourceSchema(nil),
 	}, func(ctx context.Context, args map[string]interface{}) (interface{}, error) {
 		return service.TestConnection(ctx, asmStringArg(args, "resource_id"))
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMGetTaskProfile, ShortDescription: "读取 ASM 创建任务配置",
-		Description: "读取指定 ASM 的固定版本、任务模式、可用字段、枚举、默认值、依赖关系和动态选项类别。创建任务前应先调用本工具，避免向错误的平台传入无效字段。",
+		Name: builtin.ToolASMGetTaskProfile, ShortDescription: "Read ASM task creation profile",
+		Description: "Read the fixed versions, task modes, available fields, enums, defaults, dependencies, and dynamic option categories of the specified ASM. Call this before creating a task to avoid passing invalid fields to the wrong platform.",
 		InputSchema: resourceSchema(nil),
 	}, func(ctx context.Context, args map[string]interface{}) (interface{}, error) {
 		return service.GetTaskProfile(ctx, asmStringArg(args, "resource_id"))
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMListTaskOptions, ShortDescription: "查询 ASM 动态任务选项",
-		Description: "按类别查询平台实时的策略、引擎、字典、端口字典、节点、模板、插件、POC 或弱口令插件；ARL 使用 pocs 与 brute_plugins 区分两类插件。kind=template_presets 返回 CyberStrikeAI 内置的快速探测、信息收集、漏洞巡检和全量扫描预设；每项 provider_config 是当前资源平台的精确配置，mcp_usage 给出创建及下发参数，Agent 应据此比较后再选择 preset_id。kind 也可传 all，按当前分页批量查询全部列表型类别；ARL policy_detail 与 ScopeSentry template_detail 需传 id 单独查询上游模板具体设置。ScopeSentry 详情返回的 capability_summary 是实际端口/能力依据，verification_token 必须传给 asm_create_task。禁止仅根据模板名称推断“全功能”或“全端口”。",
+		Name: builtin.ToolASMListTaskOptions, ShortDescription: "Query ASM dynamic task options",
+		Description: "Query platform-realtime policies, engines, dictionaries, port dictionaries, nodes, templates, plugins, POCs, or weak-password plugins by category; ARL distinguishes the two plugin types via pocs and brute_plugins. kind=template_presets returns CyberStrikeAI's built-in presets: quick probe, information gathering, vulnerability sweep, and full scan; each provider_config is the exact configuration of the current resource platform, and mcp_usage gives creation and dispatch parameters - the Agent should compare these before choosing a preset_id. kind also accepts all to page through every list-type category in bulk; ARL policy_detail and ScopeSentry template_detail require an id to query upstream template details separately. The capability_summary returned in ScopeSentry details is the authoritative port/capability basis, and its verification_token must be passed to asm_create_task. Do not infer 'full-featured' or 'all ports' from template names alone.",
 		InputSchema: resourceSchema(map[string]interface{}{
-			"kind":      map[string]interface{}{"type": "string", "description": "动态选项类别；传 all 会按 page/page_size 为每个列表型类别各查询一页"},
-			"query":     map[string]interface{}{"type": "string", "description": "名称或关键字筛选"},
-			"id":        map[string]interface{}{"type": "string", "description": "查询详情时使用的上游 ID"},
+			"kind":      map[string]interface{}{"type": "string", "description": "Dynamic option category; pass all to query one page per list-type category using page/page_size"},
+			"query":     map[string]interface{}{"type": "string", "description": "Filter by name or keyword"},
+			"id":        map[string]interface{}{"type": "string", "description": "Upstream ID used for detail queries"},
 			"page":      map[string]interface{}{"type": "integer", "minimum": 1},
 			"page_size": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 100},
 		}, "kind"),
@@ -85,60 +85,60 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMCreateTemplate, ShortDescription: "创建 ASM 扫描模板或策略",
-		Description: "在 ARL 上游创建扫描策略，或在 ScopeSentry 上游创建扫描模板。自定义创建前必须调用 asm_get_task_profile，并严格使用当前 provider 返回的 template_create_options；ARL 不得使用 ScopeSentry 的 ports、concurrency、enabled_capabilities 或 poc_ids，应分别使用 port_scan_type/port_custom、port_parallelism、原生能力开关和 poc_selection/brute_selection。推荐先用 asm_list_task_options(kind=template_presets) 获取四级内置预设，再只传 preset_id；内置预设是固定、可审计且可重复校准的，不允许同时覆盖 options。ARL 漏洞巡检会实时选择全部已安装 POC；全量扫描还会选择全部已安装弱口令插件，重复调用会修复同名旧策略的配置漂移。ScopeSentry 自定义模板只使用 available_template_capabilities；已安装但基模板未启用的插件会自动补齐，仍不接受任意插件命令行。若上游拒绝字段，必须重新读取 profile 并修正字段，禁止通过删除用户要求的选项来静默降级。成功后统一返回 template_id；ARL 返回 effective_policy 和 template_verified，ScopeSentry 返回 capability_summary 和 verification_token。LunaFox 与旧版 XingRin 采用上游工作流 Profile / 引擎受控配置，暂无原生模板创建能力。",
+		Name: builtin.ToolASMCreateTemplate, ShortDescription: "Create ASM scan template or policy",
+		Description: "Create a scan policy on the ARL upstream, or a scan template on the ScopeSentry upstream. Before custom creation you must call asm_get_task_profile and strictly use the template_create_options returned by the current provider; ARL must not use ScopeSentry's ports, concurrency, enabled_capabilities, or poc_ids - use port_scan_type/port_custom, port_parallelism, the native capability switches, and poc_selection/brute_selection instead. Prefer calling asm_list_task_options(kind=template_presets) first for the four-tier built-in presets and then passing only preset_id; built-in presets are fixed, auditable, and repeatably calibratable, and options may not be overridden at the same time. ARL vulnerability sweep selects all installed POCs in realtime; full scan also selects all installed weak-password plugins, and repeated calls repair configuration drift of same-named legacy policies. ScopeSentry custom templates use only available_template_capabilities; installed plugins not enabled on the base template are filled in automatically, and arbitrary plugin command lines are still rejected. If the upstream rejects a field, re-read the profile and correct it - silently dropping user-requested options is forbidden. On success template_id is returned uniformly; ARL returns effective_policy and template_verified, ScopeSentry returns capability_summary and verification_token. LunaFox and legacy XingRin use the upstream workflow Profile / engine-controlled configuration and have no native template creation yet.",
 		InputSchema: resourceSchema(map[string]interface{}{
 			"preset_id": map[string]interface{}{
 				"type": "string", "enum": []string{"quick_discovery", "information_collection", "vulnerability_assessment", "full_scan"},
-				"description": "内置扫描预设；使用时 name 可省略，且不得同时传 options/base_template_id",
+				"description": "Built-in scan preset; name may be omitted, and options/base_template_id must not be passed together with it",
 			},
-			"name":             map[string]interface{}{"type": "string", "minLength": 1, "maxLength": 150, "description": "自定义 ARL 策略或 ScopeSentry 模板必填；使用 preset_id 时必须省略"},
-			"base_template_id": map[string]interface{}{"type": "string", "description": "仅 ScopeSentry：由 templates 返回的基模板 ID；留空克隆 default。ARL 不得传入"},
+			"name":             map[string]interface{}{"type": "string", "minLength": 1, "maxLength": 150, "description": "Required for a custom ARL policy or ScopeSentry template; must be omitted when preset_id is used"},
+			"base_template_id": map[string]interface{}{"type": "string", "description": "ScopeSentry only: base template ID returned by templates; leave empty to clone default. Must not be passed to ARL"},
 			"options": map[string]interface{}{
 				"type": "object", "additionalProperties": false,
-				"description": "平台原生模板字段的受控并集；必须依据 asm_get_task_profile.template_create_options 只传当前 ASM 支持的字段",
+				"description": "Controlled union of platform-native template fields; based on asm_get_task_profile.template_create_options, pass only fields the current ASM supports",
 				"properties": map[string]interface{}{
 					"enabled_capabilities": map[string]interface{}{
-						"type": "array", "description": "仅 ScopeSentry：启用指定能力；ARL 必须改用 domain_brute、port_scan、service_detection、site_identify 等原生布尔字段",
+						"type": "array", "description": "ScopeSentry only: enable the specified capabilities; for ARL use the native boolean fields such as domain_brute, port_scan, service_detection, site_identify",
 						"items": map[string]interface{}{"type": "string", "enum": []string{
 							"subdomain_discovery", "subdomain_takeover", "port_scan", "service_fingerprint", "site_identify",
 							"site_capture", "tls_probe", "url_scan", "web_crawler", "sensitive_scan", "directory_scan",
 							"vulnerability_scan", "passive_scan", "asset_handle",
 						}}, "uniqueItems": true,
 					},
-					"ports":        map[string]interface{}{"type": "string", "description": "仅 ScopeSentry：端口表达式，例如 1-65535。ARL 必须使用 port_scan_type=custom 与 port_custom"},
-					"concurrency":  map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 200, "description": "仅 ScopeSentry：端口扫描并发。ARL 必须使用 port_parallelism"},
-					"site_capture": map[string]interface{}{"type": "boolean", "description": "ARL/ScopeSentry：是否执行站点截图"},
-					"tls_probe":    map[string]interface{}{"type": "boolean", "description": "仅 ScopeSentry：是否执行 TLS 探测；ARL 对应能力由 ssl_cert 控制"},
-					"poc_ids":      map[string]interface{}{"type": "array", "description": "仅 ScopeSentry：选用的上游 POC ID；ARL 使用 poc_selection=all 选择全部已安装 POC", "maxItems": 500, "items": map[string]interface{}{"type": "string", "maxLength": 200}},
+					"ports":        map[string]interface{}{"type": "string", "description": "ScopeSentry only: port expression, e.g. 1-65535. For ARL use port_scan_type=custom with port_custom"},
+					"concurrency":  map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 200, "description": "ScopeSentry only: port scan concurrency. For ARL use port_parallelism"},
+					"site_capture": map[string]interface{}{"type": "boolean", "description": "ARL/ScopeSentry: whether to take site screenshots"},
+					"tls_probe":    map[string]interface{}{"type": "boolean", "description": "ScopeSentry only: whether to run TLS probing; the ARL counterpart is controlled by ssl_cert"},
+					"poc_ids":      map[string]interface{}{"type": "array", "description": "ScopeSentry only: upstream POC IDs to use; for ARL use poc_selection=all to select all installed POCs", "maxItems": 500, "items": map[string]interface{}{"type": "string", "maxLength": 200}},
 
-					"domain_brute":           map[string]interface{}{"type": "boolean", "description": "仅 ARL：启用子域名爆破"},
-					"domain_brute_type":      map[string]interface{}{"type": "string", "enum": []string{"test", "big"}, "description": "仅 ARL：子域名字典级别"},
-					"alt_dns":                map[string]interface{}{"type": "boolean", "description": "仅 ARL：DNS 字典智能生成"},
-					"arl_search":             map[string]interface{}{"type": "boolean", "description": "仅 ARL：ARL 历史查询"},
-					"dns_query_plugin":       map[string]interface{}{"type": "boolean", "description": "仅 ARL：域名查询插件"},
-					"port_scan":              map[string]interface{}{"type": "boolean", "description": "仅 ARL：启用端口扫描"},
-					"port_scan_type":         map[string]interface{}{"type": "string", "enum": []string{"test", "top100", "top1000", "all", "custom"}, "description": "仅 ARL：端口范围档位；指定端口时使用 custom 并填写 port_custom"},
-					"port_custom":            map[string]interface{}{"type": "string", "maxLength": 500, "description": "仅 ARL：custom 端口表达式，只允许数字、逗号、连字符和空白"},
-					"exclude_ports":          map[string]interface{}{"type": "string", "maxLength": 500, "description": "仅 ARL：排除端口表达式"},
-					"host_timeout_type":      map[string]interface{}{"type": "string", "enum": []string{"default", "custom"}, "description": "仅 ARL：主机超时模式"},
-					"host_timeout":           map[string]interface{}{"type": "integer", "minimum": 60, "maximum": 7200, "description": "仅 ARL：主机超时秒数"},
-					"port_parallelism":       map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 512, "description": "仅 ARL：端口扫描并发"},
-					"port_min_rate":          map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 10000, "description": "仅 ARL：端口扫描最小发包速率"},
-					"service_detection":      map[string]interface{}{"type": "boolean", "description": "仅 ARL：服务识别"},
-					"os_detection":           map[string]interface{}{"type": "boolean", "description": "仅 ARL：操作系统识别"},
-					"ssl_cert":               map[string]interface{}{"type": "boolean", "description": "仅 ARL：SSL 证书获取"},
-					"skip_scan_cdn_ip":       map[string]interface{}{"type": "boolean", "description": "仅 ARL：跳过 CDN IP"},
-					"site_identify":          map[string]interface{}{"type": "boolean", "description": "仅 ARL：站点识别"},
-					"search_engines":         map[string]interface{}{"type": "boolean", "description": "仅 ARL：搜索引擎调用"},
-					"site_spider":            map[string]interface{}{"type": "boolean", "description": "仅 ARL：站点爬虫"},
-					"nuclei_scan":            map[string]interface{}{"type": "boolean", "description": "仅 ARL：nuclei 调用"},
-					"web_info_hunter":        map[string]interface{}{"type": "boolean", "description": "仅 ARL：WIH 调用"},
-					"file_leak":              map[string]interface{}{"type": "boolean", "description": "仅 ARL：文件泄露检测"},
-					"npoc_service_detection": map[string]interface{}{"type": "boolean", "description": "仅 ARL：NPoC 服务探测"},
-					"scope_id":               map[string]interface{}{"type": "string", "description": "仅 ARL：关联的资产范围 ID"},
-					"poc_selection":          map[string]interface{}{"type": "string", "enum": []string{"none", "all"}, "description": "仅 ARL：是否选择全部已安装 POC"},
-					"brute_selection":        map[string]interface{}{"type": "string", "enum": []string{"none", "all"}, "description": "仅 ARL：是否选择全部已安装弱口令插件"},
+					"domain_brute":           map[string]interface{}{"type": "boolean", "description": "ARL only: enable subdomain bruteforce"},
+					"domain_brute_type":      map[string]interface{}{"type": "string", "enum": []string{"test", "big"}, "description": "ARL only: subdomain dictionary level"},
+					"alt_dns":                map[string]interface{}{"type": "boolean", "description": "ARL only: smart DNS dictionary generation"},
+					"arl_search":             map[string]interface{}{"type": "boolean", "description": "ARL only: history query"},
+					"dns_query_plugin":       map[string]interface{}{"type": "boolean", "description": "ARL only: domain query plugin"},
+					"port_scan":              map[string]interface{}{"type": "boolean", "description": "ARL only: enable port scanning"},
+					"port_scan_type":         map[string]interface{}{"type": "string", "enum": []string{"test", "top100", "top1000", "all", "custom"}, "description": "ARL only: port range preset; when specifying ports use custom and fill in port_custom"},
+					"port_custom":            map[string]interface{}{"type": "string", "maxLength": 500, "description": "ARL only: custom port expression; only digits, commas, hyphens, and whitespace allowed"},
+					"exclude_ports":          map[string]interface{}{"type": "string", "maxLength": 500, "description": "ARL only: excluded port expression"},
+					"host_timeout_type":      map[string]interface{}{"type": "string", "enum": []string{"default", "custom"}, "description": "ARL only: host timeout mode"},
+					"host_timeout":           map[string]interface{}{"type": "integer", "minimum": 60, "maximum": 7200, "description": "ARL only: host timeout in seconds"},
+					"port_parallelism":       map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 512, "description": "ARL only: port scan concurrency"},
+					"port_min_rate":          map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 10000, "description": "ARL only: port scan minimum packet rate"},
+					"service_detection":      map[string]interface{}{"type": "boolean", "description": "ARL only: service detection"},
+					"os_detection":           map[string]interface{}{"type": "boolean", "description": "ARL only: OS detection"},
+					"ssl_cert":               map[string]interface{}{"type": "boolean", "description": "ARL only: SSL certificate fetching"},
+					"skip_scan_cdn_ip":       map[string]interface{}{"type": "boolean", "description": "ARL only: skip CDN IPs"},
+					"site_identify":          map[string]interface{}{"type": "boolean", "description": "ARL only: site identification"},
+					"search_engines":         map[string]interface{}{"type": "boolean", "description": "ARL only: search engine queries"},
+					"site_spider":            map[string]interface{}{"type": "boolean", "description": "ARL only: site crawler"},
+					"nuclei_scan":            map[string]interface{}{"type": "boolean", "description": "ARL only: nuclei invocation"},
+					"web_info_hunter":        map[string]interface{}{"type": "boolean", "description": "ARL only: WIH invocation"},
+					"file_leak":              map[string]interface{}{"type": "boolean", "description": "ARL only: file exposure detection"},
+					"npoc_service_detection": map[string]interface{}{"type": "boolean", "description": "ARL only: NPoC service probing"},
+					"scope_id":               map[string]interface{}{"type": "string", "description": "ARL only: linked asset scope ID"},
+					"poc_selection":          map[string]interface{}{"type": "string", "enum": []string{"none", "all"}, "description": "ARL only: whether to select all installed POCs"},
+					"brute_selection":        map[string]interface{}{"type": "string", "enum": []string{"none", "all"}, "description": "ARL only: whether to select all installed weak-password plugins"},
 				},
 			},
 		}),
@@ -160,20 +160,20 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	} {
 		optionProperties[name] = map[string]interface{}{"type": "boolean"}
 	}
-	optionProperties["scan_workflow"] = map[string]interface{}{"type": "string", "description": "仅 LunaFox：工作流 ID 或 scanWorkflows/{id}，默认 default"}
-	optionProperties["input_source"] = map[string]interface{}{"type": "string", "enum": []string{"scanSnapshot", "targetInventory"}, "description": "仅 LunaFox：扫描输入源，默认 scanSnapshot"}
-	optionProperties["agent"] = map[string]interface{}{"type": "string", "description": "仅 LunaFox：可选指定执行节点 agents/{id}"}
-	optionProperties["port_mode"] = map[string]interface{}{"type": "string", "enum": []string{"top", "custom", "top-and-custom"}, "description": "仅 LunaFox：端口扫描模式"}
-	optionProperties["subdomain_resolvers"] = map[string]interface{}{"type": "string", "description": "仅 LunaFox：DNS 解析器字典文件名或 wordlists/{id}"}
-	optionProperties["nuclei_scan_targets"] = map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string", "enum": []string{"website", "endpoint"}}, "description": "仅 LunaFox：Nuclei 扫描目标源"}
-	optionProperties["task_mode"] = map[string]interface{}{"type": "string", "enum": []string{"direct", "policy"}, "description": "ARL 下发方式：direct=直接自定义扫描，policy=使用已有 ARL 策略模板"}
-	optionProperties["policy_id"] = map[string]interface{}{"type": "string", "description": "ARL policy 模式必填；由 asm_list_task_options(kind=policies) 返回的策略模板 ID"}
+	optionProperties["scan_workflow"] = map[string]interface{}{"type": "string", "description": "LunaFox only: workflow ID or scanWorkflows/{id}; default default"}
+	optionProperties["input_source"] = map[string]interface{}{"type": "string", "enum": []string{"scanSnapshot", "targetInventory"}, "description": "LunaFox only: scan input source; default scanSnapshot"}
+	optionProperties["agent"] = map[string]interface{}{"type": "string", "description": "LunaFox only: optionally specify the execution node agents/{id}"}
+	optionProperties["port_mode"] = map[string]interface{}{"type": "string", "enum": []string{"top", "custom", "top-and-custom"}, "description": "LunaFox only: port scan mode"}
+	optionProperties["subdomain_resolvers"] = map[string]interface{}{"type": "string", "description": "LunaFox only: DNS resolver dictionary filename or wordlists/{id}"}
+	optionProperties["nuclei_scan_targets"] = map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string", "enum": []string{"website", "endpoint"}}, "description": "LunaFox only: Nuclei scan target source"}
+	optionProperties["task_mode"] = map[string]interface{}{"type": "string", "enum": []string{"direct", "policy"}, "description": "ARL dispatch mode: direct = custom scan directly; policy = use an existing ARL policy template"}
+	optionProperties["policy_id"] = map[string]interface{}{"type": "string", "description": "Required in ARL policy mode; the policy template ID returned by asm_list_task_options(kind=policies)"}
 	optionProperties["task_tag"] = map[string]interface{}{
 		"type": "string", "enum": []string{"task", "risk_cruising"},
-		"description": "仅 ARL policy 模式可用；direct 模式不得传入",
+		"description": "Only available in ARL policy mode; must not be passed in direct mode",
 	}
 	optionProperties["result_set_id"] = map[string]interface{}{
-		"type": "string", "description": "仅 ARL policy 风险巡航可用；direct 模式不得传入",
+		"type": "string", "description": "Only available in ARL policy risk-sweep mode; must not be passed in direct mode",
 	}
 	optionProperties["domain_brute_type"] = map[string]interface{}{"type": "string", "enum": []string{"test", "big"}}
 	optionProperties["port_scan_type"] = map[string]interface{}{"type": "string", "enum": []string{"test", "top100", "top1000", "all"}}
@@ -187,17 +187,17 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	for _, name := range []string{"fingerprint_libraries", "screenshot_sources", "nuclei_template_repos", "node_names", "project_ids"} {
 		optionProperties[name] = map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}}
 	}
-	optionProperties["template_verification_token"] = map[string]interface{}{"type": "string", "description": "ScopeSentry template_detail 返回的 verification_token；使用 template_id 时必填"}
-	optionProperties["required_port_scope"] = map[string]interface{}{"type": "string", "enum": []string{"all", "top1000", "top100", "custom"}, "description": "ScopeSentry 模板端口范围断言；用户要求全端口时必须传 all"}
+	optionProperties["template_verification_token"] = map[string]interface{}{"type": "string", "description": "verification_token returned by ScopeSentry template_detail; required when template_id is used"}
+	optionProperties["required_port_scope"] = map[string]interface{}{"type": "string", "enum": []string{"all", "top1000", "top100", "custom"}, "description": "ScopeSentry template port-scope assertion; pass all when the user requests all ports"}
 	optionProperties["required_capabilities"] = map[string]interface{}{
-		"type": "array", "description": "ScopeSentry 用户明确要求的能力；应来自 asm_get_task_profile.available_template_capabilities，创建前会根据上游模板详情逐项校验",
+		"type": "array", "description": "Capabilities explicitly requested by the user for ScopeSentry; should come from asm_get_task_profile.available_template_capabilities and each item is validated against upstream template details before creation",
 		"items": map[string]interface{}{"type": "string", "enum": []string{
 			"subdomain_discovery", "subdomain_takeover", "port_scan", "service_fingerprint", "site_identify",
 			"site_capture", "tls_probe", "url_scan", "web_crawler", "sensitive_scan", "directory_scan",
 			"vulnerability_scan", "passive_scan", "asset_handle",
 		}},
 	}
-	optionProperties["ports"] = map[string]interface{}{"type": "string", "description": "适配器支持时使用的逗号分隔端口或端口范围"}
+	optionProperties["ports"] = map[string]interface{}{"type": "string", "description": "Comma-separated ports or port ranges, when the adapter supports it"}
 	for _, name := range []string{"top_ports", "directory_concurrency", "request_timeout", "crawl_depth", "hour", "minute", "day", "week"} {
 		optionProperties[name] = map[string]interface{}{"type": "integer"}
 	}
@@ -211,11 +211,11 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	optionProperties["concurrency"] = map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 200}
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMCreateTask, ShortDescription: "向 ASM 下发扫描任务；系统按资源联动设置后台等待，禁止 sleep 或循环轮询",
-		Description: "向指定 ASM 创建资产发现任务。仅当用户明确授权目标并要求扫描时调用；若当前对话绑定项目，目标必须满足项目测试范围与排除边界。先调用 asm_get_task_profile，再查询所需实时选项。" + asmAgentContinuationMCPGuidance + "成功响应的 agent_continuation 会说明本次任务是否已绑定、当前策略以及后续等待方式。ARL 支持 task_mode=direct 直接自定义扫描，或 task_mode=policy 配合从 policies 实时取得的 policy_id 使用策略模板；两种模式不可混传配置。LunaFox（月狐，XingRin 继任版）按 scan_workflow 读取上游实时 Profile 并自动解析 wordlists/{id}，默认工作流需传 nuclei_scan=true 才会开启 Nuclei 漏洞检测；LunaFox 与旧版 XingRin 多目标均会返回多个远程子任务，成功响应的 history_records、local_task_ids 和 remote_task_ids 是完整落库清单，local_task_id 仅保留为旧调用兼容字段。ScopeSentry 使用 template_id 时，必须先单独查询 template_detail 并传回 template_verification_token；用户要求全端口时传 required_port_scope=all，要求的功能逐项写入 required_capabilities。MCP 会在上游创建前校验，成功响应中的 effective_template 才是最终配置依据；不得仅根据任务名或模板名宣称“全功能”。",
+		Name: builtin.ToolASMCreateTask, ShortDescription: "Dispatch a scan task to the ASM; the system waits in the background per the resource linkage settings. Do not sleep or poll in a loop",
+		Description: "Create an asset discovery task on the specified ASM. Call only when the user explicitly authorizes the target and requests a scan; if the current conversation is bound to a project, targets must satisfy the project's test scope and exclusion boundaries. Call asm_get_task_profile first, then query the realtime options you need." + asmAgentContinuationMCPGuidance + "agent_continuation in the success response states whether this task is bound, the current policy, and how to wait afterwards. ARL supports task_mode=direct for a directly customized scan, or task_mode=policy with a policy_id fetched live from policies to use a policy template; the two modes must not be mixed. LunaFox (successor of XingRin) reads the upstream realtime Profile via scan_workflow and resolves wordlists/{id} automatically; the default workflow needs nuclei_scan=true to enable Nuclei vulnerability detection. For multiple targets, both LunaFox and legacy XingRin return several remote subtasks - history_records, local_task_ids, and remote_task_ids in the success response are the complete persisted lists, while local_task_id remains only for backward compatibility. With ScopeSentry template_id, you must first query template_detail separately and pass back template_verification_token; pass required_port_scope=all when the user requests all ports, and list requested features one by one in required_capabilities. The MCP validates before creating upstream; effective_template in the success response is the final configuration basis - never claim 'full-featured' based on task or template names alone.",
 		InputSchema: resourceSchema(map[string]interface{}{
-			"name":    map[string]interface{}{"type": "string", "description": "任务名称"},
-			"target":  map[string]interface{}{"type": "string", "description": "已获授权的域名、IP 或 CIDR；多个目标按 ASM 支持的空格/换行格式传递"},
+			"name":    map[string]interface{}{"type": "string", "description": "Task name"},
+			"target":  map[string]interface{}{"type": "string", "description": "Authorized domains, IPs, or CIDRs; pass multiple targets in the space/newline format the ASM supports"},
 			"options": map[string]interface{}{"type": "object", "properties": optionProperties, "additionalProperties": false},
 		}, "target"),
 	}, func(ctx context.Context, args map[string]interface{}) (interface{}, error) {
@@ -245,8 +245,8 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMListTasks, ShortDescription: "分页查询 ASM 任务",
-		Description: "分页查询指定 ASM 上的扫描任务，可按任务 ID、名称、目标和状态筛选。用于用户主动查询或恢复对话后的结果定位；任务刚创建时不要用本工具循环轮询，也不要配合 sleep 等待。",
+		Name: builtin.ToolASMListTasks, ShortDescription: "List ASM tasks with pagination",
+		Description: "List scan tasks on the specified ASM with pagination, filterable by task ID, name, target, and status. For explicit user queries or locating results after resuming a conversation; do not poll in a loop or sleep right after creating a task.",
 		InputSchema: resourceSchema(map[string]interface{}{
 			"task_id": map[string]interface{}{"type": "string"}, "name": map[string]interface{}{"type": "string"},
 			"target": map[string]interface{}{"type": "string"}, "status": map[string]interface{}{"type": "string"},
@@ -260,19 +260,19 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMGetTask, ShortDescription: "读取 ASM 任务详情",
-		Description: "按 CyberStrikeAI 本地任务 ID（asmtask_...）或 provider 远程任务 ID 读取扫描状态、统计与任务选项。用于用户明确要求的即时进度查询；任务刚创建时不要循环调用或配合 sleep 等待，后台联动会在结果本地化后恢复来源对话。",
+		Name: builtin.ToolASMGetTask, ShortDescription: "Read ASM task details",
+		Description: "Read scan status, statistics, and task options by CyberStrikeAI local task ID (asmtask_...) or provider remote task ID. For explicit on-demand progress queries; do not call in a loop or sleep right after creation - the background linkage resumes the source conversation once results are localized.",
 		InputSchema: resourceSchema(map[string]interface{}{"task_id": map[string]interface{}{"type": "string"}}, "task_id"),
 	}, func(ctx context.Context, args map[string]interface{}) (interface{}, error) {
 		return service.GetTask(ctx, asmStringArg(args, "resource_id"), asmStringArg(args, "task_id"))
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMListAssets, ShortDescription: "分页读取 ASM 发现结果",
-		Description: "按结果类型分页读取 CyberStrikeAI 本地数据库中的 ASM 发现结果，task_id 可使用本地任务 ID（asmtask_...）或 provider 远程任务 ID。任务完成后会自动从上游全量同步；本地缺少所请类型时，首次调用会先同步该类型。必须传 task_id；先调用 asm_get_task_profile 读取 provider-specific result_types。",
+		Name: builtin.ToolASMListAssets, ShortDescription: "Read ASM findings with pagination",
+		Description: "Read ASM findings from the CyberStrikeAI local database with pagination by result type; task_id accepts a local task ID (asmtask_...) or provider remote task ID. After a task completes, results are fully synced from upstream automatically; if the requested type is missing locally, the first call syncs it first. task_id is required; call asm_get_task_profile first to read the provider-specific result_types.",
 		InputSchema: resourceSchema(map[string]interface{}{
 			"task_id":    map[string]interface{}{"type": "string"},
-			"asset_type": map[string]interface{}{"type": "string", "enum": []string{"site", "domain", "ip", "cert", "service", "fileleak", "url", "vulnerability", "npoc_service", "cip", "nuclei_result", "stat_finger", "wih", "directory", "screenshot", "crawler", "sensitive", "takeover"}, "description": "必须使用 asm_get_task_profile.result_types 中当前平台支持的 ID"},
+			"asset_type": map[string]interface{}{"type": "string", "enum": []string{"site", "domain", "ip", "cert", "service", "fileleak", "url", "vulnerability", "npoc_service", "cip", "nuclei_result", "stat_finger", "wih", "directory", "screenshot", "crawler", "sensitive", "takeover"}, "description": "Must be an ID supported by the current platform in asm_get_task_profile.result_types"},
 			"query":      map[string]interface{}{"type": "string"},
 			"page":       map[string]interface{}{"type": "integer", "minimum": 1}, "page_size": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 100},
 		}, "task_id"),
@@ -293,7 +293,7 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 		consumption, consumeErr := service.MarkAgentTaskResultConsumed(conversationID, resourceID, taskID, builtin.ToolASMListAssets, view)
 		if consumeErr != nil {
 			if logger != nil {
-				logger.Warn("记录 Agent 主动读取 ASM 结果失败", zap.String("conversation_id", conversationID), zap.String("task_id", taskID), zap.Error(consumeErr))
+				logger.Warn("Failed to log agent-initiated ASM result read", zap.String("conversation_id", conversationID), zap.String("task_id", taskID), zap.Error(consumeErr))
 			}
 		} else if consumption.Consumed {
 			view.AgentContinuation = &consumption
@@ -302,16 +302,16 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMStopTask, ShortDescription: "停止 ASM 扫描任务",
-		Description: "停止指定 ASM 扫描任务。该操作会改变远端任务状态，仅在用户明确要求停止时调用。",
+		Name: builtin.ToolASMStopTask, ShortDescription: "Stop ASM scan task",
+		Description: "Stop the specified ASM scan task. This changes the remote task state; call only when the user explicitly asks to stop.",
 		InputSchema: resourceSchema(map[string]interface{}{"task_id": map[string]interface{}{"type": "string"}}, "task_id"),
 	}, func(ctx context.Context, args map[string]interface{}) (interface{}, error) {
 		return service.StopTask(ctx, asmStringArg(args, "resource_id"), asmStringArg(args, "task_id"))
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMManageTask, ShortDescription: "管理 ASM 任务；重跑/恢复由系统后台等待，禁止 sleep 或循环轮询",
-		Description: "执行平台支持的重跑、恢复、删除或结果同步动作。restart/resume 会按资源级 Agent 联动设置绑定当前 MCP 对话，系统在后台等待结果本地化完成；成功后不要调用 sleep 或循环轮询。sync_results 会从上游全量拉取所有支持的结果类型并替换 CyberStrikeAI 本地快照；其他动作会改变远端任务状态。",
+		Name: builtin.ToolASMManageTask, ShortDescription: "Manage ASM tasks; restart/resume waits in the background. Do not sleep or poll in a loop",
+		Description: "Perform platform-supported actions: restart, resume, delete, or sync results. restart/resume binds the current MCP conversation per resource-level Agent linkage settings, and the system waits in the background for result localization; do not sleep or poll after success. sync_results pulls all supported result types from upstream and replaces the local CyberStrikeAI snapshot; other actions change the remote task state.",
 		InputSchema: resourceSchema(map[string]interface{}{
 			"action":  map[string]interface{}{"type": "string", "enum": []string{"restart", "resume", "delete", "sync_results"}},
 			"task_id": map[string]interface{}{"type": "string"},
@@ -337,13 +337,13 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMImportAssets, ShortDescription: "将 ASM 发现资产批量沉淀进统一资产库",
-		Description: "将已完成或已本地化的 ASM 任务结果（site/service/ip/domain）去重导入统一「资产库」，并可选生成项目资产集合供深度测评或批量任务直接引用。若当前对话绑定项目，自动归入该项目。",
+		Name: builtin.ToolASMImportAssets, ShortDescription: "Bulk-import discovered ASM assets into the unified asset library",
+		Description: "Deduplicate and import completed/localized ASM task results (site/service/ip/domain) into the unified asset library, optionally creating a project asset collection for direct use by deep assessments or batch tasks. If the current conversation is bound to a project, records are filed under it automatically.",
 		InputSchema: resourceSchema(map[string]interface{}{
-			"task_id":           map[string]interface{}{"type": "string", "description": "本地任务 ID (asmtask_...) 或远程任务 ID"},
-			"project_id":        map[string]interface{}{"type": "string", "description": "可选：归属项目 ID；绑定项目的对话会自动采用当前项目"},
-			"collection_name":   map[string]interface{}{"type": "string", "description": "可选：同时在项目中创建的资产集合名称"},
-			"create_collection": map[string]interface{}{"type": "boolean", "description": "是否在目标项目中自动创建资产集合"},
+			"task_id":           map[string]interface{}{"type": "string", "description": "Local task ID (asmtask_...) or remote task ID"},
+			"project_id":        map[string]interface{}{"type": "string", "description": "Optional: owning project ID; project-bound conversations use the current project automatically"},
+			"collection_name":   map[string]interface{}{"type": "string", "description": "Optional: asset collection name to create in the project at the same time"},
+			"create_collection": map[string]interface{}{"type": "boolean", "description": "Whether to create the asset collection in the target project automatically"},
 			"asset_types": map[string]interface{}{
 				"type": "array", "items": map[string]interface{}{"type": "string", "enum": []string{"site", "service", "ip", "domain", "npoc_service"}},
 			},
@@ -357,7 +357,7 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 			}
 			if scoped {
 				if projectID != "" && projectID != boundProjectID {
-					return nil, fmt.Errorf("资产目标项目与当前对话绑定项目不一致")
+					return nil, fmt.Errorf("Asset target project differs from the project bound to the current conversation")
 				}
 				projectID = boundProjectID
 			}
@@ -381,13 +381,13 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 	})
 
 	register(mcp.Tool{
-		Name: builtin.ToolASMImportVulnerabilities, ShortDescription: "将 ASM 检出漏洞去重导入漏洞管理",
-		Description: "将 ASM 任务本地化的漏洞/Nuclei/子域接管等风险记录按指纹去重导入「漏洞管理」，以便后续执行一键复测或纳入项目深度测评参考。若当前对话绑定项目，自动归入该项目。",
+		Name: builtin.ToolASMImportVulnerabilities, ShortDescription: "Deduplicate and import ASM-detected vulnerabilities into vulnerability management",
+		Description: "Import risk records localized from the ASM task (vulnerabilities/Nuclei/subdomain takeover, etc.) into vulnerability management with fingerprint deduplication, for one-click retesting later or as deep-assessment references. If the current conversation is bound to a project, records are filed under it automatically.",
 		InputSchema: resourceSchema(map[string]interface{}{
-			"task_id":           map[string]interface{}{"type": "string", "description": "本地任务 ID (asmtask_...) 或远程任务 ID"},
-			"project_id":        map[string]interface{}{"type": "string", "description": "可选：归属项目 ID；绑定项目的对话会自动采用当前项目"},
+			"task_id":           map[string]interface{}{"type": "string", "description": "Local task ID (asmtask_...) or remote task ID"},
+			"project_id":        map[string]interface{}{"type": "string", "description": "Optional: owning project ID; project-bound conversations use the current project automatically"},
 			"min_severity":      map[string]interface{}{"type": "string", "enum": []string{"info", "low", "medium", "high", "critical"}},
-			"include_exposures": map[string]interface{}{"type": "boolean", "description": "是否同时导入敏感文件泄露与敏感信息暴露 (fileleak/sensitive)"},
+			"include_exposures": map[string]interface{}{"type": "boolean", "description": "Also import sensitive file exposure and sensitive information disclosure (fileleak/sensitive)"},
 			"result_types": map[string]interface{}{
 				"type": "array", "items": map[string]interface{}{"type": "string", "enum": []string{"vulnerability", "nuclei_result", "takeover", "fileleak", "sensitive"}},
 			},
@@ -401,7 +401,7 @@ func registerASMTools(server *mcp.Server, service *asm.Service, db *database.DB,
 			}
 			if scoped {
 				if projectID != "" && projectID != boundProjectID {
-					return nil, fmt.Errorf("漏洞目标项目与当前对话绑定项目不一致")
+					return nil, fmt.Errorf("Vulnerability target project differs from the project bound to the current conversation")
 				}
 				projectID = boundProjectID
 			}
