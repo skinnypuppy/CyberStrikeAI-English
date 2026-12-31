@@ -308,12 +308,12 @@ func TestProjectKnowledgePromptInjectionAcrossChatAndDeepAssessmentWithRBAC(t *t
 	allowedCtx := authctx.WithPrincipal(context.Background(), allowedPrincipal)
 	chatBlock := ah.agentSessionContextBlock(conv.ID, allowedCtx)
 
-	scopeIdx := strings.Index(chatBlock, "## projecttestscope（operator · project: I.T. Crowd Assessment")
+	scopeIdx := strings.Index(chatBlock, "## Project test scope (operator · project: I.T. Crowd Assessment")
 	kbFrameIdx := strings.Index(chatBlock, "field=project_knowledge]]")
 	if scopeIdx < 0 || kbFrameIdx < 0 || scopeIdx >= kbFrameIdx {
 		t.Fatalf("expected project_knowledge inside CSAI_DATA after operator scope:\n%s", chatBlock)
 	}
-	for _, want := range []string{"Report PoC: Roy & Moss", "Acme API", "预览已截断", "- I.T. Crowd（2 篇文档）"} {
+	for _, want := range []string{"Report PoC: Roy & Moss", "Acme API", "preview truncated", "- I.T. Crowd (2 documents)"} {
 		if !strings.Contains(chatBlock, want) {
 			t.Fatalf("missing %q in chat context:\n%s", want, chatBlock)
 		}

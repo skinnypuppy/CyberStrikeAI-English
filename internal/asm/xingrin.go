@@ -63,7 +63,7 @@ func xingrinRequest(ctx context.Context, client *http.Client, conn *Connection, 
 	if body != nil {
 		raw, err := json.Marshal(body)
 		if err != nil {
-			return nil, fmt.Errorf("编码 XingRin 请求失败: %w", err)
+			return nil, fmt.Errorf("failed to encode the XingRin request: %w", err)
 		}
 		reader = bytes.NewReader(raw)
 	}
@@ -86,7 +86,7 @@ func xingrinRequest(ctx context.Context, client *http.Client, conn *Connection, 
 		return nil, fmt.Errorf("failed to read  XingRin  response: %w", err)
 	}
 	if len(raw) > xingrinMaxResponseBytes {
-		return nil, fmt.Errorf("XingRin 响应超过 %d 字节限制", xingrinMaxResponseBytes)
+		return nil, fmt.Errorf("the XingRin response exceeds the %d-byte limit", xingrinMaxResponseBytes)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		detail := strings.TrimSpace(string(raw))
@@ -109,7 +109,7 @@ func xingrinRequest(ctx context.Context, client *http.Client, conn *Connection, 
 
 func (a *XingRinAdapter) session(ctx context.Context, conn *Connection) (*http.Client, interface{}, error) {
 	if conn.Resource.AuthType != "password" {
-		return nil, nil, fmt.Errorf("XingRin 当前仅支持用户名和密码认证")
+		return nil, nil, fmt.Errorf("XingRin currently supports only username and password authentication")
 	}
 	if strings.TrimSpace(conn.Resource.Username) == "" || conn.Secret == "" {
 		return nil, nil, fmt.Errorf("is empty")
@@ -188,7 +188,7 @@ func xingrinEngineOptions(payload interface{}, detailID string) (interface{}, er
 func xingrinEngine(payload interface{}) (interface{}, string, error) {
 	items := xingrinCollection(payload)
 	if len(items) == 0 {
-		return nil, "", fmt.Errorf("XingRin 未返回可用扫描引擎")
+		return nil, "", fmt.Errorf("XingRin did not return an available scan engine")
 	}
 	var fallback map[string]interface{}
 	for _, raw := range items {
@@ -264,7 +264,7 @@ func validateXingRinPorts(value string) (string, error) {
 		return "80,443,8080,8083", nil
 	}
 	if len(value) > 200 || !xingrinPortsPattern.MatchString(value) {
-		return "", fmt.Errorf("XingRin ports 仅支持逗号分隔的端口或端口范围")
+		return "", fmt.Errorf("XingRin ports only supports comma-separated ports or port ranges")
 	}
 	for _, part := range strings.Split(value, ",") {
 		bounds := strings.Split(part, "-")
@@ -275,7 +275,7 @@ func validateXingRinPorts(value string) (string, error) {
 		for _, bound := range bounds {
 			port, err := strconv.Atoi(bound)
 			if err != nil || port < 1 || port > 65535 || (previous > 0 && port < previous) {
-				return "", fmt.Errorf("XingRin ports 包含无效端口")
+				return "", fmt.Errorf("XingRin ports contains an invalid port")
 			}
 			previous = port
 		}
@@ -343,7 +343,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 		return "", err
 	}
 	if !subdomainDiscovery && !portScan && !siteScan && !directoryScan && !siteCapture && !urlFetch && !nucleiScan && !dalfoxScan {
-		return "", fmt.Errorf("XingRin 至少需要启用一个扫描阶段")
+		return "", fmt.Errorf("XingRin requires at least one enabled scan phase")
 	}
 	if directoryScan || siteCapture || urlFetch || nucleiScan || dalfoxScan {
 		siteScan = true
@@ -360,7 +360,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 		return "", err
 	}
 	if _, hasPorts := options["ports"]; hasPorts && topPorts > 0 {
-		return "", fmt.Errorf("XingRin ports 与 top_ports 不能同时使用")
+		return "", fmt.Errorf("XingRin ports and top_ports cannot be used together")
 	}
 	rate, err := taskOptionInt("XingRin", options, "rate_limit", 20, 1, 1000)
 	if err != nil {
@@ -417,7 +417,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 		}
 		for _, lib := range libs {
 			if !optionStringIn(lib, "ehole", "goby", "wappalyzer", "fingers", "fingerprinthub", "arl") {
-				return "", fmt.Errorf("XingRin 不支持的指纹库: %s", lib)
+				return "", fmt.Errorf("XingRin does not support the fingerprint library: %s", lib)
 			}
 		}
 		config["site_scan"] = map[string]interface{}{"tools": map[string]interface{}{"httpx": map[string]interface{}{
@@ -442,7 +442,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 		}
 		for _, source := range sources {
 			if !optionStringIn(source, "websites", "endpoints") {
-				return "", fmt.Errorf("XingRin 截图来源仅支持 websites 或 endpoints")
+				return "", fmt.Errorf("XingRin screenshot sources support only websites or endpoints")
 			}
 		}
 		config["screenshot"] = map[string]interface{}{"tools": map[string]interface{}{"playwright": map[string]interface{}{"enabled": true, "concurrency": concurrency, "url_sources": sources}}}
@@ -466,7 +466,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 		}
 		for _, item := range strings.Split(severity, ",") {
 			if !optionStringIn(strings.TrimSpace(item), "info", "low", "medium", "high", "critical", "unknown") {
-				return "", fmt.Errorf("XingRin nuclei_severity 包含无效等级: %s", item)
+				return "", fmt.Errorf("XingRin nuclei_severity contains an invalid level: %s", item)
 			}
 		}
 		tags, err := taskOptionString("XingRin", options, "nuclei_tags", "cve", 200)
@@ -480,7 +480,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 	}
 	raw, err := yaml.Marshal(config)
 	if err != nil {
-		return "", fmt.Errorf("生成 XingRin 引擎配置失败: %w", err)
+		return "", fmt.Errorf("failed to generate the XingRin engine config: %w", err)
 	}
 	return string(raw), nil
 }
@@ -488,7 +488,7 @@ func buildXingRinConfiguration(options map[string]interface{}) (string, error) {
 func splitXingRinTargets(value string) ([]map[string]string, error) {
 	parts := strings.FieldsFunc(value, func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
 	if len(parts) == 0 || len(parts) > 5000 {
-		return nil, fmt.Errorf("XingRin 目标数必须在 1 到 5000 之间")
+		return nil, fmt.Errorf("the XingRin target count must be between 1 and 5000")
 	}
 	result := make([]map[string]string, 0, len(parts))
 	seen := make(map[string]struct{}, len(parts))
@@ -563,7 +563,7 @@ func (a *XingRinAdapter) ListTaskOptions(ctx context.Context, conn *Connection, 
 	case "nuclei_repositories":
 		endpoint = "/api/nuclei/repos/"
 	default:
-		return nil, fmt.Errorf("XingRin 不支持的动态选项类别: %s", filter.Kind)
+		return nil, fmt.Errorf("XingRin does not support the dynamic option category: %s", filter.Kind)
 	}
 	page, size := normalizePagination(filter.Page, filter.PageSize)
 	query := url.Values{"page": {strconv.Itoa(page)}, "pageSize": {strconv.Itoa(size)}}
@@ -715,7 +715,7 @@ func (a *XingRinAdapter) ListAssets(ctx context.Context, conn *Connection, filte
 	}
 	endpoint, ok := xingrinAssetEndpoints[assetType]
 	if !ok {
-		return nil, fmt.Errorf("XingRin 结果类型不支持: %s", assetType)
+		return nil, fmt.Errorf("unsupported XingRin result type: %s", assetType)
 	}
 	page, size := normalizePagination(filter.Page, filter.PageSize)
 	query := url.Values{"page": {strconv.Itoa(page)}, "pageSize": {strconv.Itoa(size)}}

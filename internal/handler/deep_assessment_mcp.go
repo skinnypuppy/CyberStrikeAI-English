@@ -29,7 +29,7 @@ func RegisterDeepAssessmentMCPTools(mcpServer *mcp.Server, h *AgentHandler, logg
 		}
 		if convID := strings.TrimSpace(mcp.MCPConversationIDFromContext(ctx)); convID != "" {
 			if _, inAssessment, err := h.db.AssessmentIDForConversation(convID); err == nil && inAssessment {
-				return fmt.Errorf("深度测评 Worker 会话内禁止递归编排其他深度测评")
+				return fmt.Errorf("recursive orchestration of other deep assessments inside a deep-assessment worker session is forbidden")
 			}
 		}
 		return nil
@@ -349,7 +349,7 @@ func RegisterDeepAssessmentMCPTools(mcpServer *mcp.Server, h *AgentHandler, logg
 			}
 			err = h.deepAssessments.Store.Change(id, "", "guidance", note, func(cur *deepassessment.Task) error {
 				if cur.Archived || cur.Status == "completed" || cur.Status == "cancelled" {
-					return fmt.Errorf("当前测评已结束，请使用 action=reopen 追加方向唤醒")
+					return fmt.Errorf("the current assessment has finished; use action=reopen with added directions to wake it up")
 				}
 				cur.Guidance = append(cur.Guidance, note)
 				return nil

@@ -58,8 +58,8 @@ func buildVisionPrompt(question string) string {
 	if looksLikeCaptchaQuestion(q) {
 		extra = "\nFor captchas: output only the character sequence you can read, with no spaces, punctuation, or explanations; state clearly if it is unreadable."
 	}
-	return `你是授权安全测试助手。请根据图片回答用户问题，只描述你能从图中确认的内容，不要编造。
-用户问题：` + q + extra
+	return `You are an authorized security testing assistant. Answer the user's question based on the image, describing only what you can confirm from the image, and do not fabricate.
+User question: ` + q + extra
 }
 
 func looksLikeCaptchaQuestion(q string) bool {

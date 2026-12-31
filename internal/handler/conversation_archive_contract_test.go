@@ -91,8 +91,8 @@ func TestPlainArchiveHTTPAndAudit(t *testing.T) {
 	}
 	archiveRequest(t, r, "POST", "/batch", gin.H{"ids": []string{denied, " " + good + " ", busy, good, " "}}, 200, &result)
 	if !result.Archived || !slices.Equal(result.Succeeded, []string{good}) || len(result.Failed) != 2 ||
-		result.Failed[0].ID != denied || result.Failed[0].Error != "none权修改该对话" ||
-		result.Failed[1].ID != busy || result.Failed[1].Error != "对话正在运行task" || result.Created != 0 || result.Updated != 0 {
+		result.Failed[0].ID != denied || result.Failed[0].Error != "no permission to modify conversation" ||
+		result.Failed[1].ID != busy || result.Failed[1].Error != "conversation is running a task" || result.Created != 0 || result.Updated != 0 {
 		t.Fatalf("result: %+v", result)
 	}
 	first := read(good)

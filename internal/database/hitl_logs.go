@@ -51,7 +51,7 @@ func (db *DB) DeleteHitlInterruptLogsMatching(whereSQL string, args []interface{
 	res, err := db.Exec(q, args...)
 	if err != nil {
 		db.logger.Error("清空人机协同审计日志失败", zap.Error(err))
-		return 0, fmt.Errorf("清空人机协同审计日志失败: %w", err)
+		return 0, fmt.Errorf("failed to clear the human-in-the-loop audit log: %w", err)
 	}
 	n, _ := res.RowsAffected()
 	return n, nil
@@ -68,7 +68,7 @@ func (db *DB) PurgeHitlInterruptLogsBefore(cutoff time.Time) (int64, error) {
 	)
 	if err != nil {
 		db.logger.Error("清理过期人机协同审计日志失败", zap.Error(err))
-		return 0, fmt.Errorf("清理过期人机协同审计日志失败: %w", err)
+		return 0, fmt.Errorf("failed to clean up expired human-in-the-loop audit records: %w", err)
 	}
 	n, _ := res.RowsAffected()
 	return n, nil

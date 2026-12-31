@@ -84,7 +84,7 @@ func installBinary(src, dst string) (string, error) {
 			return "", err
 		}
 		if err := os.Rename(dst, prev); err != nil {
-			return "", fmt.Errorf("保留旧二进制失败：%w", err)
+			return "", fmt.Errorf("failed to keep the old binary: %w", err)
 		}
 	}
 	if err := os.Rename(src, dst); err != nil {
@@ -93,7 +93,7 @@ func installBinary(src, dst string) (string, error) {
 		if prev != "" && !fileExists(dst) {
 			_ = os.Rename(prev, dst)
 		}
-		return "", fmt.Errorf("换入新二进制失败：%w", err)
+		return "", fmt.Errorf("failed to swap in the new binary: %w", err)
 	}
 	return prev, nil
 }
@@ -104,7 +104,7 @@ func installBinary(src, dst string) (string, error) {
 func restorePrevBinary(bin string) error {
 	prev := bin + ".prev"
 	if !fileExists(prev) {
-		return fmt.Errorf("没有旧二进制：%s", prev)
+		return fmt.Errorf("no old binary: %s", prev)
 	}
 	if err := os.Chmod(prev, 0o755); err != nil {
 		return err

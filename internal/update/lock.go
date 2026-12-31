@@ -18,7 +18,7 @@ func LockInstall(opts Options) (func(), error) {
 	}
 	f, err := os.OpenFile(filepath.Join(root, ".update-lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
-		return nil, &Error{Reason: "lock_failed", Message: "无法锁定安装目录：" + err.Error()}
+		return nil, &Error{Reason: "lock_failed", Message: "failed to lock the install directory: " + err.Error()}
 	}
 	if err := lockFile(f); err != nil {
 		f.Close()

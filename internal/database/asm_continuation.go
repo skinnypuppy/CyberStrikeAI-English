@@ -184,7 +184,7 @@ func (db *DB) ConsumeASMAgentContinuationTask(conversationID, taskID, toolName s
 
 	tx, err := db.Begin()
 	if err != nil {
-		return result, fmt.Errorf("开始记录 ASM 结果消费失败: %w", err)
+		return result, fmt.Errorf("failed to start recording ASM result consumption: %w", err)
 	}
 	defer tx.Rollback()
 	type candidate struct {
@@ -239,7 +239,7 @@ func (db *DB) ConsumeASMAgentContinuationTask(conversationID, taskID, toolName s
 			WHERE id = ? AND status = ?`,
 			string(consumedJSON), now, toolName, nextStatus, nextStatus, now, now, item.id, item.status)
 		if updateErr != nil {
-			return result, fmt.Errorf("记录 ASM 结果消费失败: %w", updateErr)
+			return result, fmt.Errorf("failed to record ASM result consumption: %w", updateErr)
 		}
 		affected, _ := update.RowsAffected()
 		if affected == 0 {
@@ -251,7 +251,7 @@ func (db *DB) ConsumeASMAgentContinuationTask(conversationID, taskID, toolName s
 		}
 	}
 	if err = tx.Commit(); err != nil {
-		return result, fmt.Errorf("提交 ASM 结果消费失败: %w", err)
+		return result, fmt.Errorf("failed to commit ASM result consumption: %w", err)
 	}
 	return result, nil
 }
@@ -357,7 +357,7 @@ func (db *DB) ListUserStoppedStartedASMAgentContinuations(limit int) ([]*ASMAgen
 	for rows.Next() {
 		item, scanErr := scanASMAgentContinuation(rows)
 		if scanErr != nil {
-			return nil, fmt.Errorf("读取待核验 ASM Agent 联动记录失败: %w", scanErr)
+			return nil, fmt.Errorf("failed to read pending ASM agent linkage records: %w", scanErr)
 		}
 		items = append(items, item)
 	}
@@ -380,7 +380,7 @@ func (db *DB) PromoteDeliveredASMAgentContinuation(id string, deliveredAt time.T
 		WHERE id = ? AND status = 'user_stopped' AND attempts > 0`,
 		deliveredAt.UTC(), time.Now().UTC(), id)
 	if err != nil {
-		return fmt.Errorf("修复已送达 ASM Agent 联动状态失败: %w", err)
+		return fmt.Errorf("failed to repair the delivered ASM agent linkage state: %w", err)
 	}
 	return nil
 }
@@ -458,7 +458,7 @@ func (db *DB) FinalizePendingAssistantForASMContinuation(conversationID string, 
 		WHERE id = ? AND TRIM(content) IN ('Processing...')`,
 		asmContinuationRecoveredMessage, completedAt.UTC(), messageID)
 	if err != nil {
-		return false, fmt.Errorf("结束待续接 Agent 占位消息失败: %w", err)
+		return false, fmt.Errorf("failed to finalize the pending agent placeholder message: %w", err)
 	}
 	updated, _ := result.RowsAffected()
 	return updated > 0, nil
@@ -488,7 +488,7 @@ func (db *DB) RepairMissingASMContinuationTurnTimings(limit int) (int, error) {
 		var rawCreatedAt string
 		if scanErr := rows.Scan(&item.rowID, &item.conversationID, &rawCreatedAt); scanErr != nil {
 			rows.Close()
-			return 0, fmt.Errorf("读取 ASM 续跑通知失败: %w", scanErr)
+			return 0, fmt.Errorf("failed to read the ASM continuation notification: %w", scanErr)
 		}
 		item.createdAt = parseDBTime(rawCreatedAt)
 		items = append(items, item)
@@ -550,13 +550,13 @@ func (db *DB) RepairMissingASMContinuationTurnTimings(limit int) (int, error) {
 				WHERE id = ? AND TRIM(content) IN ('Processing...')`,
 				asmContinuationRecoveredMessage, item.createdAt.UTC(), previousID); updateErr != nil {
 				tx.Rollback()
-				return repaired, fmt.Errorf("修复 ASM 前置消息终态失败: %w", updateErr)
+				return repaired, fmt.Errorf("failed to repair the ASM prerequisite message terminal state: %w", updateErr)
 			}
 		}
 		if _, updateErr := tx.Exec(`UPDATE messages SET turn_started_at = ?
 			WHERE id = ? AND turn_started_at IS NULL`, startedAt.UTC(), resumedID); updateErr != nil {
 			tx.Rollback()
-			return repaired, fmt.Errorf("修复 ASM 续跑累计时间失败: %w", updateErr)
+			return repaired, fmt.Errorf("failed to repair the ASM continuation accumulated time: %w", updateErr)
 		}
 		if commitErr := tx.Commit(); commitErr != nil {
 			return repaired, commitErr

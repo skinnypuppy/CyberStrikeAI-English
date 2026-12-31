@@ -80,7 +80,7 @@ func (h *AgentHandler) SummarizeConversationLedger(ctx context.Context, conversa
 		RetryMaxDelaySec: cfgSnapshot.MultiAgent.Runtime.ModelRetryMaxBackoffSec,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("调用模型提炼项目账本失败: %w", err)
+		return nil, fmt.Errorf("failed to call the model to distill the project ledger: %w", err)
 	}
 	return project.ParseLedgerDraftJSON(raw)
 }

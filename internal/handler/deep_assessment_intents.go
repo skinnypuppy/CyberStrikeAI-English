@@ -103,10 +103,10 @@ func intentAssets(db *database.DB, t *deepassessment.Task, ids []string, user, s
 		seen[id] = true
 		a, err := db.GetAsset(id, database.RBACListAccess{UserID: user, Scope: scope})
 		if err != nil {
-			return nil, fmt.Errorf("资产不存在或无权访问")
+			return nil, fmt.Errorf("asset does not exist or access denied")
 		}
 		if t.ProjectID != "" && a.ProjectID != t.ProjectID {
-			return nil, fmt.Errorf("资产不属于测评关联项目")
+			return nil, fmt.Errorf("the asset does not belong to the project linked to the assessment")
 		}
 		out = append(out, a)
 	}
@@ -742,7 +742,7 @@ func (r *deepAssessmentRuntime) intentOperation(t *deepassessment.Task, step str
 		}
 		v, err := db.GetVulnerability(id)
 		if err != nil || v.AssessmentID != t.ID {
-			return nil, fmt.Errorf("漏洞不属于当前测评")
+			return nil, fmt.Errorf("the vulnerability does not belong to the current assessment")
 		}
 		if call.Name == "assessment_findings" {
 			return v, nil
@@ -812,7 +812,7 @@ func (r *deepAssessmentRuntime) validateIntentAssets(t *deepassessment.Task, ste
 			a, getErr := r.h.db.GetAsset(id, access)
 			if getErr == nil {
 				if t.ProjectID != "" && a.ProjectID != t.ProjectID {
-					return fmt.Errorf("资产不属于测评关联项目")
+					return fmt.Errorf("the asset does not belong to the project linked to the assessment")
 				}
 				for _, cand := range []string{a.Domain, a.Host, a.IP} {
 					if v := guard.CheckHostOrIP(cand); v != nil {
@@ -824,7 +824,7 @@ func (r *deepAssessmentRuntime) validateIntentAssets(t *deepassessment.Task, ste
 			}
 			hits := deepassessment.ExtractDeclaredTargets(id)
 			if len(hits) == 0 {
-				return fmt.Errorf("资产不存在或无权访问")
+				return fmt.Errorf("asset does not exist or access denied")
 			}
 			matchedAny := false
 			for _, hit := range hits {
@@ -842,7 +842,7 @@ func (r *deepAssessmentRuntime) validateIntentAssets(t *deepassessment.Task, ste
 				}
 			}
 			if !matchedAny {
-				return fmt.Errorf("asset_ids 仅接收 linked_asset_preview 或 assessment_assets 返回的资产 UUID（收到地址 %q 且当前暂无对应入库资产）；请改传 asset_ids: [] 直接按目标地址规划意图", rawID)
+				return fmt.Errorf("asset_ids only accepts asset UUIDs returned by linked_asset_preview or assessment_assets (received address %q with no corresponding catalogued asset yet); pass asset_ids: [] instead to plan the intent directly by target address", rawID)
 			}
 		}
 		if len(resolved) > 32 {

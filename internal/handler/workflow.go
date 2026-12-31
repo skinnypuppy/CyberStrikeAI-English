@@ -202,7 +202,7 @@ func (h *WorkflowHandler) GenerateDraft(c *gin.Context) {
 			fallback.FallbackReason = llmErr.Error()
 			result = fallback
 		} else {
-			c.JSON(http.StatusBadGateway, gin.H{"error": "大模型生成失败: " + llmErr.Error()})
+			c.JSON(http.StatusBadGateway, gin.H{"error": "LLM generation failed: " + llmErr.Error()})
 			return
 		}
 	}

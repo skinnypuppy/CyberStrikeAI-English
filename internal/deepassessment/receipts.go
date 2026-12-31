@@ -58,7 +58,7 @@ func (s *Store) recoverStep(id, step string, revision int64, reconciled, acknowl
 	}
 	if acknowledgement {
 		if !reconciled {
-			return fmt.Errorf("请明确确认已核对调用结果及执行资源状态")
+			return fmt.Errorf("explicitly confirm that the call results and execution resource states have been reviewed")
 		}
 		if st.Status == "reconciled" {
 			return nil

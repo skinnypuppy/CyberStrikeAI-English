@@ -702,7 +702,7 @@ func (h *AgentHandler) captureConversationBoundarySnapshot(convID string) (map[s
 	turns := make([]map[string]any, 0, len(conv.Messages)-start)
 	for _, m := range conv.Messages[start:] {
 		content := strings.TrimSpace(m.Content)
-		isPlaceholder := m.Role == "assistant" && (content == "processing..." || content == "thinking...")
+		isPlaceholder := m.Role == "assistant" && (strings.EqualFold(content, "processing...") || strings.EqualFold(content, "thinking..."))
 		var toolSummaries []map[string]any
 		for _, pd := range m.ProcessDetails {
 			evType, _ := pd["eventType"].(string)

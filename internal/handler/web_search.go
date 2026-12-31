@@ -57,7 +57,7 @@ func (r webSearchRequest) merge(old config.WebSearchConfig) (config.WebSearchCon
 		case "keenable":
 			c.KeenableAPIKey = ""
 		default:
-			return c, fmt.Errorf("未知的密钥来源")
+			return c, fmt.Errorf("unknown key source")
 		}
 	}
 	c = websearch.Normalize(c)

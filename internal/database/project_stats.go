@@ -46,7 +46,7 @@ func (db *DB) GetProjectStatsCounts(projectID string) (*ProjectStats, error) {
 		`SELECT COUNT(*) FROM conversations WHERE project_id = ? AND COALESCE(archived, 0) != 0`,
 		projectID,
 	).Scan(&stats.ArchivedConversationCount); err != nil {
-		return nil, fmt.Errorf("统计已归档对话失败: %w", err)
+		return nil, fmt.Errorf("failed to count archived conversations: %w", err)
 	}
 	return stats, nil
 }

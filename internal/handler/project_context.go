@@ -221,7 +221,7 @@ func (h *AgentHandler) resolveMCPToolProjectID(ctx context.Context, explicitRaw,
 	if boundID != "" {
 		if explicit != "" && explicit != boundID {
 			if proj, err := h.db.GetProject(boundID); err != nil || proj == nil || !strings.EqualFold(strings.TrimSpace(proj.Name), explicit) {
-				return "", fmt.Errorf("当前对话已绑定项目 %s，不能跨项目指定 %s", boundID, explicit)
+				return "", fmt.Errorf("the current conversation is already bound to project %s; cannot target a different project %s", boundID, explicit)
 			}
 		}
 		return boundID, nil

@@ -98,7 +98,7 @@ func (a *App) updateRestart(root string) func(string) (func(), error) {
 			return nil, err
 		}
 		if !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("不是普通可执行文件：%s", path)
+			return nil, fmt.Errorf("not a regular executable: %s", path)
 		}
 		if err := unix.Access(path, unix.X_OK); err != nil {
 			return nil, err

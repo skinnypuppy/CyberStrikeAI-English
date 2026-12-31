@@ -81,13 +81,13 @@ func ValidateAndNormalizeCIDRs(raw []string) ([]string, error) {
 		if strings.Contains(s, "/") {
 			pfx, err := netip.ParsePrefix(s)
 			if err != nil {
-				return nil, fmt.Errorf("无效的 CIDR 网段 %q", s)
+				return nil, fmt.Errorf("invalid CIDR range %q", s)
 			}
 			canonical = pfx.Masked().String()
 		} else {
 			addr, err := netip.ParseAddr(s)
 			if err != nil {
-				return nil, fmt.Errorf("无效的 IP 地址 %q", s)
+				return nil, fmt.Errorf("invalid IP address %q", s)
 			}
 			addr = addr.Unmap()
 			bits := 128

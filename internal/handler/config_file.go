@@ -106,7 +106,7 @@ func (f *settingsFile) save(backup bool, verify func(*yaml.Node) error) error {
 	encoder := yaml.NewEncoder(&buf)
 	encoder.SetIndent(2)
 	if err := encoder.Encode(f.doc); err != nil {
-		return fmt.Errorf("编码配置文件失败: %w", err)
+		return fmt.Errorf("failed to encode the config file: %w", err)
 	}
 	if err := encoder.Close(); err != nil {
 		return err

@@ -279,7 +279,7 @@ func (db *DB) CreateWorkflowNodeRun(n *WorkflowNodeRun) error {
 		n.ID, n.RunID, n.NodeID, n.Status, n.InputJSON, n.StartedAt,
 	)
 	if err != nil {
-		return fmt.Errorf("创建工作流节点运行失败: %w", err)
+		return fmt.Errorf("failed to create the workflow node run: %w", err)
 	}
 	return nil
 }
@@ -431,7 +431,7 @@ func (db *DB) RecordWorkflowRunHITLDecision(runID string, approved bool, comment
 		string(raw), runID,
 	)
 	if err != nil {
-		return fmt.Errorf("记录工作流审批决定失败: %w", err)
+		return fmt.Errorf("failed to record the workflow approval decision: %w", err)
 	}
 	return nil
 }

@@ -124,9 +124,11 @@ func (r *deepAssessmentRuntime) CheckTimeWindow(t *deepassessment.Task) *deepass
 // negative results. Full process details remain searchable by the worker.
 func deepAssessmentContext(t *deepassessment.Task) string {
 	var b strings.Builder
-	if requirement := deepassessment.LanguageRequirement(t.Language); requirement != "" {
-		b.WriteString(requirement)
-		b.WriteString("\n\n")
+	if t.Language != "" {
+		if requirement := deepassessment.LanguageRequirement(t.Language); requirement != "" {
+			b.WriteString(requirement)
+			b.WriteString("\n\n")
+		}
 	}
 	scopeText := t.EffectiveScope()
 	if scopeText == "" {
@@ -659,7 +661,7 @@ var acceptanceTokenPattern = regexp.MustCompile(`[a-z0-9_./:-]{2,}|[\p{Han}]{2,}
 var acceptanceStopwords = map[string]bool{
 	"verify": true, "check": true, "test": true, "confirm": true, "ensure": true, "review": true,
 	"the": true, "and": true, "for": true, "with": true, "from": true, "that": true, "this": true,
-	"验证": true, "检查": true, "测试": true, "确认": true, "核对": true, "复核": true, "校验": true, "是否": true, "存在": true,
+	"validate": true, "inspect": true, "probe": true, "acknowledge": true, "cross-check": true, "recheck": true, "whether": true, "exist": true,
 }
 
 func extractAcceptanceTokens(text string) []string {
@@ -810,7 +812,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 	if step.ConversationID != "" {
 		conv, err = h.db.GetConversation(step.ConversationID)
 		if err != nil || conv == nil {
-			return out, fmt.Errorf("原执行会话不可用；请check会话记录后重新规划")
+			return out, fmt.Errorf("the original execution session is unavailable; check the session records and re-plan")
 		}
 	} else {
 		meta := audit.ConversationCreateMeta("deep_assessment")
@@ -891,7 +893,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 	}
 	defer func() {
 		if err != nil {
-			notice := "深度测评步骤未完成: " + err.Error()
+			notice := "assessment step not finished: " + err.Error()
 			_ = h.appendAssistantMessageNotice(assistant.ID, notice)
 			_ = h.db.AddProcessDetail(assistant.ID, conv.ID, "error", notice, nil)
 		}
@@ -907,9 +909,9 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 	defer func() {
 		if cleanup := h.tasks.FinishTaskRun(conv.ID, active.RunID, finishStatus); cleanup != nil {
 			out.Status = "cleanup_unconfirmed"
-			err = fmt.Errorf("执行资源清理未完成: %w", cleanup)
+			err = fmt.Errorf("execution resource cleanup not finished: %w", cleanup)
 		} else if _, repairErr := h.deepAssessments.Store.ReconcileKnownCalls(t.ID, step.ID); repairErr != nil {
-			err = fmt.Errorf("保存已结束的工具回执失败: %w", repairErr)
+			err = fmt.Errorf("failed to save settled tool receipts: %w", repairErr)
 		}
 	}()
 	runCtx = h.tasks.BindProcessScope(runCtx, conv.ID, active.RunID)
@@ -937,7 +939,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 		if hold := r.CheckTimeWindow(t); hold != nil {
 			windowPausedReason.Store(hold.Reason)
 			segmentWrappingUp.Store(true)
-			return fmt.Errorf("%s；请勿继续发起探测，立即保存已观察事实并调用 assessment_result 提交 continue 等待下次窗口恢复", hold.Reason)
+			return fmt.Errorf("%s; do not start further probing. Immediately persist observed facts and call assessment_result with continue, then wait for the next window to resume", hold.Reason)
 		}
 		return nil
 	}
@@ -945,7 +947,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 		if !segmentWrappingUp.Load() || assessmentAllowedDuringWrapup(name) {
 			return nil
 		}
-		return fmt.Errorf("当前处于分段收尾窗口，禁止发起新的探测或命令执行；请先用 assessment_fact、record_coverage、assessment_endpoint 或 record_vulnerability 持久化已有结果，随后立即调用 assessment_result 提交 continue、blocked 或 completed")
+		return fmt.Errorf("the segment wrap-up window is active; starting new probes or command execution is forbidden. Immediately persist existing results via assessment_fact, record_coverage, assessment_endpoint, or record_vulnerability, then call assessment_result with continue, blocked, or completed")
 	}
 	runCtx = multiagent.WithHITLToolInterceptor(runCtx, func(callCtx context.Context, name, args string) (string, error) {
 		if err := callCtx.Err(); err != nil {
@@ -999,7 +1001,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 	if contextErr != nil {
 		return out, contextErr
 	}
-	const workerWrapupPrompt = "本分段执行窗口即将到达边界。禁止发起任何新的网络探测或命令执行！请立即将本分段已观察confirm但尚未持久化的事实（assessment_fact，可通过 criteria 同步关联验收项）、验收证据（assessment_acceptance）、覆盖账本记录（record_coverage）、端点（assessment_endpoint）或可复现漏洞（record_vulnerability）写回数据库，然后调用 assessment_result 提交 continue（需续跑）、blocked 或 completed。"
+	const workerWrapupPrompt = "This segment's execution window is about to reach its boundary. Starting any new network probes or command execution is forbidden! Immediately write the facts observed and confirmed in this segment but not yet persisted (assessment_fact; you can link acceptance items synchronously via criteria), acceptance evidence (assessment_acceptance), pending evidence (assessment_acceptance), coverage ledger records (record_coverage), endpoints (assessment_endpoint), or reproducible vulnerabilities (record_vulnerability) to the database, then call assessment_result with continue (requires resumption), blocked, or completed."
 	native := &agentruntime.NativeWorkflow{Receipts: receipts, ResumeRequired: resumeRequired, Context: workingContext, CompletionTool: "assessment_result", CheckpointTool: "assessment_checkpoint", SegmentSeconds: 900, WrapupPrompt: workerWrapupPrompt, WrapupTurns: 4}
 	if p.HasPermission("skills:read") && p.HasPermission("agent:local-execute") && cfg.SkillsDir != "" && !cfg.MultiAgent.Skills.Disable {
 		root, err := filepath.Abs(cfg.SkillsDir)
@@ -1280,7 +1282,7 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 	}
 	resultMu.Unlock()
 	if submitted == nil || res == nil {
-		return out, fmt.Errorf("步骤未提交 assessment_result；执行记录已保留")
+		return out, fmt.Errorf("the step did not submit assessment_result; the execution record is preserved")
 	}
 	if out.Status == "continue" {
 		out.Status = "yielded"
@@ -1296,12 +1298,12 @@ func (r *deepAssessmentRuntime) Run(ctx context.Context, t *deepassessment.Task,
 		return out, nil
 	}
 	if out.Status == "completed" && count == 0 && !observed.Load() && !reusedEvidence.Load() {
-		return out, fmt.Errorf("没有成功工具结果或已完成步骤的复用证据，不能confirm本步骤完成")
+		return out, fmt.Errorf("no successful tool result or reuse evidence from completed steps can confirm this step's completion")
 	}
 	res.Response = out.Summary
 	decision := h.finalizeAgentRunForDelivery(conv.ID, assistant.ID, "deep_assessment", res, res.MCPExecutionIDs, multiagent.AggregatedReasoningFromTraceJSON(res.LastAgentTraceInput))
 	if !decision.Finalizable {
-		return out, fmt.Errorf("步骤未满足执行收尾条件: %s", finalizationCheckMessage(decision))
+		return out, fmt.Errorf("the step did not meet execution finalization conditions: %s", finalizationCheckMessage(decision))
 	}
 	finishStatus = "completed"
 	if out.Status == "blocked" {

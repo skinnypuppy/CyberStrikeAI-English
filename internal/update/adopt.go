@@ -174,7 +174,7 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 		}
 	}()
 	if _, err := gitCmd(ctx, root, "remote", "add", "origin", source); err != nil {
-		return nil, &Error{Reason: "init_failed", Message: "添加远端失败：" + err.Error()}
+		return nil, &Error{Reason: "init_failed", Message: "failed to add the remote: " + err.Error()}
 	}
 
 	target, err := fetchSourceTarget(ctx, root, source, opts)
@@ -238,11 +238,11 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	}
 	// Record both the target and backups before checkout can replace any file.
 	if err := writeBuildPending(root, pending); err != nil {
-		return nil, &Error{Reason: "state_unwritable", Message: "无法写入接入恢复状态：" + err.Error()}
+		return nil, &Error{Reason: "state_unwritable", Message: "failed to write the onboarding recovery state: " + err.Error()}
 	}
 	adopted = true
 	if _, err := gitCmd(ctx, root, "checkout", "--force", "-B", branch, targetCommit); err != nil {
-		return nil, &Error{Reason: "checkout_failed", Message: "落地目标内容失败，已保留恢复记录，再次更新可恢复：" + err.Error()}
+		return nil, &Error{Reason: "checkout_failed", Message: "failed to land the target content; the recovery record is preserved and a later update can recover: " + err.Error()}
 	}
 	if err := restoreProtected(backupDir, scan.kept); err != nil {
 		return nil, err
@@ -250,11 +250,11 @@ func Adopt(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	pending.AdoptBranch = ""
 	pending.VersionBefore, pending.VersionAfter = plannedVersionChange(root)
 	if err := writeBuildPending(root, pending); err != nil {
-		return nil, &Error{Reason: "state_unwritable", Message: "无法更新接入恢复状态：" + err.Error()}
+		return nil, &Error{Reason: "state_unwritable", Message: "failed to update the onboarding recovery state: " + err.Error()}
 	}
 	if target.setUpstream {
 		if _, err := gitCmd(ctx, root, "branch", "--set-upstream-to="+ref); err != nil {
-			return nil, &Error{Reason: "upstream_failed", Message: "设置分支跟踪失败：" + err.Error()}
+			return nil, &Error{Reason: "upstream_failed", Message: "failed to set branch tracking: " + err.Error()}
 		}
 	}
 
@@ -458,7 +458,7 @@ func scanAdoption(ctx context.Context, root, repo, ref string) (*adoptionScan, e
 		}
 		hash, err := gitBlobHash(abs)
 		if err != nil {
-			return nil, &Error{Reason: "backup_failed", Message: "无法读取待接入的本地文件，未修改目录：" + p + ": " + err.Error()}
+			return nil, &Error{Reason: "backup_failed", Message: "failed to read the local files pending onboarding; the directory is unchanged: " + p + ": " + err.Error()}
 		}
 		modeChanged := runtime.GOOS != "windows" && Protected(p) && info.Mode().Perm() != targetModes[p]
 		if hash == scan.target[p] && !modeChanged {

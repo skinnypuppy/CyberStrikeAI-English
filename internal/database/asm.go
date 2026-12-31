@@ -76,7 +76,7 @@ func (db *DB) ListASMResources(enabledOnly bool) ([]*ASMResource, error) {
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("遍历 ASM 资源失败: %w", err)
+		return nil, fmt.Errorf("failed to iterate ASM resources: %w", err)
 	}
 	return items, nil
 }
@@ -87,7 +87,7 @@ func (db *DB) GetASMResource(id string) (*ASMResource, error) {
 		return nil, fmt.Errorf("does not exist")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("获取 ASM 资源失败: %w", err)
+		return nil, fmt.Errorf("failed to get the ASM resource: %w", err)
 	}
 	return item, nil
 }
@@ -142,7 +142,7 @@ func (db *DB) UpdateASMResource(item *ASMResource) error {
 func (db *DB) DeleteASMResource(id string) error {
 	result, err := db.Exec(`DELETE FROM asm_resources WHERE id = ?`, strings.TrimSpace(id))
 	if err != nil {
-		return fmt.Errorf("删除 ASM 资源失败: %w", err)
+		return fmt.Errorf("failed to delete the ASM resource: %w", err)
 	}
 	rows, err := result.RowsAffected()
 	if err == nil && rows == 0 {

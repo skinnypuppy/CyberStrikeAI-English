@@ -107,7 +107,7 @@ func TestStoragePolicyPatchAndReload(t *testing.T) {
 	h, r, logs := policyFixture(t)
 	svc := storage.NewService(nil, h.config, zap.NewNop())
 	w := storagePatchRequest(r, `{"storage":{"interval_minutes":2,"orphan_grace_days":-1,"active_grace_hours":0,"categories":{"chat_uploads":{"enabled":false,"retention_days":0},"not_registered":{"retention_days":2}}}}`, `{"interval_minutes":36}`)
-	if w.Code != 200 || w.Body.String() != `{"message":"configuration已更新"}` {
+	if w.Code != 200 || w.Body.String() != `{"message":"configuration updated"}` {
 		t.Fatalf("save: %d %s", w.Code, w.Body.String())
 	}
 	fresh := readSettingsTestFile(t, h.configPath)

@@ -194,7 +194,7 @@ func SplitFrontMatter(content string) (frontYAML string, body string, err error)
 	rest = strings.TrimLeft(rest, "\r\n")
 	end := strings.Index(rest, "\n---")
 	if end < 0 {
-		return "", "", fmt.Errorf("agents: 缺少结束的 --- 分隔符")
+		return "", "", fmt.Errorf("agents: missing the closing --- separator")
 	}
 	fm := strings.TrimSpace(rest[:end])
 	body = strings.TrimSpace(rest[end+4:])
@@ -298,7 +298,7 @@ func parseMarkdownAgentRaw(filename string, content string) (FrontMatter, string
 		return fm, "", err
 	}
 	if strings.TrimSpace(fmStr) == "" {
-		return fm, "", fmt.Errorf("agents: %s 无 YAML front matter", filename)
+		return fm, "", fmt.Errorf("agents: %s has no YAML front matter", filename)
 	}
 	if err := yaml.Unmarshal([]byte(fmStr), &fm); err != nil {
 		return fm, "", fmt.Errorf("agents:  parse  front matter: %w", err)
@@ -448,7 +448,7 @@ func subAgentFromFrontMatter(filename string, fm FrontMatter, body string) (conf
 	var out config.MultiAgentSubConfig
 	name := strings.TrimSpace(fm.Name)
 	if name == "" {
-		return out, fmt.Errorf("agents: %s 缺少 name 字段", filename)
+		return out, fmt.Errorf("agents: %s is missing the name field", filename)
 	}
 	id := strings.TrimSpace(fm.ID)
 	if id == "" {
@@ -485,7 +485,7 @@ func collectMarkdownBasenames(dir string) ([]string, error) {
 		return nil, err
 	}
 	if !st.IsDir() {
-		return nil, fmt.Errorf("agents: 不是目录: %s", dir)
+		return nil, fmt.Errorf("agents: not a directory: %s", dir)
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -633,7 +633,7 @@ func ValidateProfileSet(load *MarkdownDirLoad) error {
 	for _, p := range load.Profiles {
 		key := strings.ToLower(p.AgentName)
 		if other, ok := seen[key]; ok {
-			return fmt.Errorf("主代理 ID %s 同时被 %s 和 %s 使用", p.AgentName, other, p.Filename)
+			return fmt.Errorf("the primary agent ID %s is used by both %s and %s", p.AgentName, other, p.Filename)
 		}
 		seen[key] = p.Filename
 	}

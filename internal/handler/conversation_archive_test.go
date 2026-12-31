@@ -176,7 +176,7 @@ func TestConversationArchiveAndLedgerHandlers(t *testing.T) {
 	if _, prepErr := agentHandler.prepareMultiAgentSession(&ChatRequest{
 		ConversationID: conv1.ID,
 		Message:        "continue on archived chat",
-	}, cPrep, "agent_stream"); prepErr == nil || !strings.Contains(prepErr.Error(), "已归档") {
+	}, cPrep, "agent_stream"); prepErr == nil || !strings.Contains(prepErr.Error(), "archived") {
 		t.Fatalf("expected archived conversation to reject new turn, got err=%v", prepErr)
 	}
 }

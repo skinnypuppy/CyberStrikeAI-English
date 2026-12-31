@@ -35,7 +35,7 @@ func readRollbackPending(root string) (*rollbackPendingState, error) {
 	var fields map[string]json.RawMessage
 	_ = json.Unmarshal(data, &fields)
 	if _, ok := fields["restore_binary"]; !ok {
-		return nil, fmt.Errorf("回滚恢复记录缺少二进制恢复决策")
+		return nil, fmt.Errorf("the rollback recovery record lacks a binary recovery decision")
 	}
 	if err := validateRollbackEvidence(root, pending); err != nil {
 		return nil, err
@@ -96,7 +96,7 @@ func finishRollback(ctx context.Context, opts Options, pending rollbackPendingSt
 		return nil, err
 	}
 	if err := restoreVersionAfterRollback(root, pending.State); err != nil {
-		return nil, &Error{Reason: "version_restore_failed", Message: "源码和二进制已回滚，但版本恢复失败；修复配置写入后重试回滚：" + err.Error()}
+		return nil, &Error{Reason: "version_restore_failed", Message: "source and binary were rolled back, but version restoration failed; fix the config write and retry the rollback: " + err.Error()}
 	}
 	if err := os.Remove(statePath(root)); err != nil && !os.IsNotExist(err) {
 		return nil, err

@@ -17,8 +17,8 @@ func TestFormatIncomingLinksHint(t *testing.T) {
 	hint := FormatIncomingLinksHint([]*database.ProjectFactEdge{
 		{EdgeType: "discovered_on", SourceFactKey: "finding/x", Confidence: "tentative"},
 	})
-	if !strings.Contains(hint, "入边:") {
-		t.Fatalf("expected 入边 label: %q", hint)
+	if !strings.Contains(hint, "in-edges:") {
+		t.Fatalf("expected in-edges label: %q", hint)
 	}
 	if !strings.Contains(hint, "discovered_on←finding/x") {
 		t.Fatalf("unexpected hint: %q", hint)
@@ -56,8 +56,8 @@ func TestFormatFactIndexLinksHint_incomingOnly(t *testing.T) {
 		{EdgeType: "exploits", SourceFactKey: "exploit/rce", Confidence: "confirmed"},
 	}
 	hint := FormatFactIndexLinksHint("finding/sqli", in)
-	if !strings.Contains(hint, "off系边:") {
-		t.Fatalf("missing off系边 label: %q", hint)
+	if !strings.Contains(hint, "relation edges:") {
+		t.Fatalf("missing relation edges label: %q", hint)
 	}
 	if !strings.Contains(hint, "discovered_on←target/dev") {
 		t.Fatalf("missing discovered_on: %q", hint)
@@ -65,8 +65,8 @@ func TestFormatFactIndexLinksHint_incomingOnly(t *testing.T) {
 	if !strings.Contains(hint, "exploits←exploit/rce") {
 		t.Fatalf("missing exploits: %q", hint)
 	}
-	if strings.Contains(hint, "出边") || strings.Contains(hint, "入边") {
-		t.Fatalf("should not use legacy 出边/入边 labels: %q", hint)
+	if strings.Contains(hint, "out-edges") || strings.Contains(hint, "in-edges") {
+		t.Fatalf("should not use legacy out-edges/in-edges labels: %q", hint)
 	}
 }
 
@@ -90,7 +90,7 @@ func TestBuildFactPathOverviewSection(t *testing.T) {
 		"target/dev": {}, "finding/sqli": {}, "exploit/rce": {}, "note/log": {},
 	}
 	section := BuildFactPathOverviewSection(edges, keys, 800)
-	if !strings.Contains(section, "### Attackpath（事实off系）") {
+	if !strings.Contains(section, "### Attack paths (fact relations)") {
 		t.Fatalf("missing header: %q", section)
 	}
 	if !strings.Contains(section, "target/dev → finding/sqli") {
@@ -143,7 +143,7 @@ func TestBuildFactIndexBlock_withLinksAndPathOverview(t *testing.T) {
 		ProjectID:  proj.ID,
 		FactKey:    "finding/sqli",
 		Category:   "finding",
-		Summary:    "时间盲注",
+		Summary:    "time-based blind SQLi",
 		Confidence: "tentative",
 	})
 	if err != nil {
@@ -157,14 +157,14 @@ func TestBuildFactIndexBlock_withLinksAndPathOverview(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	block, err := BuildFactIndexBlock(db, proj.ID, config.ProjectConfig{Enabled: true, FactIndexMaxRunes: 6500, FactIndexPathMaxRunes: 1000})
+	block, err := BuildFactIndexBlock(db, proj.ID, config.ProjectConfig{Enabled: true, FactIndexMaxRunes: 9500, FactIndexPathMaxRunes: 1000})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(block, "off系边: discovered_on←target/dev") {
+	if !strings.Contains(block, "relation edges: discovered_on←target/dev") {
 		t.Fatalf("finding line should include relation hint: %q", block)
 	}
-	if !strings.Contains(block, "### Attackpath（事实off系）") {
+	if !strings.Contains(block, "### Attack paths (fact relations)") {
 		t.Fatalf("missing relation overview: %q", block)
 	}
 	if !strings.Contains(block, "target/dev → finding/sqli") {

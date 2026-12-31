@@ -81,7 +81,7 @@ func RegisterExecutionControlTools(server *Server, external *ExternalMCPManager)
 		}
 		body := formatExecutionForModel(snap.Execution, executionFormatOptionsFromArgs(args))
 		if errors.Is(err, ErrExecutionWaitTimeout) {
-			body += "\n\nThis wait reached timeout_seconds and the execution above is still unfinished. You may keep waiting, cancel, or take other steps."
+			body += "\n\nthis wait period reached timeout_seconds and the execution above is still unfinished. You may keep waiting, cancel, or take other steps."
 		}
 		return textToolResult(body, false), nil
 	})

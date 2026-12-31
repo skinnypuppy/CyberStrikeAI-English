@@ -67,7 +67,7 @@ func (db *DB) CreateBatchQueue(
 	}
 	tx, err := db.Begin()
 	if err != nil {
-		return fmt.Errorf("开始事务失败: %w", err)
+		return fmt.Errorf("failed to begin the transaction: %w", err)
 	}
 	defer tx.Rollback()
 	if err := RequireProject(tx, strings.TrimSpace(projectID)); err != nil {
@@ -293,7 +293,7 @@ func (db *DB) CountBatchQueuesForAccess(status, keyword, userID, scope string) (
 	var count int
 	err := db.QueryRow(query, args...).Scan(&count)
 	if err != nil {
-		return 0, fmt.Errorf("统计批量任务队列总数失败: %w", err)
+		return 0, fmt.Errorf("failed to count the batch task queue totals: %w", err)
 	}
 
 	return count, nil
@@ -476,7 +476,7 @@ func (db *DB) RecordBatchQueueScheduledTriggerStart(queueID string, at time.Time
 		at, queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("记录调度触发时间失败: %w", err)
+		return fmt.Errorf("failed to record the schedule trigger time: %w", err)
 	}
 	return nil
 }
@@ -488,7 +488,7 @@ func (db *DB) SetBatchQueueLastScheduleError(queueID, msg string) error {
 		msg, queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("写入调度错误信息失败: %w", err)
+		return fmt.Errorf("failed to write the scheduling error message: %w", err)
 	}
 	return nil
 }
@@ -506,7 +506,7 @@ func (db *DB) SetBatchQueueLastRunError(queueID, msg string) error {
 		v, queueID,
 	)
 	if err != nil {
-		return fmt.Errorf("写入最近运行错误失败: %w", err)
+		return fmt.Errorf("failed to write the latest run error: %w", err)
 	}
 	return nil
 }
@@ -515,7 +515,7 @@ func (db *DB) SetBatchQueueLastRunError(queueID, msg string) error {
 func (db *DB) ResetBatchQueueForRerun(queueID string) error {
 	tx, err := db.Begin()
 	if err != nil {
-		return fmt.Errorf("开始事务失败: %w", err)
+		return fmt.Errorf("failed to begin the transaction: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -569,7 +569,7 @@ func (db *DB) CancelPendingBatchTasks(queueID string, completedAt time.Time) err
 		"cancelled", completedAt, queueID, "pending",
 	)
 	if err != nil {
-		return fmt.Errorf("批量取消 pending 任务失败: %w", err)
+		return fmt.Errorf("failed to cancel pending tasks in batch: %w", err)
 	}
 	return nil
 }
@@ -578,7 +578,7 @@ func (db *DB) CancelPendingBatchTasks(queueID string, completedAt time.Time) err
 func (db *DB) PrepareBatchSingleTaskRun(queueID, taskID string, taskIndex int, resetTask, resumeQueue bool) error {
 	tx, err := db.Begin()
 	if err != nil {
-		return fmt.Errorf("开始事务失败: %w", err)
+		return fmt.Errorf("failed to begin the transaction: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -626,7 +626,7 @@ func (db *DB) DeleteBatchTask(queueID, taskID string) error {
 func (db *DB) DeleteBatchQueue(queueID string) error {
 	tx, err := db.Begin()
 	if err != nil {
-		return fmt.Errorf("开始事务失败: %w", err)
+		return fmt.Errorf("failed to begin the transaction: %w", err)
 	}
 	defer tx.Rollback()
 

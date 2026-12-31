@@ -34,7 +34,7 @@ func (h *ExternalMCPHandler) GetExternalMCPTrust(c *gin.Context) {
 	defer cancel()
 	tools, err := h.manager.GetServerTools(ctx, name)
 	if err != nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "无法获取外部 MCP 工具列表: " + err.Error()})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "failed to get the external MCP tool list: " + err.Error()})
 		return
 	}
 
@@ -79,7 +79,7 @@ func (h *ExternalMCPHandler) ApproveExternalMCPTrust(c *gin.Context) {
 	defer cancel()
 	tools, err := h.manager.GetServerTools(ctx, name)
 	if err != nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "无法获取外部 MCP 工具列表: " + err.Error()})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "failed to get the external MCP tool list: " + err.Error()})
 		return
 	}
 	catalogSHA, items := mcp.CatalogFingerprint(tools)
@@ -97,7 +97,7 @@ func (h *ExternalMCPHandler) ApproveExternalMCPTrust(c *gin.Context) {
 		ApprovedAt:    now,
 		Note:          req.Note,
 	}); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存外部 MCP 信任基线失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save the external MCP trust baseline: " + err.Error()})
 		return
 	}
 	if h.audit != nil {

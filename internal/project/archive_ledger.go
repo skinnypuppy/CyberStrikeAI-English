@@ -116,7 +116,7 @@ func GenerateConversationLedgerPreview(
 	projectID = strings.TrimSpace(projectID)
 	conversationID = strings.TrimSpace(conversationID)
 	if projectID == "" || conversationID == "" {
-		return nil, fmt.Errorf("project_id 与 conversation_id 必填")
+		return nil, fmt.Errorf("project_id and conversation_id are required")
 	}
 
 	proj, err := db.GetProject(projectID)
@@ -585,7 +585,7 @@ func CommitConversationLedger(db *database.DB, opts ConversationLedgerCommitOpti
 	projectID := strings.TrimSpace(opts.ProjectID)
 	conversationID := strings.TrimSpace(opts.ConversationID)
 	if conversationID == "" {
-		return nil, fmt.Errorf("conversation_id 必填")
+		return nil, fmt.Errorf("conversation_id is required")
 	}
 
 	conv, err := db.GetConversationLite(conversationID)
@@ -597,7 +597,7 @@ func CommitConversationLedger(db *database.DB, opts ConversationLedgerCommitOpti
 		projectID = strings.TrimSpace(conv.ProjectID)
 	}
 	if len(opts.Items) > 0 && projectID == "" {
-		return nil, fmt.Errorf("写入项目账本需要指定目标项目")
+		return nil, fmt.Errorf("writing the project ledger requires a target project")
 	}
 
 	var proj *database.Project

@@ -104,7 +104,7 @@ func replaceProjectFactEvidence(tx *sql.Tx, factID, projectID string, assetIDs, 
 				return err
 			}
 			if assetProject != "" && assetProject != projectID {
-				return fmt.Errorf("资产 %s 不属于当前项目", id)
+				return fmt.Errorf("asset %s does not belong to the current project", id)
 			}
 			if _, err = tx.Exec(`INSERT INTO project_fact_assets(fact_id,asset_id) VALUES(?,?)`, factID, id); err != nil {
 				return err
@@ -132,10 +132,10 @@ func replaceProjectFactEvidence(tx *sql.Tx, factID, projectID string, assetIDs, 
 				return err
 			}
 			if status != "completed" {
-				return fmt.Errorf("工具回执 %s 尚未成功完成", id)
+				return fmt.Errorf("tool receipt %s has not completed successfully", id)
 			}
 			if executionProject != "" && executionProject != projectID {
-				return fmt.Errorf("工具回执 %s 不属于当前项目", id)
+				return fmt.Errorf("tool receipt %s does not belong to the current project", id)
 			}
 			if _, err = tx.Exec(`INSERT INTO project_fact_receipts(fact_id,execution_id) VALUES(?,?)`, factID, id); err != nil {
 				return err

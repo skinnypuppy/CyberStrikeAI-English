@@ -248,7 +248,7 @@ func RegisterBatchTaskMCPTools(mcpServer *mcp.Server, h *AgentHandler, logger *z
 				return batchMCPTextResult("queue does not exist: "+queue.ID, true), nil
 			}
 			if err != nil {
-				return batchMCPTextResult("创建成功但启动失败: "+err.Error(), true), nil
+				return batchMCPTextResult("created successfully but failed to start: "+err.Error(), true), nil
 			}
 			started = true
 			if refreshed, exists := h.batchTaskManager.GetBatchQueue(queue.ID); exists {

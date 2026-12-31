@@ -69,14 +69,14 @@ func (h *AgentHandler) validateSourceAssessmentAccess(userID, scope string, hasP
 	}
 	for _, srcID := range cleaned {
 		if !h.db.UserCanAccessResource(userID, scope, "deep_assessment", srcID) {
-			return fmt.Errorf("无权读取关联源深度测评: %s", srcID)
+			return fmt.Errorf("no permission to read the linked source deep assessment: %s", srcID)
 		}
 		srcTask, err := h.deepAssessments.Store.Get(srcID)
 		if err != nil || srcTask == nil {
 			return fmt.Errorf("does not exist: %s", srcID)
 		}
 		if projectID != "" && srcTask.ProjectID != "" && srcTask.ProjectID != projectID {
-			return fmt.Errorf("关联源深度测评 %s 属于其他项目，不能跨项目继承探索图", srcID)
+			return fmt.Errorf("the linked source deep assessment %s belongs to another project; the exploration graph cannot be inherited across projects", srcID)
 		}
 	}
 	return nil

@@ -127,7 +127,7 @@ func (g *Gateway) ensureStartedLocked() error {
 	}
 	ln, err := net.Listen("tcp", g.opts.ListenAddr)
 	if err != nil {
-		return fmt.Errorf("启动受控沙箱出站网关失败: %w", err)
+		return fmt.Errorf("failed to start the controlled sandbox egress gateway: %w", err)
 	}
 	g.ln = ln
 	if tcpAddr, ok := ln.Addr().(*net.TCPAddr); ok {

@@ -1168,7 +1168,7 @@ func scopeSentrySelectNodes(upstream interface{}, requested []string, allNodes b
 	}
 	for _, name := range requested {
 		if _, ok := lookup[name]; !ok {
-			return nil, fmt.Errorf("ScopeSentry 节点不在线: %s", name)
+			return nil, fmt.Errorf("ScopeSentry node is offline: %s", name)
 		}
 	}
 	return requested, nil

@@ -3,7 +3,7 @@ package vision
 import "testing"
 
 func TestLooksLikeCaptchaQuestion(t *testing.T) {
-	if !looksLikeCaptchaQuestion("识别verification码，只outputcharacters") {
+	if !looksLikeCaptchaQuestion("identify verification code, only output characters") {
 		t.Fatal("expected captcha hint")
 	}
 	if looksLikeCaptchaQuestion("descriptionlogin页布局") {

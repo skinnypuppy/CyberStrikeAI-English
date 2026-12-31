@@ -830,7 +830,7 @@ func TestPiTransportFailureClassifiesTLSHandshakeReset(t *testing.T) {
 		t.Fatalf("unexpected error fields: %+v", fields)
 	}
 	msg := ClientRunErrorMessage(err)
-	if !strings.Contains(msg, "TLS") || !strings.Contains(msg, "api.openai.com") || !strings.Contains(msg, "直连未走代理") {
+	if !strings.Contains(msg, "TLS") || !strings.Contains(msg, "api.openai.com") || !strings.Contains(msg, "direct without proxy") {
 		t.Fatalf("expected localized TLS error message with endpoint and route hint, got %q", msg)
 	}
 	proxied := ClientRunErrorMessage(fmt.Errorf("Pi runtime error: Connection error.: Client network socket disconnected before secure TLS connection was established [endpoint=api.example.com:8443, route=proxy http://127.0.0.1:7890]"))

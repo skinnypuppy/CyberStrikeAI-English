@@ -16,14 +16,14 @@ func TestFinalizationBlockedMessageKeepsTruncatedText(t *testing.T) {
 	decision := agentfinalizer.Decision{
 		Status:           agentfinalizer.StatusBlocked,
 		CompletionReason: multiagent.ReasonModelOutputTruncated,
-		FinalText:        "已经写好的前半段。",
+		FinalText:        "The first half was already written.",
 		MissingChecks:    []string{"agent run status is blocked"},
 	}
 	got := finalizationBlockedMessage(decision)
-	if !strings.Contains(got, "已经写好的前半段。") || !strings.Contains(got, "\n---\n") || !strings.Contains(got, "可发送「continue」接着生成。") {
+	if !strings.Contains(got, "The first half was already written.") || !strings.Contains(got, "\n---\n") || !strings.Contains(got, "content generated above is retained") {
 		t.Fatalf("truncated text was discarded: %q", got)
 	}
-	if strings.TrimSpace(got) == "modeloutput达到长度上限，本轮reply未完成。\nreason: model_output_truncated\n缺失check: agent run status is blocked" {
+	if strings.TrimSpace(got) == "Model output reached the length limit; this round's reply is incomplete.\nReason: model_output_truncated\nmissing check: agent run status is blocked" {
 		t.Fatal("blocked notice replaced the generated text")
 	}
 
@@ -32,25 +32,25 @@ func TestFinalizationBlockedMessageKeepsTruncatedText(t *testing.T) {
 		CompletionReason: multiagent.ReasonModelOutputTruncated,
 		MissingChecks:    []string{"agent run status is blocked"},
 	})
-	if strings.Contains(empty, "---") || !strings.HasPrefix(empty, "modeloutput达到长度上限，本轮reply未完成。") {
+	if strings.Contains(empty, "---") || !strings.HasPrefix(empty, "Model output reached the length limit; this round's reply is incomplete.") {
 		t.Fatalf("empty truncation should stay a notice: %q", empty)
 	}
 
 	unfinished := finalizationBlockedMessage(agentfinalizer.Decision{
 		Status:           agentfinalizer.StatusBlocked,
 		CompletionReason: multiagent.ReasonUnfinishedPlan,
-		FinalText:        "计划正文",
+		FinalText:        "plan body",
 	})
-	if !strings.Contains(unfinished, "计划正文") || !strings.Contains(unfinished, "未完成") || strings.Contains(unfinished, "长度上限") {
+	if !strings.Contains(unfinished, "plan body") || !strings.Contains(unfinished, "incomplete") || strings.Contains(unfinished, "length limit") {
 		t.Fatalf("unfinished plan notice changed: %q", unfinished)
 	}
 
 	hitl := finalizationBlockedMessage(agentfinalizer.Decision{
 		Status:           agentfinalizer.StatusAwaitingHITL,
 		CompletionReason: agentfinalizer.ReasonAwaitingHITL,
-		FinalText:        "等待approval的正文",
+		FinalText:        "body awaiting approval",
 	})
-	if strings.Contains(hitl, "等待approval的正文") {
+	if strings.Contains(hitl, "body awaiting approval") {
 		t.Fatalf("awaiting HITL should keep its status notice: %q", hitl)
 	}
 }
@@ -74,7 +74,7 @@ func TestPersistTruncatedFinalizationKeepsGeneratedText(t *testing.T) {
 	decision := agentfinalizer.Decision{
 		Status:           agentfinalizer.StatusBlocked,
 		CompletionReason: multiagent.ReasonModelOutputTruncated,
-		FinalText:        "已经写好的前半段。",
+		FinalText:        "The first half was already written.",
 		MissingChecks:    []string{"agent run status is blocked"},
 		Finalizable:      false,
 	}
@@ -89,7 +89,7 @@ func TestPersistTruncatedFinalizationKeepsGeneratedText(t *testing.T) {
 			stored = message.Content
 		}
 	}
-	if !strings.Contains(stored, "已经写好的前半段。") || !strings.Contains(stored, multiagent.ReasonModelOutputTruncated) {
+	if !strings.Contains(stored, "The first half was already written.") || !strings.Contains(stored, multiagent.ReasonModelOutputTruncated) {
 		t.Fatalf("stored content discarded the partial answer: %q", stored)
 	}
 }

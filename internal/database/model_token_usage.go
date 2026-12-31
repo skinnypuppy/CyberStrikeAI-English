@@ -232,7 +232,7 @@ WHERE pd.event_type IN (?, ?)
 		var data sql.NullString
 		var createdAt string
 		if err := rows.Scan(&processDetailID, &messageID, &conversationID, &data, &createdAt); err != nil {
-			return fmt.Errorf("扫描历史模型Token用量失败: %w", err)
+			return fmt.Errorf("failed to scan historical model token usage: %w", err)
 		}
 		if !data.Valid {
 			continue
@@ -247,7 +247,7 @@ WHERE pd.event_type IN (?, ?)
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return fmt.Errorf("遍历历史模型Token用量失败: %w", err)
+		return fmt.Errorf("failed to iterate historical model token usage: %w", err)
 	}
 	return nil
 }

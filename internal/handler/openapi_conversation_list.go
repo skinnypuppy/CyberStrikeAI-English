@@ -29,10 +29,11 @@ func conversationListOperation() map[string]any {
 		},
 	}
 	return map[string]any{
-		"tags":        []string{"conversation management"},
-		"summary":     "list conversations",
-		"description": "get conversation list; supports pagination and search",
-		"operationId": "listConversations",
+		"tags":           []string{"conversation management"},
+		"summary":        "list conversations",
+		"x-i18n-summary": "listConversations",
+		"description":    "get conversation list; supports pagination and search",
+		"operationId":    "listConversations",
 		"parameters": []map[string]any{
 			query("limit", "return count limit", map[string]any{"type": "integer", "default": list.DefaultChatLimit, "minimum": 1, "maximum": list.MaxChatLimit}),
 			query("offset", "offset", map[string]any{"type": "integer", "default": 0, "minimum": 0}),

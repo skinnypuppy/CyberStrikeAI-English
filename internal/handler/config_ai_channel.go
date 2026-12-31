@@ -133,7 +133,7 @@ func (u AIChannelUpdate) merge(cfg *config.Config) (*config.AIConfig, error) {
 	// openai section which has no ai.channels entry in the secret snapshot.
 	if ch.APIKey == maskedSecret {
 		if stored.APIKey == "" || stored.APIKey == maskedSecret {
-			return nil, fmt.Errorf("通道没有已保存凭据，请填写 API Key")
+			return nil, fmt.Errorf("the channel has no saved credential; enter the API key")
 		}
 		ch.APIKey = stored.APIKey
 	}

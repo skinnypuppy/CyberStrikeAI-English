@@ -168,7 +168,7 @@ func (h *RobotHandler) resolveRobotAccess(platform, userID string) (*database.RB
 		access, err = h.db.ResolveRobotRBACAccess(platform, userID)
 	case config.RobotAuthModeServiceAccount:
 		if !authorization.ExternalUserAllowed(userID) {
-			return nil, fmt.Errorf("机器人发送者不在服务账号白名单中")
+			return nil, fmt.Errorf("the bot sender is not in the service account allowlist")
 		}
 		access, err = h.db.ResolveRBACAccess(strings.TrimSpace(authorization.ServiceUserID))
 	default:
@@ -178,7 +178,7 @@ func (h *RobotHandler) resolveRobotAccess(platform, userID string) (*database.RB
 		return nil, err
 	}
 	if !access.User.Enabled {
-		return nil, fmt.Errorf("绑定的平台账号已被禁用")
+		return nil, fmt.Errorf("the bound platform account is disabled")
 	}
 	return access, nil
 }
@@ -644,7 +644,7 @@ func (h *RobotHandler) cmdNewProject(platform, userID, name string) string {
 		return fmt.Sprintf("Project created: '%s'\nID: %s\n(binding to the current conversation failed; send 'bind project %s' manually)", created.Name, created.ID, created.ID)
 	}
 	if err := h.db.SetConversationProjectID(convID, created.ID); err != nil {
-		return fmt.Sprintf("项目已创建：「%s」\nID: %s\n绑定失败: %s", created.Name, created.ID, err.Error())
+		return fmt.Sprintf("project created: %q\nID: %s\nbinding failed: %s", created.Name, created.ID, err.Error())
 	}
 	return fmt.Sprintf("Project created and bound to the current conversation: '%s'\nID: %s", created.Name, created.ID)
 }
@@ -680,7 +680,7 @@ func (h *RobotHandler) cmdUnbindProject(platform, userID string) string {
 		return "The current conversation is not bound to a project."
 	}
 	if err := h.db.SetConversationProjectID(convID, ""); err != nil {
-		return "解除绑定失败: " + err.Error()
+		return "unbind failed: " + err.Error()
 	}
 	return "Current conversation's project binding removed."
 }
@@ -957,7 +957,7 @@ func robotAgentModeLabel(mode string) string {
 
 func parseRobotAgentMode(input string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(input)) {
-	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "eino单代理", "eino 单代理":
+	case "single", "pi-single", "pi_single", "eino_single", "eino-single", "eino single agent":
 		return "single", true
 	case "deep":
 		return "deep", true
@@ -1461,7 +1461,7 @@ func wecomDecrypt(encodingAESKey, encryptedB64 string) ([]byte, error) {
 		return nil, err
 	}
 	if len(key) != 32 {
-		return nil, fmt.Errorf("encoding_aes_key 解码后应为 32 字节")
+		return nil, fmt.Errorf("encoding_aes_key must decode to 32 bytes")
 	}
 	ciphertext, err := base64.StdEncoding.DecodeString(encryptedB64)
 	if err != nil {
@@ -1474,14 +1474,14 @@ func wecomDecrypt(encodingAESKey, encryptedB64 string) ([]byte, error) {
 	iv := key[:16]
 	mode := cipher.NewCBCDecrypter(block, iv)
 	if len(ciphertext)%aes.BlockSize != 0 {
-		return nil, fmt.Errorf("密文长度不是块大小的倍数")
+		return nil, fmt.Errorf("the ciphertext length is not a multiple of the block size")
 	}
 	plain := make([]byte, len(ciphertext))
 	mode.CryptBlocks(plain, ciphertext)
 	// 去除 PKCS7 填充
 	n := int(plain[len(plain)-1])
 	if n < 1 || n > 32 {
-		return nil, fmt.Errorf("无效的 PKCS7 填充")
+		return nil, fmt.Errorf("invalid PKCS7 padding")
 	}
 	plain = plain[:len(plain)-n]
 	// 企业微信格式：16 字节随机 + 4 字节长度(大端) + 消息 + corpID
@@ -1502,7 +1502,7 @@ func wecomEncrypt(encodingAESKey, message, corpID string) (string, error) {
 		return "", err
 	}
 	if len(key) != 32 {
-		return "", fmt.Errorf("encoding_aes_key 解码后应为 32 字节")
+		return "", fmt.Errorf("encoding_aes_key must decode to 32 bytes")
 	}
 	// 构造明文：16 字节随机 + 4 字节长度 (大端) + 消息 + corpID
 	random := make([]byte, 16)

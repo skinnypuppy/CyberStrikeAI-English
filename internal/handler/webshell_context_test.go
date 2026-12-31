@@ -19,22 +19,22 @@ func TestBuildWebshellAssistantContext_WindowsExplicit(t *testing.T) {
 	got := BuildWebshellAssistantContext(conn, WebshellSkillHintDefault, "列出currentdirectory并告诉我 flag 在哪")
 
 	mustContain(t, got,
-		"[WebShell 助手context]",
+		"[WebShell assistant context]",
 		"ws_win01",
 		"IIS Windows 靶机",
-		"target系统：Windows",
+		"- target system: Windows",
 		"dir /a",
 		"move /y",
-		"避免 ls / cat / rm",
-		"response编码：GBK",
-		"后端已自动转码为 UTF-8",
-		"connection_id 填 \"ws_win01\"",
-		"webshell_exec、webshell_file_list",
+		"avoid Unix commands such as ls / cat / rm",
+		"response encoding: GBK",
+		"the backend transcodes to UTF-8 automatically",
+		"fill connection_id with \"ws_win01\"",
+		"webshell_exec, webshell_file_list",
 		WebshellSkillHintDefault,
-		"用户request：列出currentdirectory并告诉我 flag 在哪",
+		"User request: 列出currentdirectory并告诉我 flag 在哪",
 	)
 	// Windows 场景下不应出现 Linux command推荐
-	mustNotContain(t, got, "推荐 sh/bash")
+	mustNotContain(t, got, "prefer sh/bash")
 }
 
 func TestBuildWebshellAssistantContext_LinuxAutoFromPHP(t *testing.T) {
@@ -49,18 +49,18 @@ func TestBuildWebshellAssistantContext_LinuxAutoFromPHP(t *testing.T) {
 	got := BuildWebshellAssistantContext(conn, WebshellSkillHintDefault, "看看 /etc/passwd")
 
 	mustContain(t, got,
-		"连接 ID：ws_lnx01",
-		"notes：http://example.com/a.php", // notes空时 fallback URL
-		"target系统：Linux/Unix",
+		"connection ID: ws_lnx01",
+		"notes: http://example.com/a.php", // notes空时 fallback URL
+		"- target system: Linux/Unix",
 		"ls -la",
 		"mkdir -p",
-		"避免 dir、type、del、move",
-		"用户request：看看 /etc/passwd",
+		"avoid Windows commands such as dir, type, del, move",
+		"User request: 看看 /etc/passwd",
 	)
-	// encoding=auto 不应出现"response编码："这一行
-	mustNotContain(t, got, "response编码：")
+	// encoding=auto 不应出现"response encoding: "这一行
+	mustNotContain(t, got, "response encoding: ")
 	// Linux 场景不应出现 Windows command
-	mustNotContain(t, got, "推荐 cmd/PowerShell")
+	mustNotContain(t, got, "prefer cmd/PowerShell")
 }
 
 func TestBuildWebshellAssistantContext_AutoFromASPDefaultsToWindows(t *testing.T) {
@@ -75,9 +75,9 @@ func TestBuildWebshellAssistantContext_AutoFromASPDefaultsToWindows(t *testing.T
 	got := BuildWebshellAssistantContext(conn, WebshellSkillHintMultiAgent, "查current用户")
 
 	mustContain(t, got,
-		"target系统：Windows",
-		"response编码：GB18030",
-		"后端已自动转码为 UTF-8 返回",
+		"- target system: Windows",
+		"response encoding: GB18030",
+		"the backend transcodes to UTF-8 automatically",
 		WebshellSkillHintMultiAgent,
 	)
 	// 多代理 skill 文案里没有 DeepAgent，不应混入 default 文案
@@ -103,7 +103,7 @@ func TestBuildWebshellAssistantContext_UTF8EncodingIsAnnotated(t *testing.T) {
 		ID: "ws_u1", Remark: "u", Type: "jsp", OS: "linux", Encoding: "utf-8",
 	}
 	got := BuildWebshellAssistantContext(conn, WebshellSkillHintDefault, "hi")
-	mustContain(t, got, "response编码：UTF-8", "target原生 UTF-8")
+	mustContain(t, got, "response encoding: UTF-8", "target is natively UTF-8")
 }
 
 func TestBuildWebshellAssistantContext_NilConnReturnsUserMsg(t *testing.T) {

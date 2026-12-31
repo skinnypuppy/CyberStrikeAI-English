@@ -190,7 +190,7 @@ func (h *AgentHandler) executeOneBatchSubTask(queueID string, queue *BatchTaskQu
 		if collectionNote == "" {
 			reason := "cannot confirm asset collection"
 			if colErr != nil {
-				reason = "资产集合无法确认：" + colErr.Error()
+				reason = "the asset collection cannot be confirmed: " + colErr.Error()
 			}
 			h.batchTaskManager.UpdateTaskStatus(queueID, task.ID, BatchTaskStatusBlocked, "", reason)
 			return

@@ -50,10 +50,10 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 	}
 	if req.RequireHumanApproval || (conversationID == "" && req.Hitl != nil) {
 		if !session.Permissions["hitl:write"] {
-			return nil, fmt.Errorf("无权访问人机协同设置")
+			return nil, fmt.Errorf("no permission to access the human-in-the-loop settings")
 		}
 		if req.RequireHumanApproval && conversationID != "" {
-			return nil, fmt.Errorf("已有对话请先保存人机协同设置")
+			return nil, fmt.Errorf("save the human-in-the-loop settings before starting an existing conversation")
 		}
 		if h.hitlManager == nil {
 			return nil, fmt.Errorf("is unavailable")
@@ -66,10 +66,10 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 		return h.db.UserCanAccessResource(session.UserID, session.Scope, resourceType, resourceID)
 	}
 	if projectID != "" && (!session.Permissions["project:read"] || !canAccess("project", projectID)) {
-		return nil, fmt.Errorf("无权访问目标项目")
+		return nil, fmt.Errorf("no permission to access the target project")
 	}
 	if webshellID != "" && (!session.Permissions["webshell:write"] || !canAccess("webshell", webshellID)) {
-		return nil, fmt.Errorf("无权访问该 WebShell 连接")
+		return nil, fmt.Errorf("no permission to access this web shell connection")
 	}
 	createdNew := false
 	var profilePersist *string
@@ -245,7 +245,7 @@ func (h *AgentHandler) prepareMultiAgentSession(req *ChatRequest, c *gin.Context
 
 	retest, retestErr := h.db.GetVulnerabilityRetest(conversationID)
 	if retestErr != nil {
-		return nil, fmt.Errorf("读取复测上下文失败: %w", retestErr)
+		return nil, fmt.Errorf("failed to read the retest context: %w", retestErr)
 	}
 	if retest != nil && len(roleTools) > 0 {
 		// Retesting requires these tools even when the inherited role has an

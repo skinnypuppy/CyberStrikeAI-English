@@ -102,7 +102,7 @@ func TestDeepAssessmentLanguageSelectionEndToEnd(t *testing.T) {
 		t.Fatalf("created language = %q: %s", created.Task.Language, w.Body.String())
 	}
 
-	// Runtime config can switch the language at any time.
+	// English-only fork: every runtime language selection collapses to English.
 	w = deepAssessmentLanguageJSON(t, router, http.MethodPost, "/api/deep-assessments/"+created.Task.ID+"/control/runtime-config", map[string]any{
 		"revision": created.Task.Revision,
 		"language": "ru-RU",
@@ -110,8 +110,8 @@ func TestDeepAssessmentLanguageSelectionEndToEnd(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("runtime-config failed (%d): %s", w.Code, w.Body.String())
 	}
-	if !strings.Contains(w.Body.String(), `"language":"ru-RU"`) {
-		t.Fatalf("runtime-config didn't update language: %s", w.Body.String())
+	if !strings.Contains(w.Body.String(), `"language":"en-US"`) {
+		t.Fatalf("runtime-config must collapse the language to English: %s", w.Body.String())
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &created); err != nil {
 		t.Fatal(err)
@@ -119,20 +119,20 @@ func TestDeepAssessmentLanguageSelectionEndToEnd(t *testing.T) {
 	w = deepAssessmentLanguageJSON(t, router, http.MethodPost, "/api/deep-assessments/"+created.Task.ID+"/control/runtime-config", map[string]any{
 		"revision": created.Task.Revision, "language": "de-DE",
 	})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("invalid runtime language should be 400, got %d", w.Code)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"language":"en-US"`) {
+		t.Fatalf("unsupported runtime language must also collapse to English (%d): %s", w.Code, w.Body.String())
 	}
 	w = deepAssessmentLanguageJSON(t, router, http.MethodGet, "/api/deep-assessments/"+created.Task.ID, nil)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"language":"ru-RU"`) {
-		t.Fatal("invalid change must leave the previously saved language intact")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"language":"en-US"`) {
+		t.Fatal("failed change must leave the previously saved language intact")
 	}
 
-	// Unsupported language is rejected at create and runtime-config.
+	// English-only fork: unsupported create languages collapse to English too.
 	w = deepAssessmentLanguageJSON(t, router, http.MethodPost, "/api/deep-assessments", map[string]any{
 		"name": "Bad Language", "objective": "Assess", "criteria": "Criteria", "concurrency": 1, "language": "de-DE",
 	})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("invalid create language should be 400, got %d: %s", w.Code, w.Body.String())
+	if w.Code != http.StatusCreated {
+		t.Fatalf("unsupported create language should collapse to English (%d): %s", w.Code, w.Body.String())
 	}
 	// Legacy request without language stays accepted and is not forced to a language.
 	w = deepAssessmentLanguageJSON(t, router, http.MethodPost, "/api/deep-assessments", map[string]any{
@@ -209,8 +209,8 @@ func TestDeepAssessmentReportLanguage(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.Contains(report(""), "generated at") {
-		t.Fatal("legacy report should default to Chinese")
+	if !strings.Contains(report(""), "Generated at") {
+		t.Fatal("legacy report should default to English")
 	}
 	if err := h.deepAssessments.Store.Change(task.ID, "", "", "", func(v *deepassessment.Task) error {
 		v.Language = "en-US"
@@ -228,7 +228,7 @@ func TestDeepAssessmentReportLanguage(t *testing.T) {
 	}
 	for _, tc := range []struct{ query, heading string }{
 		{"", "## Objective"}, {"?lang=unsupported", "## Objective"}, {"?lang=en-GB", "## Objective"},
-		{"?lang=ru-RU", "## Цель"}, {"?lang=ar-SA", "## الهدف"}, {"?lang=zh-CN", "## target"},
+		{"?lang=ru-RU", "## Objective"}, {"?lang=ar-SA", "## Objective"}, {"?lang=zh-CN", "## Objective"},
 	} {
 		body := report(tc.query)
 		for _, want := range []string{tc.heading + "\n" + task.Objective, note, "tab=overview", "step_id=step1", "Original"} {
@@ -236,7 +236,7 @@ func TestDeepAssessmentReportLanguage(t *testing.T) {
 				t.Fatalf("%s missing %q in %s", tc.query, want, body)
 			}
 		}
-		if strings.Contains(body, "%!") || (tc.query != "?lang=zh-CN" && han.MatchString(strings.ReplaceAll(body, note, ""))) {
+		if strings.Contains(body, "%!") || han.MatchString(strings.ReplaceAll(body, note, "")) {
 			t.Errorf("%s unexpected report text: %s", tc.query, body)
 		}
 	}

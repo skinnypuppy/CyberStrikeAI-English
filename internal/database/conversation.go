@@ -1439,7 +1439,7 @@ func (db *DB) UpdateAssistantMessageFinalize(messageID, content string, mcpExecu
 	if len(mcpExecutionIDs) > 0 {
 		jsonData, err := json.Marshal(mcpExecutionIDs)
 		if err != nil {
-			return fmt.Errorf("序列化MCP执行ID失败: %w", err)
+			return fmt.Errorf("failed to serialize the MCP execution ID: %w", err)
 		}
 		mcpIDsJSON = string(jsonData)
 	}
@@ -1773,7 +1773,7 @@ func (db *DB) AddProcessDetailWithID(messageID, conversationID, eventType, messa
 		id, messageID, conversationID, eventType, message, dataJSON, time.Now(),
 	)
 	if err != nil {
-		return "", fmt.Errorf("添加过程详情失败: %w", err)
+		return "", fmt.Errorf("failed to add process details: %w", err)
 	}
 
 	db.maybeRecordModelTokenUsage(messageID, conversationID, id, eventType, data)
@@ -1788,7 +1788,7 @@ func (db *DB) UpdateProcessDetailContent(id, message string, data interface{}) e
 	if data != nil {
 		jsonData, err := json.Marshal(data)
 		if err != nil {
-			return fmt.Errorf("序列化过程详情数据失败: %w", err)
+			return fmt.Errorf("failed to serialize process details data: %w", err)
 		}
 		dataJSON = string(jsonData)
 	}
@@ -2272,7 +2272,7 @@ func (db *DB) GetProcessDetailOffset(messageID, detailID string) (int, error) {
 		   AND (created_at < ? OR (created_at = ? AND rowid < ?))`,
 		messageID, createdAt, createdAt, rowID,
 	).Scan(&offset); err != nil {
-		return 0, fmt.Errorf("计算过程详情锚点位置失败: %w", err)
+		return 0, fmt.Errorf("failed to compute the process details anchor position: %w", err)
 	}
 	return offset, nil
 }

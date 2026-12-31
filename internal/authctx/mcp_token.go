@@ -49,7 +49,7 @@ func CheckMCPTokenProjectAllowed(ctx context.Context, projectID string) error {
 		return errors.New("this MCP access token is project-scoped; calls must specify an authorized project_id")
 	}
 	if !claims.AllowedProjectIDs[pid] {
-		return fmt.Errorf("当前 MCP 访问令牌无权操作项目 %s", pid)
+		return fmt.Errorf("the current MCP access token has no permission to operate on project %s", pid)
 	}
 	return nil
 }

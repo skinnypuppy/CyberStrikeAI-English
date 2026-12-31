@@ -364,7 +364,7 @@ func TestVisionChannelReuseListModelsProbeAndDeleteGuard(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &visionResp); err != nil {
 		t.Fatalf("decode failed TestVision response: %v", err)
 	}
-	if visionResp.Success || !strings.Contains(visionResp.Error, "未正确读取test图片") {
+	if visionResp.Success || !strings.Contains(visionResp.Error, "failed to read characters from the test image; confirm the selected model supports image recognition") {
 		t.Fatalf("expected text-only model failure on image probe, got %+v", visionResp)
 	}
 
@@ -395,7 +395,7 @@ func TestVisionChannelReuseListModelsProbeAndDeleteGuard(t *testing.T) {
 	}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
 	h.UpdateConfig(ctx)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "视觉分析") {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "vision analysis") {
 		t.Fatalf("expected deleting referenced vision channel to fail with 400, got HTTP %d: %s", rec.Code, rec.Body.String())
 	}
 

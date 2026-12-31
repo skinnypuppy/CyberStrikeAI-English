@@ -417,16 +417,16 @@ func validateResourceFields(name, provider, baseURL, username, authType string) 
 	}
 	parsed, err := url.ParseRequestURI(baseURL)
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return "", "", "", "", "", fmt.Errorf("ASM 地址必须是有效的 http 或 https URL")
+		return "", "", "", "", "", fmt.Errorf("the ASM address must be a valid http or https URL")
 	}
 	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return "", "", "", "", "", fmt.Errorf("ASM 地址不能包含凭据、查询参数或片段")
+		return "", "", "", "", "", fmt.Errorf("the ASM address must not contain credentials, query parameters, or fragments")
 	}
 	if len(username) > 200 {
 		return "", "", "", "", "", fmt.Errorf("username too long")
 	}
 	if authType != "password" && authType != "api_key" {
-		return "", "", "", "", "", fmt.Errorf("认证类型仅支持 password 或 api_key")
+		return "", "", "", "", "", fmt.Errorf("the auth type supports only password or api_key")
 	}
 	return name, provider, baseURL, username, authType, nil
 }
@@ -532,7 +532,7 @@ func (s *Service) connection(id string, requireEnabled bool) (*Connection, Adapt
 		return nil, nil, err
 	}
 	if requireEnabled && !item.Enabled {
-		return nil, nil, fmt.Errorf("ASM 资源已禁用")
+		return nil, nil, fmt.Errorf("the ASM resource is disabled")
 	}
 	adapter, ok := s.adapters[normalizeProvider(item.Provider)]
 	if !ok {
@@ -781,7 +781,7 @@ func (s *Service) ManageTask(ctx context.Context, resourceID string, req TaskMan
 			return nil, findErr
 		}
 		if item == nil {
-			return nil, fmt.Errorf("ASM 本地任务记录不存在，请先调用 asm_list_tasks 导入任务")
+			return nil, fmt.Errorf("the local ASM task record does not exist; call asm_list_tasks first to import tasks")
 		}
 		return s.SyncTaskResults(ctx, item.ID)
 	}
@@ -930,7 +930,7 @@ func (s *Service) ListAssets(ctx context.Context, resourceID string, filter Asse
 		return nil, err
 	}
 	if task == nil {
-		return nil, fmt.Errorf("ASM 本地任务记录不存在，请先调用 asm_list_tasks 导入任务")
+		return nil, fmt.Errorf("the local ASM task record does not exist; call asm_list_tasks first to import tasks")
 	}
 	resultType := normalizeAssetType(filter.Type)
 	state := s.resultSyncView(task)

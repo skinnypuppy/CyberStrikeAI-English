@@ -189,7 +189,7 @@ func (db *DB) BootstrapRBAC(adminPasswordHash string, permissions map[string]str
 		}
 		if _, err := tx.Exec(`
 			INSERT INTO rbac_users (id, username, display_name, password_hash, enabled, is_builtin, created_at, updated_at)
-			VALUES (?, 'admin', '管理员', ?, 1, 1, ?, ?)
+			VALUES (?, 'admin', 'Administrator', ?, 1, 1, ?, ?)
 		`, "admin", adminPasswordHash, now, now); err != nil {
 			return err
 		}
@@ -856,7 +856,7 @@ func (db *DB) AssignResourcesToUser(userID, resourceType string, resourceIDs []s
 		return 0, errors.New("user_id, resource_type and resource_ids are required")
 	}
 	if len(resourceIDs) > RBACMaxBatchResourceAssignments {
-		return 0, fmt.Errorf("一次最多授权 %d 个资源", RBACMaxBatchResourceAssignments)
+		return 0, fmt.Errorf("at most %d resources can be authorized at once", RBACMaxBatchResourceAssignments)
 	}
 	table, ok := rbacAssignableResourceTables[resourceType]
 	if !ok {
@@ -930,7 +930,7 @@ func (db *DB) AssignResourcesToUserAuto(userID string, resourceIDs []string) (in
 		return 0, nil, errors.New("user_id and resource_ids are required")
 	}
 	if len(resourceIDs) > RBACMaxBatchResourceAssignments {
-		return 0, nil, fmt.Errorf("一次最多授权 %d 个资源", RBACMaxBatchResourceAssignments)
+		return 0, nil, fmt.Errorf("at most %d resources can be authorized at once", RBACMaxBatchResourceAssignments)
 	}
 	uniqueIDs := make([]string, 0, len(resourceIDs))
 	seen := make(map[string]struct{}, len(resourceIDs))
@@ -974,7 +974,7 @@ func (db *DB) AssignResourcesToUserAuto(userID string, resourceIDs []string) (in
 			}
 			if exists > 0 {
 				if previous := detected[resourceID]; previous != "" {
-					return 0, nil, fmt.Errorf("资源 ID 同时匹配多个类型: %s (%s, %s)", resourceID, previous, pair.resourceType)
+					return 0, nil, fmt.Errorf("the resource ID matches multiple types simultaneously: %s (%s, %s)", resourceID, previous, pair.resourceType)
 				}
 				detected[resourceID] = pair.resourceType
 			}

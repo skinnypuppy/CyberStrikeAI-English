@@ -994,15 +994,15 @@ func internalMCPWaitTimeoutResult(snapshot *ExecutionSnapshot, waitTimeout time.
 	if waitTimeout > 0 {
 		waitText = waitTimeout.Round(time.Second).String()
 	}
-	msg := fmt.Sprintf(`工具已提交到后台执行，但本次等待已到达上限。
+	msg := fmt.Sprintf(`The tool was submitted for background execution, but this wait period reached its cap.
 
 execution_id: %s
 tool: %s
-status: %s
+"status": "%s"
 wait_timeout: %s
 elapsed: %s
 
-你可以继续推理、改用其他工具，或调用 wait_tool_execution 继续等待该 execution_id；也可以调用 cancel_tool_execution 取消。`, execID, toolName, status, waitText, elapsed)
+Use wait_tool_execution with this execution_id to keep waiting, cancel_tool_execution to cancel, or continue reasoning in the meantime.`, execID, toolName, status, waitText, elapsed)
 	return &ToolResult{Content: []Content{{Type: "text", Text: msg}}, IsError: true}
 }
 

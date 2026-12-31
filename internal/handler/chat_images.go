@@ -42,7 +42,7 @@ func (h *AgentHandler) authorizeChatAttachmentPaths(c *gin.Context, attachments 
 		}
 		relative, err := filepath.Rel(root, path)
 		if err != nil || !uploads.pathAllowed(c, relative) {
-			return fmt.Errorf("无权访问附件 %s", attachment.FileName)
+			return fmt.Errorf("no permission to access the attachment %s", attachment.FileName)
 		}
 	}
 	return nil
@@ -99,7 +99,7 @@ func readChatImage(root *os.Root, name string, remaining int) (agentruntime.Imag
 		return fileImage, err
 	}
 	if !info.Mode().IsRegular() {
-		return fileImage, fmt.Errorf("附件必须是普通文件")
+		return fileImage, fmt.Errorf("the attachment must be a regular file")
 	}
 	f, err := root.Open(name)
 	if err != nil {
@@ -111,7 +111,7 @@ func readChatImage(root *os.Root, name string, remaining int) (agentruntime.Imag
 		return fileImage, err
 	}
 	if !os.SameFile(info, opened) {
-		return fileImage, fmt.Errorf("附件已变更，请重新上传")
+		return fileImage, fmt.Errorf("the attachment has changed; upload it again")
 	}
 	var header [512]byte
 	n, err := io.ReadFull(f, header[:])
@@ -126,14 +126,14 @@ func readChatImage(root *os.Root, name string, remaining int) (agentruntime.Imag
 	}
 	limit := min(maxChatImageBytes, remaining)
 	if opened.Size() > int64(limit) || n > limit {
-		return fileImage, fmt.Errorf("图片超过单张 8 MiB 或单次合计 12 MiB 的限制")
+		return fileImage, fmt.Errorf("images must not exceed 8 MiB each or 12 MiB total per request")
 	}
 	data, err := io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(header[:n]), f), int64(limit)+1))
 	if err != nil {
 		return fileImage, err
 	}
 	if len(data) > limit {
-		return fileImage, fmt.Errorf("图片超过单张 8 MiB 或单次合计 12 MiB 的限制")
+		return fileImage, fmt.Errorf("images must not exceed 8 MiB each or 12 MiB total per request")
 	}
 	dimensions, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || dimensions.Width <= 0 || dimensions.Height <= 0 {

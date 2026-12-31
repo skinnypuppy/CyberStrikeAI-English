@@ -41,7 +41,7 @@ func ValidateProjectTargetScope(db *database.DB, projectID, rawTarget string) er
 		return fmt.Errorf("cannot read project scope  (%s): %w", projectID, err)
 	}
 	if proj.Status == database.ProjectStatusArchived {
-		return fmt.Errorf("项目 %s 已归档，无法下发新的 ASM 扫描任务", proj.Name)
+		return fmt.Errorf("project %s is archived; new ASM scan tasks cannot be dispatched", proj.Name)
 	}
 	if tw := project.EvaluateProjectTimeWindow(proj, time.Now().UTC()); tw != nil {
 		return tw
@@ -75,7 +75,7 @@ func ValidateProjectTargetScope(db *database.DB, projectID, rawTarget string) er
 		}
 		for _, ex := range excludes {
 			if ex.matches(candHost, candIP, candCIDR) {
-				return fmt.Errorf("目标 %q 命中项目 %q 的排除边界 (%s)，禁止下发扫描", candidate, proj.Name, ex.raw)
+				return fmt.Errorf("target %q hits the exclusion boundary (%s) of project %q; dispatching scans is forbidden", candidate, proj.Name, ex.raw)
 			}
 		}
 		if len(allows) > 0 {
@@ -87,7 +87,7 @@ func ValidateProjectTargetScope(db *database.DB, projectID, rawTarget string) er
 				}
 			}
 			if !matched {
-				return fmt.Errorf("目标 %q 不在项目 %q 已声明的测试范围 (targets) 内", candidate, proj.Name)
+				return fmt.Errorf("target %q is not inside the declared test scope (targets) of project %q", candidate, proj.Name)
 			}
 		}
 	}
@@ -534,7 +534,7 @@ func (s *Service) ImportTaskAssets(ctx context.Context, req ImportTaskAssetsRequ
 			}
 			col, colErr := s.db.CreateAssetCollection(projectID, colName, sourceTag, sourceQuery, req.OwnerUserID, upsertRes.AppliedIDs)
 			if colErr != nil {
-				return out, fmt.Errorf("资产已入库，但创建资产集合失败: %w", colErr)
+				return out, fmt.Errorf("the asset was catalogued, but creating the asset collection failed: %w", colErr)
 			}
 			out.Collection = col
 		}
@@ -783,7 +783,7 @@ func (s *Service) ImportTaskVulnerabilities(ctx context.Context, req ImportTaskV
 			return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("target project does not exist : %w", projErr)
 		}
 		if proj.Status == database.ProjectStatusArchived {
-			return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("项目 %s 已归档，无法导入漏洞", proj.Name)
+			return ImportTaskVulnerabilitiesResult{}, fmt.Errorf("project %s is archived; assets cannot be imported", proj.Name)
 		}
 	}
 	scopeGuard := s.newASMImportScopeGuard(task, proj)
@@ -1132,15 +1132,15 @@ func mapASMRowToVulnerability(task *database.ASMTask, resultType string, row map
 func normalizeVulnSeverity(raw, resultType string) string {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
-	case "critical", "crit", "严重", "紧急", "4", "5":
+	case "critical", "crit", "urgent", "4", "5":
 		return "critical"
-	case "high", "高", "高危", "red", "3":
+	case "high", "red", "3":
 		return "high"
-	case "medium", "med", "moderate", "中", "中危", "orange", "yellow", "2":
+	case "medium", "med", "moderate", "orange", "yellow", "2":
 		return "medium"
-	case "low", "低", "低危", "blue", "1":
+	case "low", "blue", "1":
 		return "low"
-	case "info", "信息", "提示", "green", "0":
+	case "info", "notice", "green", "0":
 		return "info"
 	}
 	switch {

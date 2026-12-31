@@ -192,7 +192,7 @@ func (h *ExternalMCPHandler) AddOrUpdateExternalMCP(c *gin.Context) {
 	// 添加或更新配置
 	if err := h.manager.AddOrUpdateConfig(name, cfg); err != nil {
 		h.logger.Error("添加或更新外部MCP配置失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "添加或更新配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to add or update the configuration: " + err.Error()})
 		return
 	}
 
@@ -350,24 +350,24 @@ func (h *ExternalMCPHandler) GetExternalMCPStats(c *gin.Context) {
 func (h *ExternalMCPHandler) validateConfig(cfg config.ExternalMCPServerConfig) error {
 	transport := cfg.GetTransportType()
 	if transport == "" {
-		return fmt.Errorf("需要指定 command（stdio模式）或 url + type（http/sse模式）")
+		return fmt.Errorf("specify command (stdio mode) or url + type (http/sse mode)")
 	}
 
 	switch transport {
 	case "http":
 		if cfg.URL == "" {
-			return fmt.Errorf("HTTP模式需要 url")
+			return fmt.Errorf("http mode requires url")
 		}
 	case "stdio":
 		if cfg.Command == "" {
-			return fmt.Errorf("stdio模式需要 command")
+			return fmt.Errorf("stdio mode requires command")
 		}
 	case "sse":
 		if cfg.URL == "" {
-			return fmt.Errorf("SSE模式需要 url")
+			return fmt.Errorf("sse mode requires url")
 		}
 	default:
-		return fmt.Errorf("不支持的传输模式: %s，支持的模式: http, stdio, sse", transport)
+		return fmt.Errorf("unsupported transport mode: %s, supported modes: http, stdio, sse", transport)
 	}
 
 	return nil

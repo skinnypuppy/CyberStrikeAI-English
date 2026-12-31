@@ -89,7 +89,7 @@ func Validate(c config.WebSearchConfig) error {
 	}
 	// DuckDuckGo and Keenable work without an API key (Keenable falls back to its keyless public endpoint).
 	if c.Enabled && c.Provider != "duckduckgo" && c.Provider != "keenable" && apiKey(c) == "" {
-		return fmt.Errorf("请配置 %s 搜索 API Key", c.Provider)
+		return fmt.Errorf("configure the %s search API key", c.Provider)
 	}
 	return nil
 }
@@ -138,7 +138,7 @@ func search(ctx context.Context, cfg config.WebSearchConfig, query string, count
 		limit = 128
 	}
 	if query == "" || utf8.RuneCountInString(query) > limit {
-		return nil, fmt.Errorf("搜索词须为 1–%d 个字符", limit)
+		return nil, fmt.Errorf("the search term must be 1-%d characters", limit)
 	}
 	if count == 0 {
 		count = cfg.MaxResults

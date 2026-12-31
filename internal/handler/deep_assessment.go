@@ -611,7 +611,7 @@ func (h *AgentHandler) ControlDeepAssessment(c *gin.Context) {
 		}
 	}
 	if t.Archived && action != "restore" {
-		deepAssessmentError(c, fmt.Errorf("请先恢复归档，再操作测评"))
+		deepAssessmentError(c, fmt.Errorf("restore the archive before operating on the assessment"))
 		return
 	}
 	automaticPending := deepassessment.Active(t.Status) || t.Status == "recovering" || t.Status == "waiting_retry" || t.Status == "waiting_progress" || t.Status == "waiting_window"
@@ -644,11 +644,11 @@ func (h *AgentHandler) ControlDeepAssessment(c *gin.Context) {
 	}
 	if action == "retry" || action == "reconcile" {
 		if action == "reconcile" && !req.Reconciled {
-			deepAssessmentError(c, fmt.Errorf("请确认已核对调用结果与执行资源状态"))
+			deepAssessmentError(c, fmt.Errorf("confirm that the call results and execution resource states have been reviewed"))
 			return
 		}
 		if step := t.Step(req.StepID); step != nil && step.Status == "uncertain" && !req.Reconciled {
-			deepAssessmentError(c, fmt.Errorf("请核对上次工具回执，并明确确认已处理结果不明的调用"))
+			deepAssessmentError(c, fmt.Errorf("review the last tool receipt and explicitly confirm the calls with unclear results have been handled"))
 			return
 		}
 		if step := t.Step(req.StepID); step != nil && step.Status == "cleanup_unconfirmed" {
@@ -664,7 +664,7 @@ func (h *AgentHandler) ControlDeepAssessment(c *gin.Context) {
 					break
 				}
 				if running.ConversationID == step.ConversationID {
-					deepAssessmentError(c, fmt.Errorf("原执行仍在清理，请先在工具监控中确认停止"))
+					deepAssessmentError(c, fmt.Errorf("the original execution is still cleaning up; confirm the stop in tool monitoring first"))
 					return
 				}
 			}
@@ -808,7 +808,7 @@ func (h *AgentHandler) ControlDeepAssessment(c *gin.Context) {
 				return deepassessment.ErrConflict
 			}
 			if action != "guidance" && deepassessment.Active(t.Status) {
-				return fmt.Errorf("请先暂停并等待执行收尾")
+				return fmt.Errorf("pause first and wait for execution finalization")
 			}
 			switch action {
 			case "guidance", "answer":

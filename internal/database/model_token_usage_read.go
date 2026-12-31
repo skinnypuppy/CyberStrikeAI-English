@@ -202,7 +202,7 @@ func queryModelTokenUsageBreakdown(db *sql.Tx, query string, args ...interface{}
 		out = append(out, row)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("遍历模型Token用量分组失败: %w", err)
+		return nil, fmt.Errorf("failed to iterate model token usage groups: %w", err)
 	}
 	return out, nil
 }
@@ -254,7 +254,7 @@ LIMIT ?`, args...)
 		out = append(out, u)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("遍历模型Token用量明细失败: %w", err)
+		return nil, fmt.Errorf("failed to iterate model token usage details: %w", err)
 	}
 	return out, nil
 }

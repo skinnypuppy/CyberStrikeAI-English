@@ -144,7 +144,7 @@ func TestGenerateDraftFromLLMReturnsErrorOnMalformedJSON(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected malformed JSON error")
 	}
-	if !strings.Contains(err.Error(), "解析大modelworkflow JSON failed") {
+	if !strings.Contains(err.Error(), "failed to parse the LLM workflow JSON") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }

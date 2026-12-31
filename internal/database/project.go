@@ -23,16 +23,16 @@ var ErrProjectNotFound = errors.New("project does not exist")
 // ValidateFactKey 校验事实 key（项目内唯一标识）。
 func ValidateFactKey(key string) error {
 	if key != strings.TrimSpace(key) {
-		return fmt.Errorf("fact_key 不允许首尾空白")
+		return fmt.Errorf("fact_key must not have leading or trailing whitespace")
 	}
 	if key == "" {
 		return fmt.Errorf("is empty")
 	}
 	if len(key) > 128 {
-		return fmt.Errorf("fact_key 过长（最多 128 字符）")
+		return fmt.Errorf("the fact_key is too long (128 characters max)")
 	}
 	if !factKeyPattern.MatchString(key) {
-		return fmt.Errorf("fact_key 格式无效，仅允许字母、数字及 . _ / -，且须以字母或数字开头（支持驼峰命名）")
+		return fmt.Errorf("the fact_key format is invalid; only letters, digits, and . _ / - are allowed, and it must start with a letter or digit (camelCase supported)")
 	}
 	return nil
 }
@@ -214,7 +214,7 @@ func (db *DB) GetProjectName(id string) (string, error) {
 		if err == sql.ErrNoRows {
 			return "", fmt.Errorf("project does not exist")
 		}
-		return "", fmt.Errorf("获取项目名称失败: %w", err)
+		return "", fmt.Errorf("failed to get the project name: %w", err)
 	}
 	return strings.TrimSpace(name), nil
 }
@@ -504,7 +504,7 @@ func (db *DB) SetConversationProjectID(conversationID, projectID string) error {
 		}
 		if len(vulnIDs) > 0 {
 			if _, err := tx.Exec(`UPDATE vulnerabilities SET project_id = ? WHERE conversation_id = ? AND COALESCE(project_id, '') = ?`, val, conversationID, oldProjectID); err != nil {
-				return fmt.Errorf("同步对话漏洞项目归属失败: %w", err)
+				return fmt.Errorf("failed to sync conversation vulnerability project ownership: %w", err)
 			}
 			for _, id := range vulnIDs {
 				if err := syncProjectLesson(tx, id); err != nil {
@@ -784,7 +784,7 @@ func (db *DB) RestoreProjectFact(projectID, factKey, confidence string) error {
 		confidence = "tentative"
 	}
 	if confidence != "confirmed" && confidence != "tentative" {
-		return fmt.Errorf("confidence 须为 confirmed 或 tentative")
+		return fmt.Errorf("confidence must be confirmed or tentative")
 	}
 
 	existing, err := db.GetProjectFactByKey(projectID, factKey)
@@ -792,7 +792,7 @@ func (db *DB) RestoreProjectFact(projectID, factKey, confidence string) error {
 		return fmt.Errorf("fact does not exist")
 	}
 	if strings.ToLower(strings.TrimSpace(existing.Confidence)) != "deprecated" {
-		return fmt.Errorf("事实未处于废弃状态")
+		return fmt.Errorf("the fact is not in the deprecated state")
 	}
 
 	_, err = db.Exec(

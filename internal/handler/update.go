@@ -438,7 +438,7 @@ func (h *UpdateHandler) Adopt(c *gin.Context) {
 	if !body.Confirm {
 		plan, err := update.Preview(c.Request.Context(), h.options())
 		if err != nil {
-			h.record(c, "update.adopt", "failure", "接入预览失败: "+err.Error(), map[string]interface{}{"error": errMessage(err)})
+			h.record(c, "update.adopt", "failure", "onboarding preview failed: "+err.Error(), map[string]interface{}{"error": errMessage(err)})
 			c.JSON(statusForError(err), errorBody(err))
 			return
 		}
@@ -536,7 +536,7 @@ func (h *UpdateHandler) Restart(c *gin.Context) {
 	activationID := uuid.NewString()
 	restart, err := h.prepareRestart(activationID)
 	if err != nil {
-		failure := &update.Error{Reason: "restart_unavailable", Message: "无法启动磁盘上的二进制：" + err.Error()}
+		failure := &update.Error{Reason: "restart_unavailable", Message: "failed to start the binary on disk: " + err.Error()}
 		c.JSON(statusForError(failure), errorBody(failure))
 		return
 	}

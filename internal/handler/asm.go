@@ -288,23 +288,23 @@ func (h *ASMHandler) validateTaskAgentTrigger(c *gin.Context, trigger *asmTaskAg
 	}
 	session, ok := security.CurrentSession(c)
 	if !ok || strings.TrimSpace(session.UserID) == "" {
-		return fmt.Errorf("需要登录后才能配置 Agent 自动分析")
+		return fmt.Errorf("login is required before configuring agent auto-analysis")
 	}
 	for _, permission := range []string{"agent:execute", "chat:read", "chat:write"} {
 		if !session.Permissions[permission] {
-			return fmt.Errorf("当前用户缺少 %s 权限", permission)
+			return fmt.Errorf("the current user lacks the %s permission", permission)
 		}
 	}
 	projectID := strings.TrimSpace(trigger.ProjectID)
 	if projectID != "" && (!session.Permissions["project:read"] || !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("project:read"), "project", projectID)) {
-		return fmt.Errorf("无权在所选项目中创建 Agent 对话")
+		return fmt.Errorf("no permission to create an agent conversation in the selected project")
 	}
 	mode := config.NormalizeAgentMode(trigger.AgentMode)
 	switch mode {
 	case "single":
 	case "deep", "plan_execute", "supervisor":
 		if h.agentHandler.config == nil || !h.agentHandler.config.MultiAgent.Enabled {
-			return fmt.Errorf("当前系统未启用多代理，不能使用 %s 模式", mode)
+			return fmt.Errorf("multi-agent is not enabled in this system; the %s mode cannot be used", mode)
 		}
 	default:
 		return fmt.Errorf("unsupported  Agent  mode : %s", trigger.AgentMode)
@@ -324,17 +324,17 @@ func (h *ASMHandler) validateTaskAgentTrigger(c *gin.Context, trigger *asmTaskAg
 		reviewMode = "off"
 	}
 	if reviewMode != "off" && reviewMode != "approval" && reviewMode != "review_edit" {
-		return fmt.Errorf("不支持的审查模式: %s", reviewMode)
+		return fmt.Errorf("unsupported review mode: %s", reviewMode)
 	}
 	reviewer := strings.ToLower(strings.TrimSpace(trigger.Reviewer))
 	if reviewer == "" {
 		reviewer = "human"
 	}
 	if reviewer != "human" && reviewer != "audit_agent" {
-		return fmt.Errorf("不支持的审批方: %s", reviewer)
+		return fmt.Errorf("unsupported approver: %s", reviewer)
 	}
 	if trigger.TimeoutSeconds < 0 || trigger.TimeoutSeconds > 86400 {
-		return fmt.Errorf("审批等待时限必须在 0 到 86400 秒之间")
+		return fmt.Errorf("the approval wait limit must be between 0 and 86400 seconds")
 	}
 	if len([]rune(strings.TrimSpace(trigger.Prompt))) > 8000 {
 		return fmt.Errorf("Agent  prompt cannot exceed 8000 characters")
@@ -368,7 +368,7 @@ func (h *ASMHandler) provisionTaskCenterAgent(c *gin.Context, resourceID string,
 	meta.ClientIP = c.ClientIP()
 	conv, err := h.db.CreateConversation(safeTruncateString("ASM automatic analysis · "+titleSource, 100), meta)
 	if err != nil {
-		return result, fmt.Errorf("创建自动分析对话失败: %w", err)
+		return result, fmt.Errorf("failed to create the auto-analysis conversation: %w", err)
 	}
 	cleanup := func() {
 		_, _ = h.db.Exec("DELETE FROM hitl_conversation_configs WHERE conversation_id = ?", conv.ID)
@@ -376,11 +376,11 @@ func (h *ASMHandler) provisionTaskCenterAgent(c *gin.Context, resourceID string,
 	}
 	if err = h.db.SetResourceOwner("conversation", conv.ID, session.UserID); err != nil {
 		cleanup()
-		return result, fmt.Errorf("设置自动分析对话所属用户失败: %w", err)
+		return result, fmt.Errorf("failed to set the auto-analysis conversation owner: %w", err)
 	}
 	if err = h.db.AssignResourceToUser(session.UserID, "conversation", conv.ID); err != nil {
 		cleanup()
-		return result, fmt.Errorf("授权自动分析对话失败: %w", err)
+		return result, fmt.Errorf("failed to authorize the auto-analysis conversation: %w", err)
 	}
 	reviewMode := strings.ToLower(strings.TrimSpace(trigger.ReviewMode))
 	if reviewMode == "" {
@@ -397,7 +397,7 @@ func (h *ASMHandler) provisionTaskCenterAgent(c *gin.Context, resourceID string,
 		}
 		if err = h.agentHandler.hitlManager.SaveConversationConfig(conv.ID, hitl); err != nil {
 			cleanup()
-			return result, fmt.Errorf("保存自动分析审查设置失败: %w", err)
+			return result, fmt.Errorf("failed to save the auto-analysis review settings: %w", err)
 		}
 	}
 	linked, err := h.service.AttachManualAgentContinuation(resourceID, result, asm.ManualAgentContinuationInput{
@@ -570,7 +570,7 @@ func (h *ASMHandler) ImportTaskAssets(c *gin.Context) {
 	var req asmImportAssetsRequest
 	if c.Request.ContentLength != 0 {
 		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的资产导入请求: " + err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid asset import request: " + err.Error()})
 			return
 		}
 	}
@@ -609,7 +609,7 @@ func (h *ASMHandler) ImportTaskVulnerabilities(c *gin.Context) {
 	var req asmImportVulnerabilitiesRequest
 	if c.Request.ContentLength != 0 {
 		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的漏洞导入请求: " + err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid vulnerability import request: " + err.Error()})
 			return
 		}
 	}

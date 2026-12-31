@@ -464,7 +464,7 @@ func (db *DB) UpdateFlywheelCandidateDraft(id, category, slug, title, summary, c
 		return nil, err
 	}
 	if cur.Status == FlywheelStatusPublished {
-		return nil, fmt.Errorf("已发布的飞轮条目不可直接覆盖草稿，请生成新候选或先回滚版本")
+		return nil, fmt.Errorf("a published flywheel entry cannot directly overwrite a draft; generate a new candidate or roll back the version first")
 	}
 	_, err = db.Exec(`UPDATE flywheel_candidates SET
 		category=?, slug=?, title=?, summary=?, sanitized_content=?,
@@ -730,7 +730,7 @@ func (db *DB) RecordFlywheelItemFeedback(itemKind, itemID, title, vote, manualOv
 	itemKind = strings.TrimSpace(itemKind)
 	itemID = strings.TrimSpace(itemID)
 	if itemKind == "" || itemID == "" {
-		return nil, fmt.Errorf("item_kind 与 item_id 必填")
+		return nil, fmt.Errorf("item_kind and item_id are required")
 	}
 	now := time.Now().UTC()
 	if vote == "upvote" || vote == "downvote" {
@@ -994,7 +994,7 @@ func (db *DB) UpsertFlywheelRoutingOverride(fingerprint, toolName string, disabl
 	fingerprint = strings.TrimSpace(fingerprint)
 	toolName = strings.TrimSpace(toolName)
 	if fingerprint == "" {
-		return fmt.Errorf("tech_fingerprint 必填")
+		return fmt.Errorf("tech_fingerprint is required")
 	}
 	_, err := db.Exec(`INSERT INTO flywheel_routing_overrides (tech_fingerprint, tool_name, disabled, custom_hint, updated_by, updated_at)
 		VALUES (?,?,?,?,?,?)
@@ -1050,7 +1050,7 @@ func (db *DB) CreateFlywheelEvalCase(c *FlywheelEvalCase) (*FlywheelEvalCase, er
 		return nil, fmt.Errorf("is empty")
 	}
 	if c.ExpectedVerdict != "confirmed" && c.ExpectedVerdict != "false_positive" {
-		return nil, fmt.Errorf("expected_verdict 必须是 confirmed 或 false_positive")
+		return nil, fmt.Errorf("expected_verdict must be confirmed or false_positive")
 	}
 	if strings.TrimSpace(c.ID) == "" {
 		c.ID = uuid.NewString()

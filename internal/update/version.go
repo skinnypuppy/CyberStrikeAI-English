@@ -92,7 +92,7 @@ func plannedVersionChange(root string) (before, after string) {
 // do", a warning when the write failed (the update itself still stands).
 func versionStep(step func(string, string), before, after string, err error) {
 	if err != nil {
-		step("version", "版本号写入 config.yaml 失败（不影响本次更新）："+err.Error())
+		step("version", "failed to write the version number to config.yaml (does not affect this update): "+err.Error())
 		return
 	}
 	if after == "" {

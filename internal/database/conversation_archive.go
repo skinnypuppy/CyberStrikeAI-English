@@ -176,7 +176,7 @@ func (db *DB) SetConversationArchived(id string, archived bool) (*Conversation, 
 		}
 		// Detach active robot pointer so subsequent robot messages open a fresh session.
 		if _, err := tx.Exec(`DELETE FROM robot_user_sessions WHERE conversation_id = ?`, id); err != nil {
-			return nil, fmt.Errorf("解除对话绑定失败: %w", err)
+			return nil, fmt.Errorf("failed to unbind the conversation: %w", err)
 		}
 	} else {
 		if _, err := tx.Exec(

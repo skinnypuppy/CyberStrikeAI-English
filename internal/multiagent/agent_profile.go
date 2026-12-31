@@ -117,11 +117,11 @@ func SelectAgentProfile(load *agents.MarkdownDirLoad, profileID, requestedMode s
 		return load.DefaultProfile(mode), mode, nil
 	}
 	if load == nil {
-		return nil, mode, fmt.Errorf("编排配置 %s 不可用：未配置 agents 目录", profileID)
+		return nil, mode, fmt.Errorf("orchestration config %s is unavailable: the agents directory is not configured", profileID)
 	}
 	p := load.Profile(profileID)
 	if p == nil {
-		return nil, mode, fmt.Errorf("编排配置 %s 不存在或未能加载，请在智能体管理中检查，或改选其他编排配置", profileID)
+		return nil, mode, fmt.Errorf("orchestration config %s does not exist or failed to load; check the agent management console or pick another config", profileID)
 	}
 	return p, p.Mode, nil
 }
@@ -150,7 +150,7 @@ func scopeSubAgentsToProfile(subs []config.MultiAgentSubConfig, profile *agents.
 	}
 	out, missing := agents.FilterSubAgents(subs, profile.SubAgents)
 	if len(out) == 0 {
-		return nil, missing, fmt.Errorf("编排配置 %s 的子代理白名单中没有可用的子代理（未找到：%s）", profile.AgentName, strings.Join(missing, ", "))
+		return nil, missing, fmt.Errorf("the sub-agent allowlist of orchestration config %s has no available sub-agents (missing: %s)", profile.AgentName, strings.Join(missing, ", "))
 	}
 	return out, missing, nil
 }

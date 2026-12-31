@@ -30,7 +30,7 @@ func PromoteToProject(db *database.DB, projectID, conversationID string) (*Promo
 	projectID = strings.TrimSpace(projectID)
 	conversationID = strings.TrimSpace(conversationID)
 	if projectID == "" || conversationID == "" {
-		return nil, fmt.Errorf("project_id 与 conversation_id 必填")
+		return nil, fmt.Errorf("project_id and conversation_id are required")
 	}
 	if _, err := db.GetProject(projectID); err != nil {
 		return nil, fmt.Errorf("project does not exist")
@@ -52,7 +52,7 @@ func PromoteToProject(db *database.DB, projectID, conversationID string) (*Promo
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, fmt.Errorf("该对话尚无攻击链，请先在对话中生成攻击链")
+		return nil, fmt.Errorf("this conversation has no attack chain yet; generate an attack chain in the conversation first")
 	}
 
 	res := &PromoteToProjectResult{}

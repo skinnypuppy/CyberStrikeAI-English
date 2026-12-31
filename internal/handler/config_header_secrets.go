@@ -14,18 +14,18 @@ func validateChannelHeaders(headers map[string]string) error {
 	seen := make(map[string]bool, len(headers))
 	for name, value := range headers {
 		if !httpguts.ValidHeaderFieldName(name) {
-			return fmt.Errorf("无效的请求头名称")
+			return fmt.Errorf("invalid header name")
 		}
 		key := strings.ToLower(name)
 		if seen[key] {
-			return fmt.Errorf("重复的请求头名称")
+			return fmt.Errorf("duplicate header name")
 		}
 		seen[key] = true
 		if strings.TrimSpace(value) == "" || strings.IndexFunc(value, unicode.IsControl) >= 0 {
-			return fmt.Errorf("请求头值不能为空或包含控制字符")
+			return fmt.Errorf("the header value must not be empty or contain control characters")
 		}
 		if strings.Contains(value, maskedSecret) && value != maskedSecret {
-			return fmt.Errorf("无效的请求头凭据占位符")
+			return fmt.Errorf("invalid header credential placeholder")
 		}
 	}
 	return nil
@@ -43,7 +43,7 @@ func storedHeaderValue[T any](stored map[string]T, name string) (string, error) 
 		}
 	}
 	if count != 1 || strings.TrimSpace(found) == "" || strings.Contains(found, maskedSecret) || strings.IndexFunc(found, unicode.IsControl) >= 0 {
-		return "", fmt.Errorf("没有唯一的已保存请求头凭据，请填写新的值")
+		return "", fmt.Errorf("there is no unique saved header credential; enter a new value")
 	}
 	return found, nil
 }
@@ -55,7 +55,7 @@ func transformHeaderSecrets(headers, stored map[string]interface{}, restoring bo
 	for name, value := range headers {
 		key := strings.ToLower(strings.TrimSpace(name))
 		if restoring && seen[key] {
-			return fmt.Errorf("重复的请求头名称")
+			return fmt.Errorf("duplicate header name")
 		}
 		seen[key] = true
 		text, ok := value.(string)

@@ -80,7 +80,7 @@ func readBuildPending(root string) (buildPendingState, bool, error) {
 			}
 			return buildPendingState{Legacy: true}, true, nil
 		}
-		return buildPendingState{}, true, fmt.Errorf("待编译状态格式损坏: %w", err)
+		return buildPendingState{}, true, fmt.Errorf("the pending-build state format is corrupted: %w", err)
 	}
 	if err := validateBuildEvidence(root, st); err != nil {
 		return st, true, err
@@ -321,7 +321,7 @@ func Apply(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	}
 	if opts.binaryName() != "none" {
 		if err := writeBuildPending(root, pending); err != nil {
-			return nil, &Error{Reason: "state_unwritable", Message: "无法写入待编译状态：" + err.Error()}
+			return nil, &Error{Reason: "state_unwritable", Message: "failed to write the pending-build state: " + err.Error()}
 		}
 	}
 	if err := removeProtected(root, kept); err != nil {
@@ -384,7 +384,7 @@ func Apply(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 	pending.VersionBefore, pending.VersionAfter = plannedVersionChange(root)
 	if opts.binaryName() != "none" {
 		if err := writeBuildPending(root, pending); err != nil {
-			return res, &Error{Reason: "state_unwritable", Message: "无法更新待编译状态：" + err.Error()}
+			return res, &Error{Reason: "state_unwritable", Message: "failed to update the pending-build state: " + err.Error()}
 		}
 	}
 	versionBefore, versionAfter, versionErr := syncVersionToConfig(root)
@@ -404,7 +404,7 @@ func Apply(ctx context.Context, opts Options, onStep func(Step)) (*Result, error
 		state.PreviousBinaryAbsent = pending.PreviousBinaryAbsent
 	}
 	if err := writeState(root, state); err != nil {
-		return res, &Error{Reason: "state_unwritable", Message: "无法写入更新状态文件，回滚将不可用：" + err.Error()}
+		return res, &Error{Reason: "state_unwritable", Message: "failed to write the update state file; rollback will be unavailable: " + err.Error()}
 	}
 
 	if opts.binaryName() == "none" {
@@ -494,7 +494,7 @@ func finishPendingBuild(ctx context.Context, snap *Snapshot, opts Options, res *
 			binaryHash, hashErr := fileSHA256(bin)
 			if commitErr == nil && hashErr == nil && binaryCommit == head && binaryHash == state.BinarySHA256 {
 				if err := clearBuildPending(snap.Root); err != nil {
-					return &Error{Reason: "state_unwritable", Message: "二进制已经是当前版本，但无法清除待编译标记：" + err.Error()}
+					return &Error{Reason: "state_unwritable", Message: "the binary is already the current version, but clearing the pending-build flag failed: " + err.Error()}
 				}
 				res.BinaryBuilt = true
 				if fileExists(bin + ".prev") {
@@ -508,7 +508,7 @@ func finishPendingBuild(ctx context.Context, snap *Snapshot, opts Options, res *
 			resolved, resolveErr := gitCmd(ctx, snap.Root, "rev-parse", revision)
 			if resolveErr == nil && resolved == head {
 				if err := clearBuildPending(snap.Root); err != nil {
-					return &Error{Reason: "state_unwritable", Message: "二进制已经是当前版本，但无法清除旧待编译标记：" + err.Error()}
+					return &Error{Reason: "state_unwritable", Message: "the binary is already the current version, but the stale pending-build flag could not be cleared: " + err.Error()}
 				}
 				res.BinaryBuilt = true
 				if fileExists(bin + ".prev") {
@@ -531,7 +531,7 @@ func finishPendingBuild(ctx context.Context, snap *Snapshot, opts Options, res *
 		fileEvidence.BinarySHA256 = ""
 	}
 	if err := validateBuildFiles(bin, fileEvidence); err != nil {
-		return &Error{Reason: "bad_state", Message: "恢复证据不足，已保留二进制和记录：" + err.Error()}
+		return &Error{Reason: "bad_state", Message: "recovery evidence is insufficient; the binary and records are preserved: " + err.Error()}
 	}
 	if target != head {
 		if pending.PreviousCommit != "" {
@@ -541,7 +541,7 @@ func finishPendingBuild(ctx context.Context, snap *Snapshot, opts Options, res *
 					return err
 				}
 				if err := clearBuildPending(snap.Root); err != nil {
-					return &Error{Reason: "state_unwritable", Message: "本地内容已恢复，但无法清除待编译标记：" + err.Error()}
+					return &Error{Reason: "state_unwritable", Message: "local content was restored, but clearing the pending-build flag failed: " + err.Error()}
 				}
 				return nil
 			}
@@ -571,11 +571,11 @@ func finishPendingBuild(ctx context.Context, snap *Snapshot, opts Options, res *
 					VersionAfter:         pending.VersionAfter,
 				}
 				if err := writeState(snap.Root, state); err != nil {
-					return &Error{Reason: "state_unwritable", Message: "二进制已换入，但无法补写回滚状态：" + err.Error()}
+					return &Error{Reason: "state_unwritable", Message: "the binary was swapped in, but backfilling the rollback state failed: " + err.Error()}
 				}
 			}
 			if err := clearBuildPending(snap.Root); err != nil {
-				return &Error{Reason: "state_unwritable", Message: "二进制已换入，但无法清除待编译标记：" + err.Error()}
+				return &Error{Reason: "state_unwritable", Message: "the binary was swapped in, but clearing the pending-build flag failed: " + err.Error()}
 			}
 			res.BinaryBuilt = true
 			if fileExists(bin + ".prev") {
@@ -632,18 +632,18 @@ func buildAndSwap(ctx context.Context, root string, opts Options, res *Result, s
 
 	newBin := filepath.Join(staging, opts.binaryName())
 	if err := build(ctx, root, newBin, opts.Proxy); err != nil {
-		return &Error{Reason: "build_failed", Message: "编译失败，二进制保持原版本：\n" + err.Error()}
+		return &Error{Reason: "build_failed", Message: "build failed; the binary stays at the original version: \n" + err.Error()}
 	}
 	if err := verifyBuildSource(ctx, root, commit); err != nil {
 		return err
 	}
 	newHash, err := fileSHA256(newBin)
 	if err != nil {
-		return &Error{Reason: "build_failed", Message: "无法校验新二进制：" + err.Error()}
+		return &Error{Reason: "build_failed", Message: "failed to verify the new binary: " + err.Error()}
 	}
 	bin := filepath.Join(root, opts.binaryName())
 	if err := validateBuildFiles(bin, pending); err != nil {
-		return &Error{Reason: "binary_changed", Message: "编译后恢复证据不再匹配，已保留现场：" + err.Error()}
+		return &Error{Reason: "binary_changed", Message: "post-build recovery evidence no longer matches; the scene is preserved: " + err.Error()}
 	}
 	if pending.Legacy && fileExists(bin) && fileExists(bin+".prev") {
 		currentHash, currentErr := fileSHA256(bin)
@@ -660,11 +660,11 @@ func buildAndSwap(ctx context.Context, root string, opts Options, res *Result, s
 				state.BinarySHA256 = currentHash
 				state.PreviousBinarySHA256 = previousHash
 				if err := writeState(root, *state); err != nil {
-					return &Error{Reason: "state_unwritable", Message: "二进制已经是当前版本，但无法更新回滚状态：" + err.Error()}
+					return &Error{Reason: "state_unwritable", Message: "the binary is already the current version, but updating the rollback state failed: " + err.Error()}
 				}
 			}
 			if err := clearBuildPending(root); err != nil {
-				return &Error{Reason: "state_unwritable", Message: "二进制已经是当前版本，但无法清除旧待编译标记：" + err.Error()}
+				return &Error{Reason: "state_unwritable", Message: "the binary is already the current version, but the stale pending-build flag could not be cleared: " + err.Error()}
 			}
 			return nil
 		}
@@ -680,7 +680,7 @@ func buildAndSwap(ctx context.Context, root string, opts Options, res *Result, s
 		}
 		hash, err := fileSHA256(bin)
 		if err != nil {
-			return &Error{Reason: "binary_state_unknown", Message: "无法校验更新前二进制：" + err.Error()}
+			return &Error{Reason: "binary_state_unknown", Message: "failed to verify the pre-update binary: " + err.Error()}
 		}
 		pending.PreviousBinarySHA256 = hash
 	}
@@ -693,7 +693,7 @@ func buildAndSwap(ctx context.Context, root string, opts Options, res *Result, s
 	pending.Commit = commit
 	pending.BinarySHA256 = newHash
 	if err := writeBuildPending(root, pending); err != nil {
-		return &Error{Reason: "state_unwritable", Message: "无法记录待换入二进制：" + err.Error()}
+		return &Error{Reason: "state_unwritable", Message: "failed to record the binary pending swap-in: " + err.Error()}
 	}
 	prev, err := installBinary(newBin, bin)
 	if err != nil {
@@ -708,11 +708,11 @@ func buildAndSwap(ctx context.Context, root string, opts Options, res *Result, s
 		state.PreviousBinarySHA256 = pending.PreviousBinarySHA256
 		state.PreviousBinaryAbsent = pending.PreviousBinaryAbsent
 		if err := writeState(root, *state); err != nil {
-			return &Error{Reason: "state_unwritable", Message: "二进制已换入，但无法更新回滚状态：" + err.Error()}
+			return &Error{Reason: "state_unwritable", Message: "the binary was swapped in, but updating the rollback state failed: " + err.Error()}
 		}
 	}
 	if err := clearBuildPending(root); err != nil {
-		return &Error{Reason: "state_unwritable", Message: "二进制已换入，但无法清除待编译标记：" + err.Error()}
+		return &Error{Reason: "state_unwritable", Message: "the binary was swapped in, but clearing the pending-build flag failed: " + err.Error()}
 	}
 	return nil
 }
@@ -1099,7 +1099,7 @@ func RollbackTo(ctx context.Context, opts Options, target string) (*Result, erro
 		}
 	}
 	if err := writeRollbackPending(root, pending); err != nil {
-		return nil, &Error{Reason: "state_unwritable", Message: "无法写入回滚恢复记录，未修改源码或二进制：" + err.Error()}
+		return nil, &Error{Reason: "state_unwritable", Message: "failed to write the rollback recovery record; neither source nor binary was modified: " + err.Error()}
 	}
 	if _, err := gitCmd(ctx, root, "reset", "--hard", "--quiet", st.PreviousCommit); err != nil {
 		return nil, &Error{Reason: "reset_failed", Message: err.Error()}

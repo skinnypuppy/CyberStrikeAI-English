@@ -170,7 +170,7 @@ func (h *ConfigHandler) runVisionImageProbe(c *gin.Context, runtime config.Agent
 			"success":    false,
 			"model":      model.Model,
 			"latency_ms": latency,
-			"error":      "图片请求失败: " + callErr.Error(),
+			"error":      "image request failed: " + callErr.Error(),
 		})
 		return
 	}

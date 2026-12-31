@@ -40,7 +40,7 @@ func assessmentSession(q assessmentQuery, conversation string) (string, string, 
 }
 func assessmentReceipts(q assessmentQuery, task, step string, refs []string) ([]string, error) {
 	if len(refs) == 0 || len(refs) > 32 {
-		return nil, fmt.Errorf("深度测评漏洞须引用 1–32 条本意图的真实执行回执；推断或特征匹配请记录为 inferred 事实")
+		return nil, fmt.Errorf("deep-assessment vulnerabilities must reference 1-32 real execution receipts of this intent; record inference or signature matches as inferred facts")
 	}
 	out := []string{}
 	seen := map[string]bool{}
@@ -48,7 +48,7 @@ func assessmentReceipts(q assessmentQuery, task, step string, refs []string) ([]
 		var id string
 		err := q.QueryRow("SELECT id FROM deep_assessment_calls WHERE task_id=? AND step_id=? AND (id=? OR execution_id=?) AND status='completed' AND tool NOT LIKE 'assessment_%' AND tool NOT IN ('record_vulnerability','list_vulnerabilities','get_vulnerability','web_search','web_fetch','read_http_evidence','bind_http_evidence')", task, step, ref, ref).Scan(&id)
 		if err != nil {
-			return nil, fmt.Errorf("证据 %s 不属于本意图的成功原始执行回执", ref)
+			return nil, fmt.Errorf("evidence %s is not a successful original execution receipt of this intent", ref)
 		}
 		if !seen[id] {
 			out = append(out, id)
@@ -65,7 +65,7 @@ func (db *DB) ValidateAssessmentFinding(conversation string, refs []string) erro
 			return checkErr
 		}
 		if assessment {
-			return fmt.Errorf("测评会话来源不唯一，不能登记漏洞")
+			return fmt.Errorf("the assessment session origin is not unique; cannot register the vulnerability")
 		}
 		return nil
 	}

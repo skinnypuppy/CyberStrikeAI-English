@@ -239,24 +239,24 @@ func TestExternalMCPHandler_AddOrUpdateExternalMCP_InvalidConfig(t *testing.T) {
 		expectedErr string
 	}{
 		{
-			name:        "缺少command和url",
+			name:        "missing command and url",
 			configJSON:  `{"external_mcp_enable": true}`,
-			expectedErr: "需要指定 command（stdiomode）或 url + type（http/ssemode）",
+			expectedErr: "specify command (stdio mode) or url + type (http/sse mode)",
 		},
 		{
-			name:        "stdiomode缺少command",
+			name:        "stdio mode missing command",
 			configJSON:  `{"args": ["test"], "external_mcp_enable": true}`,
-			expectedErr: "stdiomode需要command",
+			expectedErr: "stdio mode requires command",
 		},
 		{
-			name:        "httpmode缺少url",
+			name:        "http mode missing url",
 			configJSON:  `{"type": "http", "external_mcp_enable": true}`,
-			expectedErr: "HTTPmode需要 url",
+			expectedErr: "http mode requires url",
 		},
 		{
-			name:        "none效的type",
+			name:        "invalid transport type",
 			configJSON:  `{"type": "invalid", "external_mcp_enable": true}`,
-			expectedErr: "不支持的传输mode",
+			expectedErr: "unsupported transport mode",
 		},
 	}
 
@@ -288,13 +288,13 @@ func TestExternalMCPHandler_AddOrUpdateExternalMCP_InvalidConfig(t *testing.T) {
 			}
 
 			errorMsg := response["error"].(string)
-			// 对于stdiomode缺少command的情况，错误info可能略有不同
-			if tc.name == "stdiomode缺少command" {
+			// stdio-mode-missing-command errors may differ slightly
+			if tc.name == "stdio mode missing command" {
 				if !strings.Contains(errorMsg, "stdio") && !strings.Contains(errorMsg, "command") {
 					t.Errorf("期望错误info包含'stdio'或'command'，实际'%s'", errorMsg)
 				}
 			} else if !strings.Contains(errorMsg, tc.expectedErr) {
-				t.Errorf("期望错误info包含'%s'，实际'%s'", tc.expectedErr, errorMsg)
+				t.Errorf("expected error info to contain %q, got %q", tc.expectedErr, errorMsg)
 			}
 		})
 	}

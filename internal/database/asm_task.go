@@ -212,7 +212,7 @@ func (db *DB) GetASMTask(id string) (*ASMTask, error) {
 		return nil, fmt.Errorf("does not exist")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("获取 ASM 任务记录失败: %w", err)
+		return nil, fmt.Errorf("failed to get the ASM task record: %w", err)
 	}
 	return item, nil
 }
@@ -302,7 +302,7 @@ func (db *DB) UpsertASMTaskResult(taskID, assetType, payloadJSON string) error {
 		payload_json = excluded.payload_json, updated_at = excluded.updated_at`,
 		strings.TrimSpace(taskID), strings.TrimSpace(assetType), payloadJSON, time.Now().UTC())
 	if err != nil {
-		return fmt.Errorf("保存 ASM 结果快照失败: %w", err)
+		return fmt.Errorf("failed to save the ASM result snapshot: %w", err)
 	}
 	return nil
 }
@@ -314,7 +314,7 @@ func (db *DB) GetASMTaskResult(taskID, assetType string) (string, *time.Time, er
 		return "", nil, nil
 	}
 	if err != nil {
-		return "", nil, fmt.Errorf("获取 ASM 结果快照失败: %w", err)
+		return "", nil, fmt.Errorf("failed to get the ASM result snapshot: %w", err)
 	}
 	parsed := parseDBTime(updated)
 	return payload, &parsed, nil
@@ -324,7 +324,7 @@ func (db *DB) ReplaceASMResultItems(taskID, assetType string, items []ASMResultI
 	taskID, assetType = strings.TrimSpace(taskID), strings.TrimSpace(assetType)
 	tx, err := db.Begin()
 	if err != nil {
-		return fmt.Errorf("开启 ASM 结果事务失败: %w", err)
+		return fmt.Errorf("failed to begin the ASM result transaction: %w", err)
 	}
 	defer tx.Rollback()
 	if _, err = tx.Exec(`DELETE FROM asm_result_items WHERE task_id = ? AND asset_type = ?`, taskID, assetType); err != nil {
@@ -381,7 +381,7 @@ func (db *DB) GetASMResultItem(taskID, assetType, providerKey string) (string, e
 		return "", nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("获取 ASM 结果详情失败: %w", err)
+		return "", fmt.Errorf("failed to get the ASM result details: %w", err)
 	}
 	return raw, nil
 }
@@ -486,7 +486,7 @@ func (db *DB) GetASMScreenshot(id string) (*ASMScreenshot, error) {
 		return nil, fmt.Errorf("does not exist")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("获取 ASM 截图失败: %w", err)
+		return nil, fmt.Errorf("failed to get the ASM screenshot: %w", err)
 	}
 	return item, nil
 }

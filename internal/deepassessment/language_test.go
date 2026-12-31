@@ -25,7 +25,7 @@ func TestNormalizeLanguage(t *testing.T) {
 }
 
 func TestLanguageRequirementCoversEverySupportedLanguage(t *testing.T) {
-	
+
 	for _, lang := range SupportedLanguages() {
 		req := LanguageRequirement(lang)
 		if req == "" || !strings.Contains(req, "Output language requirement") {

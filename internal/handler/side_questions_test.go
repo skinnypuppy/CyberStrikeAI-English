@@ -47,7 +47,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 		t.Fatal(err)
 	}
 	// Simulate an in-flight assistant turn with settled tool receipts + a bare placeholder turn that should be stripped
-	inProgressMsg, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil)
+	inProgressMsg, err := db.AddMessage(conv.ID, "assistant", "Processing...", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.AddMessage(conv.ID, "assistant", "处理medium...", nil); err != nil {
+	if _, err := db.AddMessage(conv.ID, "assistant", "Processing...", nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -226,14 +226,14 @@ func TestSideQuestionsNonIntrusiveSnapshotIdempotencyCancelClearAndAssessmentSte
 		t.Fatalf("expected SSE cumulative snapshot with completed answer, got:\n%s", wSSE.Body.String())
 	}
 
-	// Verify boundary snapshot included settled tool receipt and excluded empty `"处理medium..."` text
+	// Verify boundary snapshot included settled tool receipt and excluded empty `"Processing..."` text
 	mu.Lock()
 	firstSnap := capturedMessages[0]
 	mu.Unlock()
 	if !strings.Contains(firstSnap, "Jetty") {
 		t.Fatalf("expected settled tool receipt in snapshot, got: %s", firstSnap)
 	}
-	if strings.Contains(firstSnap, `"content":"处理medium..."`) {
+	if strings.Contains(firstSnap, `"content":"Processing..."`) {
 		t.Fatalf("placeholder streaming text should not appear as committed turn content: %s", firstSnap)
 	}
 

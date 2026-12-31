@@ -43,10 +43,10 @@ func configureDBPool(db *sql.DB) {
 // configureSQLitePragmas 调整 WAL 回收行为，降低 -wal 文件长期膨胀风险。
 func configureSQLitePragmas(db *sql.DB) error {
 	if _, err := db.Exec(fmt.Sprintf("PRAGMA wal_autocheckpoint=%d", sqliteWALAutoCheckpointPages)); err != nil {
-		return fmt.Errorf("设置 wal_autocheckpoint 失败: %w", err)
+		return fmt.Errorf("failed to set wal_autocheckpoint: %w", err)
 	}
 	if _, err := db.Exec(fmt.Sprintf("PRAGMA journal_size_limit=%d", sqliteJournalSizeLimitBytes)); err != nil {
-		return fmt.Errorf("设置 journal_size_limit 失败: %w", err)
+		return fmt.Errorf("failed to set journal_size_limit: %w", err)
 	}
 	return nil
 }
@@ -231,7 +231,7 @@ func NewDB(dbPath string, logger *zap.Logger) (*DB, error) {
 	}
 	if err := database.migrateLegacyToolGuardBlocks(); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("迁移历史安全拦截记录失败: %w", err)
+		return nil, fmt.Errorf("failed to migrate historical security interception records: %w", err)
 	}
 	database.startPassiveCheckpointLoop("conversations")
 
@@ -295,13 +295,13 @@ func (db *DB) initTables() error {
 			SELECT a.id FROM asset_suppressions s JOIN assets a ON a.dedup_key = s.dedup_key
 			WHERE s.reason = 'reassigned' AND s.scope_project_id <> '' AND s.updated_at = a.updated_at
 		)`); err != nil {
-		return fmt.Errorf("回填资产手动解绑状态失败: %w", err)
+		return fmt.Errorf("failed to backfill asset manual-unbind states: %w", err)
 	}
 	if _, err := db.Exec("UPDATE messages SET updated_at = created_at WHERE updated_at IS NULL OR updated_at = ''"); err != nil {
-		return fmt.Errorf("回填消息更新时间失败: %w", err)
+		return fmt.Errorf("failed to backfill message update times: %w", err)
 	}
 	if err := db.migrateVulnerabilitiesConversationFK(); err != nil {
-		return fmt.Errorf("迁移漏洞会话外键失败: %w", err)
+		return fmt.Errorf("failed to migrate vulnerability conversation foreign keys: %w", err)
 	}
 	if err := db.backfillVulnerabilityTargets(); err != nil {
 		return fmt.Errorf("failed to backfill vulnerability target: %w", err)
@@ -313,7 +313,7 @@ func (db *DB) initTables() error {
 		return err
 	}
 	if err := db.BackfillModelTokenUsageFromProcessDetails(); err != nil {
-		return fmt.Errorf("回填模型Token用量失败: %w", err)
+		return fmt.Errorf("failed to backfill model token usage: %w", err)
 	}
 	db.logger.Debug("数据库结构检查及补齐完成")
 	return nil

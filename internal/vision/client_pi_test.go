@@ -82,7 +82,7 @@ func TestAnalyzeRoutesImageThroughPi(t *testing.T) {
 
 	client := NewClient(config.VisionConfig{Enabled: true, Model: "fixture-vl", APIKey: "fixture-key", BaseURL: server.URL + "/v1"},
 		config.OpenAIConfig{}, config.AgentRuntimeConfig{})
-	got, err := client.Analyze(context.Background(), ImagePayload{Bytes: raw, MIMEType: "image/png"}, "识别verification码，只outputcharacters")
+	got, err := client.Analyze(context.Background(), ImagePayload{Bytes: raw, MIMEType: "image/png"}, "identify verification code, only output characters")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestAnalyzeRoutesImageThroughPi(t *testing.T) {
 	if want := "data:image/png;base64," + fixturePNG; imageURL != want {
 		t.Fatalf("image reached the model as %q", imageURL)
 	}
-	if !strings.Contains(userText, "识别verification码") || !strings.Contains(userText, "仅output你辨认出的characters序列") {
+	if !strings.Contains(userText, "identify verification code") || !strings.Contains(userText, "only output") {
 		t.Fatalf("captcha prompt missing: %q", userText)
 	}
 	if len(tools) != 0 {

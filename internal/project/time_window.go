@@ -115,7 +115,7 @@ func parseExplicitOffsetTime(raw string) (time.Time, error) {
 	// Reject timezone-naive strings even if someone passes custom formats; RFC3339 requires Z or ±HH:MM.
 	t, err := time.Parse(time.RFC3339Nano, s)
 	if err != nil {
-		return time.Time{}, fmt.Errorf("时间 %q 必须使用带显式时区偏移的 RFC3339 格式（如 2027-01-15T00:00:00+08:00 或 Z）", raw)
+		return time.Time{}, fmt.Errorf("time %q must use RFC3339 format with an explicit timezone offset (e.g. 2027-01-15T00:00:00+08:00 or Z)", raw)
 	}
 	return t.UTC(), nil
 }
@@ -143,7 +143,7 @@ func parseClockMinutes(raw string) (int, error) {
 		return 1440, nil
 	}
 	if h < 0 || h > 23 || m < 0 || m > 59 {
-		return 0, fmt.Errorf("时钟 %q 超出 00:00..24:00 范围", raw)
+		return 0, fmt.Errorf("clock %q is outside the 00:00..24:00 range", raw)
 	}
 	return h*60 + m, nil
 }
@@ -153,10 +153,10 @@ func compileTimeWindowRule(r TimeWindowRule) (compiledWindow, error) {
 	hasRec := strings.TrimSpace(r.Timezone) != "" || len(r.Days) > 0 ||
 		strings.TrimSpace(r.StartClock) != "" || strings.TrimSpace(r.EndClock) != ""
 	if hasAbs && hasRec {
-		return compiledWindow{}, fmt.Errorf("时间窗规则不能同时混用绝对区间（start/end）与周期时段（timezone/start_clock/end_clock）")
+		return compiledWindow{}, fmt.Errorf("a time window rule cannot mix absolute ranges (start/end) with recurring periods (timezone/start_clock/end_clock)")
 	}
 	if !hasAbs && !hasRec {
-		return compiledWindow{}, fmt.Errorf("时间窗规则为空，须配置 start+end 或 timezone+start_clock+end_clock")
+		return compiledWindow{}, fmt.Errorf("the time window rule is empty; configure start+end or timezone+start_clock+end_clock")
 	}
 	label := strings.TrimSpace(r.Label)
 	if hasAbs {
@@ -169,7 +169,7 @@ func compileTimeWindowRule(r TimeWindowRule) (compiledWindow, error) {
 			return compiledWindow{}, err
 		}
 		if !en.After(st) {
-			return compiledWindow{}, fmt.Errorf("时间窗结束时间 (%s) 必须晚于开始时间 (%s)", r.End, r.Start)
+			return compiledWindow{}, fmt.Errorf("the time window end (%s) must be later than the start (%s)", r.End, r.Start)
 		}
 		return compiledWindow{
 			label:    label,
@@ -180,11 +180,11 @@ func compileTimeWindowRule(r TimeWindowRule) (compiledWindow, error) {
 
 	tz := strings.TrimSpace(r.Timezone)
 	if tz == "" {
-		return compiledWindow{}, fmt.Errorf("周期时间窗必须显式指定 IANA 时区 timezone（如 Asia/Shanghai 或 UTC）")
+		return compiledWindow{}, fmt.Errorf("a recurring time window must specify the IANA timezone explicitly (e.g. Asia/Shanghai or UTC)")
 	}
 	loc, err := time.LoadLocation(tz)
 	if err != nil {
-		return compiledWindow{}, fmt.Errorf("未知的时区 %q: %w", tz, err)
+		return compiledWindow{}, fmt.Errorf("unknown timezone %q: %w", tz, err)
 	}
 	startMin, err := parseClockMinutes(r.StartClock)
 	if err != nil {
@@ -195,10 +195,10 @@ func compileTimeWindowRule(r TimeWindowRule) (compiledWindow, error) {
 		return compiledWindow{}, err
 	}
 	if startMin == 1440 {
-		return compiledWindow{}, fmt.Errorf("start_clock 不能为 24:00，请使用 00:00")
+		return compiledWindow{}, fmt.Errorf("start_clock must not be 24:00; use 00:00")
 	}
 	if startMin == endMin {
-		return compiledWindow{}, fmt.Errorf("周期时间窗 start_clock 与 end_clock 不能相同")
+		return compiledWindow{}, fmt.Errorf("in a recurring time window, start_clock and end_clock cannot be identical")
 	}
 	var days map[time.Weekday]bool
 	if len(r.Days) > 0 {
@@ -206,7 +206,7 @@ func compileTimeWindowRule(r TimeWindowRule) (compiledWindow, error) {
 		for _, rawDay := range r.Days {
 			wd, ok := weekdayAliases[strings.ToLower(strings.TrimSpace(rawDay))]
 			if !ok {
-				return compiledWindow{}, fmt.Errorf("无效的星期标识 %q（支持 mon..sun）", rawDay)
+				return compiledWindow{}, fmt.Errorf("invalid weekday identifier %q (mon..sun supported)", rawDay)
 			}
 			days[wd] = true
 		}
@@ -229,7 +229,7 @@ func compileWindowSlice(rules []TimeWindowRule) ([]compiledWindow, error) {
 	for i, r := range rules {
 		cw, err := compileTimeWindowRule(r)
 		if err != nil {
-			return nil, fmt.Errorf("第 %d 条时间窗无效: %w", i+1, err)
+			return nil, fmt.Errorf("time window #%d is invalid: %w", i+1, err)
 		}
 		out = append(out, cw)
 	}
@@ -239,10 +239,10 @@ func compileWindowSlice(rules []TimeWindowRule) ([]compiledWindow, error) {
 // ValidateTimeWindowRules validates authorized and blackout window slices (Fail-Closed).
 func ValidateTimeWindowRules(authorized, blackout []TimeWindowRule) error {
 	if _, err := compileWindowSlice(authorized); err != nil {
-		return fmt.Errorf("authorized_windows 校验失败: %w", err)
+		return fmt.Errorf("authorized_windows validation failed: %w", err)
 	}
 	if _, err := compileWindowSlice(blackout); err != nil {
-		return fmt.Errorf("blackout_windows 校验失败: %w", err)
+		return fmt.Errorf("blackout_windows validation failed: %w", err)
 	}
 	return nil
 }
@@ -282,7 +282,7 @@ func ParseAndValidateScopeTimeWindows(scopeJSON string) (authorized, blackout []
 	var env rawScopeTimeWindowEnvelope
 	if uErr := json.Unmarshal([]byte(trimmed), &env); uErr != nil {
 		if strings.Contains(trimmed, "authorized_windows") || strings.Contains(trimmed, "blackout_windows") {
-			return nil, nil, fmt.Errorf("scope_json 包含时间窗配置但 JSON 语法无效: %w", uErr)
+			return nil, nil, fmt.Errorf("scope_json contains time window configuration but the JSON is invalid: %w", uErr)
 		}
 		return nil, nil, nil
 	}
@@ -300,12 +300,12 @@ func ParseAndValidateScopeTimeWindows(scopeJSON string) (authorized, blackout []
 	if env.DefaultModelProf != nil {
 		var mp string
 		if err := json.Unmarshal(*env.DefaultModelProf, &mp); err != nil {
-			return nil, nil, fmt.Errorf("default_model_profile 必须为字符串")
+			return nil, nil, fmt.Errorf("default_model_profile must be a string")
 		}
 		switch strings.ToLower(strings.TrimSpace(mp)) {
 		case "", "inherit", "eco", "max", "test":
 		default:
-			return nil, nil, fmt.Errorf("default_model_profile 无效（仅支持 inherit、eco、max 或 test）")
+			return nil, nil, fmt.Errorf("default_model_profile is invalid (only inherit, eco, max, or test are supported)")
 		}
 	}
 	return authRules, blackRules, nil

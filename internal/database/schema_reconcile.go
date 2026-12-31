@@ -90,7 +90,7 @@ func (db *DB) reconcileSchema(schema string) error {
 		}
 		if count == 0 {
 			if _, err := tx.Exec(table.ddl); err != nil {
-				return fmt.Errorf("补齐表 %s 失败: %w", table.name, err)
+				return fmt.Errorf("failed to fill in table %s: %w", table.name, err)
 			}
 		}
 	}
@@ -109,7 +109,7 @@ func (db *DB) reconcileSchema(schema string) error {
 		}
 		definitions, err := columnDefinitions(table.ddl)
 		if err != nil {
-			return fmt.Errorf("解析表 %s 字段失败: %w", table.name, err)
+			return fmt.Errorf("failed to parse fields of table %s: %w", table.name, err)
 		}
 		for _, c := range expected {
 			key := strings.ToLower(c.name)
@@ -118,10 +118,10 @@ func (db *DB) reconcileSchema(schema string) error {
 			}
 			definition, ok := definitions[key]
 			if !ok {
-				return fmt.Errorf("表 %s 字段 %s 缺少定义", table.name, c.name)
+				return fmt.Errorf("table %s field %s lacks a definition", table.name, c.name)
 			}
 			if _, err := tx.Exec("ALTER TABLE " + quoteSchemaName(table.name) + " ADD COLUMN " + definition); err != nil {
-				return fmt.Errorf("补齐字段 %s.%s 失败（保留原结构和数据，请检查字段约束及默认值）: %w", table.name, c.name, err)
+				return fmt.Errorf("failed to add field %s.%s (original structure and data preserved; check the field constraints and defaults): %w", table.name, c.name, err)
 			}
 		}
 	}
@@ -132,12 +132,12 @@ func (db *DB) reconcileSchema(schema string) error {
 		}
 		if count == 0 {
 			if _, err := tx.Exec(index.ddl); err != nil {
-				return fmt.Errorf("补齐索引 %s 失败: %w", index.name, err)
+				return fmt.Errorf("failed to fill in index %s: %w", index.name, err)
 			}
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("提交 SQLite 结构补齐失败: %w", err)
+		return fmt.Errorf("failed to commit the SQLite structure backfill: %w", err)
 	}
 	return nil
 }

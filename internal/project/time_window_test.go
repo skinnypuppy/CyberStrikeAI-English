@@ -133,7 +133,7 @@ func TestEvaluateProjectScopeTimeWindowFailClosedAndOfflineExemption(t *testing.
 		t.Fatalf("UpdateProject: %v", err)
 	}
 	err = EvaluateProjectScope(db, ctxInside, proj.ID, "", "http_request", map[string]any{"url": "https://app.example.com/"})
-	if err == nil || !strings.Contains(err.Error(), "configurationnone效") {
+	if err == nil || !strings.Contains(err.Error(), "invalid configuration") {
 		t.Fatalf("expected corrupted time-window JSON to fail closed, got: %v", err)
 	}
 }

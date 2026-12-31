@@ -117,7 +117,7 @@ func (h *ConfigHandler) SetDB(db *database.DB) {
 
 func (h *ConfigHandler) validateRobotServiceAccounts(robots config.RobotsConfig) error {
 	if h.db == nil {
-		return fmt.Errorf("RBAC 服务不可用，无法校验机器人服务账号")
+		return fmt.Errorf("the RBAC service is unavailable; cannot validate the robot service account")
 	}
 	for platform, userID := range robots.ServiceAccountUserIDs() {
 		user, err := h.db.GetRBACUserByID(userID)
@@ -125,7 +125,7 @@ func (h *ConfigHandler) validateRobotServiceAccounts(robots config.RobotsConfig)
 			return fmt.Errorf("platform %q does not exist", platform)
 		}
 		if !user.Enabled {
-			return fmt.Errorf("robots.%s.auth.service_user_id 对应用户已禁用", platform)
+			return fmt.Errorf("the user for robots.%s.auth.service_user_id is disabled", platform)
 		}
 	}
 	return nil
@@ -2157,7 +2157,7 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 		if _, err := knowledgeInitializer(); err != nil {
 			h.logger.Error("动态初始化知识库失败", zap.Error(err))
 			if h.audit != nil {
-				h.audit.RecordFail(c, "config", "apply", "应用配置失败：初始化知识库", map[string]interface{}{"error": err.Error()})
+				h.audit.RecordFail(c, "config", "apply", "failed to apply the configuration while initializing the knowledge base", map[string]interface{}{"error": err.Error()})
 			}
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to initialize knowledge base" + err.Error()})
 			return
@@ -2194,9 +2194,9 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 		if _, err := reinitKnowledgeInitializer(); err != nil {
 			h.logger.Error("重新初始化知识库失败", zap.Error(err))
 			if h.audit != nil {
-				h.audit.RecordFail(c, "config", "apply", "应用配置失败：重新初始化知识库", map[string]interface{}{"error": err.Error()})
+				h.audit.RecordFail(c, "config", "apply", "failed to apply the configuration while re-initializing the knowledge base", map[string]interface{}{"error": err.Error()})
 			}
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "重新初始化知识库失败: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to re-initialize the knowledge base: " + err.Error()})
 			return
 		}
 		h.logger.Info("知识库组件重新初始化完成")
@@ -2212,7 +2212,7 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 			if h.audit != nil {
 				h.audit.RecordFail(c, "config", "apply", "failed to apply configuration: C2", map[string]interface{}{"error": err.Error()})
 			}
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "C2 启动失败: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to start C2: " + err.Error()})
 			return
 		}
 	}
@@ -2236,9 +2236,9 @@ func (h *ConfigHandler) ApplyConfig(c *gin.Context) {
 	if err := config.ReloadSecurityToolsFromDir(h.config, h.configPath); err != nil {
 		h.logger.Error("重新加载工具配置失败", zap.Error(err))
 		if h.audit != nil {
-			h.audit.RecordFail(c, "config", "apply", "应用配置失败：重新加载工具", map[string]interface{}{"error": err.Error()})
+			h.audit.RecordFail(c, "config", "apply", "failed to apply the configuration while reloading tools", map[string]interface{}{"error": err.Error()})
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "重新加载工具配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to reload the tool configuration: " + err.Error()})
 		return
 	}
 	h.logger.Debug("已从 tools 目录重新加载工具配置", zap.Int("tools_count", len(h.config.Security.Tools)))
@@ -2783,7 +2783,7 @@ func updateAIConfig(doc *yaml.Node, cfg config.AIConfig) error {
 		if len(ch.Reasoning.ExtraRequestFields) > 0 {
 			_, value := ensureKeyValue(rn, "extra_request_fields")
 			if err := value.Encode(ch.Reasoning.ExtraRequestFields); err != nil {
-				return fmt.Errorf("保存 AI 通道 %s 的扩展请求字段失败: %w", id, err)
+				return fmt.Errorf("failed to save extended request fields for AI channel %s: %w", id, err)
 			}
 		}
 		if len(rn.Content) == 0 {

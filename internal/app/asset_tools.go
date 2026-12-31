@@ -360,7 +360,7 @@ func assetFilterFromToolArgs(args map[string]interface{}) (database.AssetListFil
 	if _, ok := args["scan_overdue_days"]; ok {
 		value := intArg(args, "scan_overdue_days", 0)
 		if value < 1 {
-			return filter, 0, 0, fmt.Errorf("scan_overdue_days 必须大于 0")
+			return filter, 0, 0, fmt.Errorf("scan_overdue_days must be greater than 0")
 		}
 		filter.ScanOverdueDays = &value
 	}
@@ -386,10 +386,10 @@ func assetFilterFromToolArgs(args map[string]interface{}) (database.AssetListFil
 	page := intArg(args, "page", 1)
 	pageSize := intArg(args, "page_size", 20)
 	if page < 1 || page > 1_000_000 {
-		return filter, 0, 0, fmt.Errorf("page 必须在 1-1000000 之间")
+		return filter, 0, 0, fmt.Errorf("page must be between 1 and 1000000")
 	}
 	if pageSize < 1 || pageSize > agentAssetPageSizeMax {
-		return filter, 0, 0, fmt.Errorf("page_size 必须在 1-%d 之间", agentAssetPageSizeMax)
+		return filter, 0, 0, fmt.Errorf("page_size must be between 1 and %d", agentAssetPageSizeMax)
 	}
 	return filter, page, pageSize, nil
 }
@@ -428,12 +428,12 @@ func stringSliceArg(raw interface{}) ([]string, error) {
 		for _, item := range typed {
 			value, ok := item.(string)
 			if !ok {
-				return nil, fmt.Errorf("必须是字符串数组")
+				return nil, fmt.Errorf("must be an array of strings")
 			}
 			values = append(values, value)
 		}
 	default:
-		return nil, fmt.Errorf("必须是字符串数组")
+		return nil, fmt.Errorf("must be an array of strings")
 	}
 	if len(values) > 50 {
 		return nil, fmt.Errorf("at most  50  items tag")
@@ -511,7 +511,7 @@ func agentAssetProjectScope(db *database.DB, ctx context.Context) (projectID str
 	}
 	projectID, err = db.GetConversationProjectID(conversationID)
 	if err != nil {
-		return "", false, fmt.Errorf("无法确定当前对话的项目范围")
+		return "", false, fmt.Errorf("cannot determine the project scope of the current conversation")
 	}
 	projectID = strings.TrimSpace(projectID)
 	return projectID, projectID != "", nil

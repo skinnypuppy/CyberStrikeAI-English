@@ -61,11 +61,11 @@ func TestProjectResumeSurvivesRestartAndStaysProjectScoped(t *testing.T) {
 		if _, err := db.CreateConversation(title, database.ConversationCreateMeta{ProjectID: p.ID}); err != nil {
 			t.Fatal(err)
 		}
-		block, err := BuildProjectBlackboardBlock(db, p.ID, config.ProjectConfig{Enabled: true})
+		block, err := BuildProjectBlackboardBlock(db, p.ID, config.ProjectConfig{Enabled: true, FactIndexMaxRunes: 9500})
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"artifacts/parser.py", "python parser.py", "POST /login", "version变化再测", "known finding", "fixed", conv.ID, "先恢复成果", "default跳过"} {
+		for _, want := range []string{"artifacts/parser.py", "python parser.py", "POST /login", "version变化再测", "known finding", "fixed", conv.ID, "restore prior results", "skip them by default"} {
 			if !strings.Contains(block, want) {
 				t.Errorf("missing %q in %s", want, block)
 			}
@@ -118,7 +118,7 @@ func TestProjectResumeWithoutFactsStillListsVulnerabilities(t *testing.T) {
 	if _, err := db.CreateVulnerability(&database.Vulnerability{ProjectID: p.ID, Title: "finding-without-facts", Severity: "low"}); err != nil {
 		t.Fatal(err)
 	}
-	block, err := BuildFactIndexBlock(db, p.ID, config.ProjectConfig{Enabled: true})
+	block, err := BuildFactIndexBlock(db, p.ID, config.ProjectConfig{Enabled: true, FactIndexMaxRunes: 9500})
 	if err != nil {
 		t.Fatal(err)
 	}

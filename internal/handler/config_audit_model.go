@@ -49,7 +49,7 @@ func (u HitlAuditModelUpdate) merge(cfg *config.Config) (*config.HitlConfig, err
 		case config.HitlAuditBackendTypeSafe, "jev", "type-safe", "typesafe-ai":
 			hitl.AuditBackend = config.HitlAuditBackendTypeSafe
 		default:
-			return nil, fmt.Errorf("不支持的审计后端: %s", strings.TrimSpace(*u.AuditBackend))
+			return nil, fmt.Errorf("unsupported audit backend: %s", strings.TrimSpace(*u.AuditBackend))
 		}
 	}
 
@@ -63,7 +63,7 @@ func (u HitlAuditModelUpdate) merge(cfg *config.Config) (*config.HitlConfig, err
 		case "claude", "anthropic":
 			hitl.AuditModel.Provider = "claude"
 		default:
-			return nil, fmt.Errorf("不支持的审计模型提供商: %s", strings.TrimSpace(*u.Provider))
+			return nil, fmt.Errorf("unsupported audit model provider: %s", strings.TrimSpace(*u.Provider))
 		}
 	}
 

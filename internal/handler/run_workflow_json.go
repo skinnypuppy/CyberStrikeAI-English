@@ -47,7 +47,7 @@ func (h *AgentHandler) runWorkflowJSON(taskCtx, baseCtx context.Context, cancelW
 			})
 			return
 		}
-		errMsg := "执行角色绑定流程失败: " + err.Error()
+		errMsg := "failed to run the role binding workflow: " + err.Error()
 		*status = "failed"
 		if assistantMessageID != "" {
 			_, _ = h.db.Exec("UPDATE messages SET content = ?, updated_at = ? WHERE id = ?", errMsg, time.Now(), assistantMessageID)

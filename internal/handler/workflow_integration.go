@@ -100,7 +100,7 @@ func (h *AgentHandler) runRoleWorkflowStreamIfBound(
 				"errorType":      "task_already_running",
 			})
 		} else {
-			errorMsg = "❌ 无法启动任务: " + err.Error()
+			errorMsg = "failed to start the task: " + err.Error()
 			sendEvent("error", errorMsg, nil)
 		}
 		if assistantMessageID != "" {
@@ -171,7 +171,7 @@ func (h *AgentHandler) runRoleWorkflowStreamIfBound(
 			sendEvent("done", "", map[string]interface{}{"conversationId": conversationID})
 			return true
 		}
-		errMsg := "执行角色绑定流程失败: " + err.Error()
+		errMsg := "failed to run the role binding workflow: " + err.Error()
 		taskStatus = "failed"
 		h.tasks.UpdateTaskStatus(conversationID, taskStatus)
 		if assistantMessageID != "" {
@@ -242,7 +242,7 @@ func (h *AgentHandler) runRoleWorkflowJSONIfBound(c *gin.Context, req *ChatReque
 				"errorType":      "task_already_running",
 			})
 		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "❌ 无法启动任务: " + err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to start the task: " + err.Error()})
 		}
 		return true
 	} else {

@@ -1123,7 +1123,7 @@ func (h *AgentHandler) UpsertHITLConversationConfig(c *gin.Context) {
 		if err := h.hitlWhitelistSaver.MergeHitlToolWhitelistIntoConfig(req.SensitiveTools); err != nil {
 			h.logger.Warn("HITL 会话配置已保存，但合并工具白名单到 config.yaml 失败", zap.Error(err))
 			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": "会话配置已保存，但写入 config.yaml 失败: " + err.Error(),
+				"error": "the session config was saved, but writing config.yaml failed: " + err.Error(),
 			})
 			return
 		}

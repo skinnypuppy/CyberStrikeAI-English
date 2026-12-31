@@ -61,7 +61,7 @@ func transformSecretTree(tree, current interface{}, restoring bool) error {
 				if restoring && text == maskedSecret {
 					stored, ok := previous[key].(string)
 					if !ok || stored == "" {
-						return fmt.Errorf("字段 %s 没有已保存凭据，请填写新的值", key)
+						return fmt.Errorf("field %s has no saved credential; enter a new value", key)
 					}
 					node[key] = stored
 				}
@@ -145,7 +145,7 @@ func (h *ConfigHandler) resolveProbeSecret(key, channelID, baseURL, scope string
 		return key, nil
 	}
 	if scope == "new_channel" {
-		return "", fmt.Errorf("新通道没有已保存凭据，请填写 API Key")
+		return "", fmt.Errorf("the new channel has no saved credential; enter the API key")
 	}
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -153,7 +153,7 @@ func (h *ConfigHandler) resolveProbeSecret(key, channelID, baseURL, scope string
 		if ch, ok := h.config.AI.Channels[channelID]; ok && ch.APIKey != "" {
 			return ch.APIKey, nil
 		}
-		return "", fmt.Errorf("通道没有已保存凭据，请填写 API Key")
+		return "", fmt.Errorf("the channel has no saved credential; enter the API key")
 	}
 	var scoped string
 	switch scope {
@@ -176,7 +176,7 @@ func (h *ConfigHandler) resolveProbeSecret(key, channelID, baseURL, scope string
 		if scoped != "" {
 			return scoped, nil
 		}
-		return "", fmt.Errorf("没有已保存的 API Key")
+		return "", fmt.Errorf("there is no saved API key")
 	}
 	keys := map[string]bool{}
 	add := func(url, secret string) {
@@ -197,5 +197,5 @@ func (h *ConfigHandler) resolveProbeSecret(key, channelID, baseURL, scope string
 			return secret, nil
 		}
 	}
-	return "", fmt.Errorf("无法唯一确定已保存凭据，请选择通道或填写 API Key")
+	return "", fmt.Errorf("the saved credential cannot be uniquely determined; select a channel or enter the API key")
 }

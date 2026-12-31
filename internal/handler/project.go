@@ -401,10 +401,10 @@ func factLinksFromRequest(links []factLinkRequest, linksText *string) (*project.
 			from := strings.TrimSpace(l.From)
 			edgeType := strings.TrimSpace(l.Type)
 			if from == "" {
-				return nil, fmt.Errorf("links[%d] 须含 from", i)
+				return nil, fmt.Errorf("links[%d] must contain from", i)
 			}
 			if edgeType == "" {
-				return nil, fmt.Errorf("links[%d] 须含 type", i)
+				return nil, fmt.Errorf("links[%d] must contain type", i)
 			}
 			parsed.Incoming = append(parsed.Incoming, database.ProjectFactEdgeFromInput{
 				From: from, Type: edgeType, Confidence: strings.TrimSpace(l.Confidence),

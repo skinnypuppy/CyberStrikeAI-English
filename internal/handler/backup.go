@@ -79,7 +79,7 @@ func (h *OperationsHandler) BackupExport(c *gin.Context) {
 	manifest, e := backup.ExportEncrypted(c.Request.Context(), h.Config.config, h.Config.configPath, file, req.Passphrase)
 	file.Close()
 	if e != nil {
-		c.JSON(500, gin.H{"error": "生成备份失败: " + e.Error()})
+		c.JSON(500, gin.H{"error": "failed to generate the backup: " + e.Error()})
 		return
 	}
 	h.record(c, "backup_export", "export encrypted instance backup", gin.H{"files": len(manifest.Entries), "encrypted": true, "secret_key_excluded": true})
@@ -148,7 +148,7 @@ func (h *OperationsHandler) BackupInspect(c *gin.Context) {
 	manifest, e := backup.StageEncrypted(c.Request.Context(), verify, stage, passphrase)
 	if e != nil {
 		os.Remove(path)
-		c.JSON(400, gin.H{"error": "备份校验失败: " + e.Error()})
+		c.JSON(400, gin.H{"error": "backup verification failed: " + e.Error()})
 		return
 	}
 	h.record(c, "backup_inspect", "validate encrypted backup to restore", gin.H{"files": len(manifest.Entries), "encrypted": true})

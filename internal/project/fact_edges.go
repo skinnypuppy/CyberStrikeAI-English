@@ -338,7 +338,7 @@ func ParseFactLinkInputs(raw interface{}) (*ParsedFactLinks, error) {
 	}
 	items, ok := raw.([]interface{})
 	if !ok {
-		return nil, fmt.Errorf("links 须为数组")
+		return nil, fmt.Errorf("links must be an array")
 	}
 	if len(items) == 0 {
 		return &ParsedFactLinks{
@@ -356,10 +356,10 @@ func ParseFactLinkInputs(raw interface{}) (*ParsedFactLinks, error) {
 		from = strings.TrimSpace(from)
 		edgeType = strings.TrimSpace(edgeType)
 		if from == "" {
-			return nil, fmt.Errorf("links[%d] 须含 from", i)
+			return nil, fmt.Errorf("links[%d] must contain from", i)
 		}
 		if edgeType == "" {
-			return nil, fmt.Errorf("links[%d] 须含 type", i)
+			return nil, fmt.Errorf("links[%d] must contain type", i)
 		}
 		conf, _ := m["confidence"].(string)
 		parsed.Incoming = append(parsed.Incoming, database.ProjectFactEdgeFromInput{
@@ -393,7 +393,7 @@ func ParseFactIncomingLinksText(text string) ([]database.ProjectFactEdgeFromInpu
 		}
 		edgeType, source, ok := strings.Cut(line, ":")
 		if !ok {
-			return nil, fmt.Errorf("第 %d 行格式无效，应为 type: fact_key", i+1)
+			return nil, fmt.Errorf("line %d is malformed; expected type: fact_key", i+1)
 		}
 		edgeType = strings.TrimSpace(edgeType)
 		source = strings.TrimSpace(source)

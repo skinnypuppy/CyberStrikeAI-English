@@ -49,10 +49,10 @@ func TestBuildWorkspaceBlockMentionsPath(t *testing.T) {
 	if !strings.Contains(block, "/tmp") {
 		t.Fatalf("block should warn about /tmp: %s", block)
 	}
-	if !strings.Contains(block, "currentdirectory") || !strings.Contains(block, "service进程current工作directory") {
+	if !strings.Contains(block, "current directory") || !strings.Contains(block, "service process current working directory") {
 		t.Fatalf("block should distinguish current/project dir from workspace: %s", block)
 	}
-	if !strings.Contains(block, "do not把空的session工作directory误当成project根directory") {
+	if !strings.Contains(block, "do not mistake empty session workspace directory for project root directory") {
 		t.Fatalf("block should warn about empty workspace confusion: %s", block)
 	}
 }

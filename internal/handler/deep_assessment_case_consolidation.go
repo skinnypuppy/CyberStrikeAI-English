@@ -254,7 +254,7 @@ func (h *AgentHandler) runAICaseConsolidation(
 		case "search_finding_duplicates":
 			fid := str("finding_id")
 			if !allowedIDs[fid] {
-				return agentruntime.ToolResult{}, fmt.Errorf("finding_id %q 不在本次整理范围内", fid)
+				return agentruntime.ToolResult{}, fmt.Errorf("finding_id %q is outside this triage scope", fid)
 			}
 			cands, err := h.db.SearchDuplicateCandidates(t.ID, fid, readAccess)
 			if err != nil {
@@ -265,7 +265,7 @@ func (h *AgentHandler) runAICaseConsolidation(
 		case "get_finding_record":
 			fid := str("finding_id")
 			if !allowedIDs[fid] {
-				return agentruntime.ToolResult{}, fmt.Errorf("finding_id %q 不在本次整理范围内", fid)
+				return agentruntime.ToolResult{}, fmt.Errorf("finding_id %q is outside this triage scope", fid)
 			}
 			v, err := h.db.GetVulnerability(fid)
 			if err != nil {
@@ -284,7 +284,7 @@ func (h *AgentHandler) runAICaseConsolidation(
 			ids := intentStringList(call.Arguments["finding_ids"])
 			for _, id := range ids {
 				if !allowedIDs[strings.TrimSpace(id)] {
-					return agentruntime.ToolResult{}, fmt.Errorf("漏洞 %q 不在本次整理范围内", id)
+					return agentruntime.ToolResult{}, fmt.Errorf("vulnerability %q is outside this triage scope", id)
 				}
 			}
 			detail, err := h.db.ConsolidateVulnerabilityCase(t.ID, ids, str("title"), str("reason"), actor, false, writeAccess)

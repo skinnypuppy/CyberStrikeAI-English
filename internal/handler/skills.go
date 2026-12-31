@@ -560,7 +560,7 @@ func (h *SkillsHandler) ClearSkillStats(c *gin.Context) {
 
 	if err := h.db.ClearSkillStats(); err != nil {
 		h.logger.Error("清空Skills统计信息失败", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "清空统计信息失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to clear statistics: " + err.Error()})
 		return
 	}
 
@@ -585,7 +585,7 @@ func (h *SkillsHandler) ClearSkillStatsByName(c *gin.Context) {
 
 	if err := h.db.ClearSkillStatsByName(skillName); err != nil {
 		h.logger.Error("清空指定skill统计信息失败", zap.String("skill", skillName), zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "清空统计信息失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to clear statistics: " + err.Error()})
 		return
 	}
 

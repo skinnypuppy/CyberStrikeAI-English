@@ -19,7 +19,7 @@ func TestProjectAwareKnowledgeTools_EnumerateReadAndScopedSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	longBody := "HEADER-" + strings.Repeat("段", 500) + "-TAIL"
+	longBody := "HEADER-" + strings.Repeat("BODY", 500) + "-TAIL"
 	apiDoc, err := m.CreateItem("I.T. Crowd", "Acme API Design", longBody)
 	if err != nil {
 		t.Fatal(err)
@@ -86,13 +86,13 @@ func TestProjectAwareKnowledgeTools_EnumerateReadAndScopedSearch(t *testing.T) {
 
 	// 1. list_knowledge_risk_types marks project-linked categories while keeping global list intact.
 	riskTypes := callText(builtin.ToolListKnowledgeRiskTypes, map[string]any{})
-	if !strings.Contains(riskTypes, "I.T. Crowd [currentproject已off联]") || !strings.Contains(riskTypes, "SQLinjection\n") {
+	if !strings.Contains(riskTypes, "I.T. Crowd [current project linked]") || !strings.Contains(riskTypes, "SQLinjection\n") {
 		t.Fatalf("unexpected risk types output:\n%s", riskTypes)
 	}
 
 	// 2. Default list_knowledge_items() inside a linked project prioritizes pinned + linked folder docs without global noise.
 	projectCatalog := callText(builtin.ToolListKnowledgeItems, map[string]any{})
-	for _, want := range []string{contact.ID, apiDoc.ID, extraPin.ID, "project「I.T. Crowd Assessment」已置顶文档"} {
+	for _, want := range []string{contact.ID, apiDoc.ID, extraPin.ID, "Project 'I.T. Crowd Assessment' pinned documents"} {
 		if !strings.Contains(projectCatalog, want) {
 			t.Fatalf("expected %q in project catalog:\n%s", want, projectCatalog)
 		}
@@ -113,11 +113,11 @@ func TestProjectAwareKnowledgeTools_EnumerateReadAndScopedSearch(t *testing.T) {
 
 	// 4. get_knowledge_item supports segmented rune reading with exact continuation offset.
 	part1 := callText(builtin.ToolGetKnowledgeItem, map[string]any{"id": apiDoc.ID, "offset_runes": 0, "max_runes": 220})
-	if !strings.Contains(part1, "charactersscope: 0..220") || !strings.Contains(part1, "HEADER-") || !strings.Contains(part1, "offset_runes=220") {
+	if !strings.Contains(part1, "Character range: 0..220") || !strings.Contains(part1, "HEADER-") || !strings.Contains(part1, "offset_runes=220") {
 		t.Fatalf("unexpected first window:\n%s", part1)
 	}
-	part2 := callText(builtin.ToolGetKnowledgeItem, map[string]any{"id": apiDoc.ID, "offset_runes": 220, "max_runes": 500})
-	if !strings.Contains(part2, "-TAIL") || strings.Contains(part2, "文档尚未读完") {
+	part2 := callText(builtin.ToolGetKnowledgeItem, map[string]any{"id": apiDoc.ID, "offset_runes": 220, "max_runes": 1800})
+	if !strings.Contains(part2, "-TAIL") || strings.Contains(part2, "not fully read") {
 		t.Fatalf("unexpected final window:\n%s", part2)
 	}
 
@@ -131,7 +131,7 @@ func TestProjectAwareKnowledgeTools_EnumerateReadAndScopedSearch(t *testing.T) {
 		t.Fatalf("expected project_only search to include linked category + pinned item and exclude unlinked global item:\n%s", scopedSearch)
 	}
 	emptyScoped := callText(builtin.ToolSearchKnowledgeBase, map[string]any{"query": "guide", "project_id": "empty-proj", "project_only": true})
-	if !strings.Contains(emptyScoped, "尚未off联任何知识directory或置顶文档") {
+	if !strings.Contains(emptyScoped, "no linked knowledge directories or pinned documents") {
 		t.Fatalf("expected helpful empty-links notice, got:\n%s", emptyScoped)
 	}
 }

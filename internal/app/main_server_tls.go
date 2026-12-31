@@ -47,7 +47,7 @@ func prepareMainServerTLS(cfg *config.ServerConfig, configDir string) (mode main
 		path := filepath.Join(configDir, "data", "tls", "self-signed.pem")
 		cert, certErr := loadOrCreateMainServerSelfSignedCert(path)
 		if certErr != nil {
-			return mainTLSOff, nil, "", "", fmt.Errorf("读取或保存自签 TLS 证书 %s: %w", path, certErr)
+			return mainTLSOff, nil, "", "", fmt.Errorf("failed to read or save the self-signed TLS certificate %s: %w", path, certErr)
 		}
 		tlsConf = &tls.Config{
 			MinVersion:   tls.VersionTLS12,
@@ -55,7 +55,7 @@ func prepareMainServerTLS(cfg *config.ServerConfig, configDir string) (mode main
 		}
 		return mainTLSAutoSelfSigned, tlsConf, "", "", nil
 	}
-	return mainTLSOff, nil, "", "", fmt.Errorf("server: 已启用 TLS（tls_enabled / tls_auto_self_sign / 证书路径），请设置 tls_cert_path 与 tls_key_path，或将 tls_auto_self_sign 设为 true（仅测试环境）")
+	return mainTLSOff, nil, "", "", fmt.Errorf("server: TLS is enabled (tls_enabled / tls_auto_self_sign / certificate paths); set tls_cert_path and tls_key_path, or set tls_auto_self_sign to true (test environments only)")
 }
 
 func loadOrCreateMainServerSelfSignedCert(path string) (tls.Certificate, error) {

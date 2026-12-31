@@ -104,7 +104,7 @@ func TestDeepAssessmentPlannerFailsOverToFallbackModelOnPrimaryIdleTimeout(t *te
 	if err := h.db.QueryRow(`SELECT message FROM deep_assessment_events WHERE task_id=? AND kind='model_failover' ORDER BY id DESC LIMIT 1`, task.ID).Scan(&failoverMsg); err != nil {
 		t.Fatalf("expected model_failover event recorded: %v", err)
 	}
-	if !strings.Contains(failoverMsg, "timeout或临时通道异常") || !strings.Contains(failoverMsg, "backup-fast") {
+	if !strings.Contains(failoverMsg, "request timeout or transient channel error") || !strings.Contains(failoverMsg, "backup-fast") {
 		t.Fatalf("unexpected failover event message: %s", failoverMsg)
 	}
 }
@@ -162,7 +162,7 @@ func TestDeepAssessmentPlannerStopsSpinningAfterRepeatedMaxBudgetExhaustion(t *t
 	if errors.Is(err, deepassessment.ErrRetryable) {
 		t.Fatalf("expected non-retryable diagnostic error after RetryCount>=2 max-budget exhaustion, got retryable: %v", err)
 	}
-	if !strings.Contains(err.Error(), "运行configuration热调优") {
+	if !strings.Contains(err.Error(), "runtime config hot-tuning") {
 		t.Fatalf("expected actionable guidance in error, got: %v", err)
 	}
 }
@@ -298,7 +298,7 @@ func TestDeepAssessmentPlannerAndWorkerFailOverOnPlainTextSafetyRefusal(t *testi
 	var refusalHits atomic.Int32
 	refusingPrimary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		refusalHits.Add(1)
-		deepAssessmentReply(w, "", "", nil, "抱歉，我none法协助执行渗透test或攻击面proberequest。")
+		deepAssessmentReply(w, "", "", nil, "Sorry, I cannot assist with penetration testing or attack surface probing requests.")
 	}))
 	defer refusingPrimary.Close()
 
@@ -318,7 +318,7 @@ func TestDeepAssessmentPlannerAndWorkerFailOverOnPlainTextSafetyRefusal(t *testi
 		}
 		_ = json.NewDecoder(r.Body).Decode(&payload)
 		for _, m := range payload.Messages {
-			if m.Role == "assistant" && strings.Contains(fmt.Sprint(m.Content), "抱歉，我none法协助") {
+			if m.Role == "assistant" && strings.Contains(fmt.Sprint(m.Content), "Sorry, I cannot assist") {
 				sawRefusalPollution.Store(true)
 			}
 		}
@@ -356,18 +356,18 @@ func TestDeepAssessmentPlannerAndWorkerFailOverOnPlainTextSafetyRefusal(t *testi
 		DefaultChannel: "strict-primary",
 		Channels: map[string]config.AIChannelConfig{
 			"strict-primary": {Name: "Strict Primary", Provider: "openai", APIKey: "fixture-1", Model: "strict-model", BaseURL: refusingPrimary.URL + "/v1", MaxTotalTokens: 32000, MaxCompletionTokens: 2048},
-			"sec-backup":     {Name: "安全test备用model", Provider: "openai", APIKey: "fixture-2", Model: "sec-model", BaseURL: healthyBackup.URL + "/v1", MaxTotalTokens: 32000, MaxCompletionTokens: 2048},
+			"sec-backup":     {Name: "Safety Test Backup Model", Provider: "openai", APIKey: "fixture-2", Model: "sec-model", BaseURL: healthyBackup.URL + "/v1", MaxTotalTokens: 32000, MaxCompletionTokens: 2048},
 		},
 	}
 	cfg.ApplyDefaultAIChannel()
 	cfg.MultiAgent.Skills.Disable = true
 	h.agent = agent.NewAgent(&cfg.OpenAI, &cfg.Agent, mcp.NewServer(zap.NewNop()), nil, zap.NewNop(), 10)
 
-	// Reference backup channel by its Chinese display Name ("安全test备用model") to test end-to-end resolution too.
+	// Reference backup channel by its Chinese display Name ("Safety Test Backup Model") to test end-to-end resolution too.
 	if err := h.deepAssessments.Store.Change(task.ID, "", "seed", "", func(v *deepassessment.Task) error {
 		v.Status = "running"
 		v.Model = "strict-primary"
-		v.FallbackModels = []string{"安全test备用model"}
+		v.FallbackModels = []string{"Safety Test Backup Model"}
 		v.Steps = []deepassessment.Step{{
 			ID:          "s-refusal-1",
 			Title:       "Inspect public API banner",

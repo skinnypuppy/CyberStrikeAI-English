@@ -32,8 +32,6 @@ const defaultRunningPrompt = `ASM 扫描结果已完成并已自动同步至统�
 
 你收到本消息时该对话仍有任务在运行。请先完成正在进行的工作，随后结合已自动汇入的统一资产库/漏洞管理（query_assets / list_vulnerabilities）与 ASM MCP（asm_list_assets）继续深度验证，并将关键结论写入项目黑板（upsert_project_fact）。`
 
-
-
 type AgentContinuationSettings struct {
 	Behavior      string `json:"behavior"`
 	DeliveryMode  string `json:"delivery_mode"`
@@ -297,11 +295,11 @@ func (s *Service) attachAgentContinuation(conn *Connection, req TaskRequest, res
 func (s *Service) AttachManualAgentContinuation(resourceID string, result interface{}, input ManualAgentContinuationInput) (interface{}, error) {
 	object := valueMap(result)
 	if object == nil {
-		return result, fmt.Errorf("ASM 任务响应无法关联 Agent")
+		return result, fmt.Errorf("the ASM task response cannot be linked to an agent")
 	}
 	taskIDs := continuationTaskIDs(result)
 	if len(taskIDs) == 0 {
-		return result, fmt.Errorf("ASM 任务未生成可持久化的本地任务 ID")
+		return result, fmt.Errorf("the ASM task did not produce a persistable local task ID")
 	}
 	conversationID := strings.TrimSpace(input.ConversationID)
 	ownerUserID := strings.TrimSpace(input.OwnerUserID)
@@ -791,4 +789,3 @@ Targets: {{targets}}
 Sync status: {{sync_status}}
 
 This is an automatic analysis task started by the ASM scan center once scan results and screenshots are fully localized (hosts/IPs/services and vulnerabilities are automatically synced to the unified asset library and vulnerability management). Use the resource ID and task ID above with asm_list_assets, query_assets, and list_vulnerabilities to review high-value attack surfaces and risk evidence.`
-

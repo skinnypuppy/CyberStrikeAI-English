@@ -316,7 +316,7 @@ func ListBranches(ctx context.Context, opts Options) (string, []string, error) {
 	}
 	repo := opts.repoURL()
 	if !ValidRemoteURL(repo) {
-		return "", nil, fmt.Errorf("配置的更新源仓库地址不合法")
+		return "", nil, fmt.Errorf("the configured update source repository address is invalid")
 	}
 	proxy := strings.TrimSpace(opts.Proxy)
 	if proxy != "" && !ValidProxyURL(proxy) {

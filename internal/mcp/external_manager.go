@@ -769,11 +769,11 @@ func (m *ExternalMCPManager) CallTool(ctx context.Context, toolName string, args
 					// 获取错误信息（如果有）
 					errorMsg := m.GetError(mcpName)
 					if errorMsg != "" {
-						return nil, fmt.Errorf("external MCP connection failed: %s (错误: %s)", mcpName, errorMsg)
+						return nil, fmt.Errorf("external MCP connection failed: %s (error: %s)", mcpName, errorMsg)
 					}
 					return nil, fmt.Errorf("external MCP connection failed: %s", mcpName)
 				}
-				return nil, fmt.Errorf("外部MCP客户端not connected: %s (状态: %s)", mcpName, status)
+				return nil, fmt.Errorf("external MCP client is not connected: %s (status: %s)", mcpName, status)
 			}
 
 			release, acquireErr := m.acquireExternalMCPCallSlot(runCtx, mcpName)
@@ -845,7 +845,7 @@ func externalMCPWaitTimeoutResult(snapshot *ExecutionSnapshot, waitTimeout time.
 	if waitTimeout > 0 {
 		waitText = waitTimeout.Round(time.Second).String()
 	}
-	msg := fmt.Sprintf(`工具已提交到后台执行，但本次等待已到达上限。
+	msg := fmt.Sprintf(`The tool was submitted for background execution, but this wait period reached its cap.
 
 execution_id: %s
 tool: %s
@@ -853,7 +853,7 @@ status: %s
 wait_timeout: %s
 elapsed: %s
 
-你可以继续推理、改用其他工具，或调用 wait_tool_execution 继续等待该 execution_id；也可以调用 cancel_tool_execution 取消。`, execID, toolName, status, waitText, elapsed)
+Use wait_tool_execution with this execution_id to keep waiting, cancel_tool_execution to cancel, or continue reasoning in the meantime.`, execID, toolName, status, waitText, elapsed)
 	return &ToolResult{Content: []Content{{Type: "text", Text: msg}}, IsError: true}
 }
 

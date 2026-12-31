@@ -1238,7 +1238,7 @@ func (a *LunaFoxAdapter) ListAssets(ctx context.Context, conn *Connection, filte
 		return nil, fmt.Errorf("LunaFox does not support this result type: %s", assetType)
 	}
 	if strings.TrimSpace(filter.TaskID) == "" {
-		return nil, fmt.Errorf("LunaFox 结果查询需要指定扫描任务 ID")
+		return nil, fmt.Errorf("LunaFox result queries require a scan task ID")
 	}
 	scanID, err := normalizeLunaFoxScanID(filter.TaskID)
 	if err != nil {
@@ -1294,7 +1294,7 @@ func (a *LunaFoxAdapter) ManageTask(ctx context.Context, conn *Connection, req T
 		return nil, err
 	}
 	if strings.ToLower(strings.TrimSpace(req.Action)) != "delete" {
-		return nil, fmt.Errorf("LunaFox 仅支持 delete 或 sync_results 任务管理操作")
+		return nil, fmt.Errorf("LunaFox only supports the delete or sync_results task management operations")
 	}
 	client, token, _, err := a.session(ctx, conn)
 	if err != nil {

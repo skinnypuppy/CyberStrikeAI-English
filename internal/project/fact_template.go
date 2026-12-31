@@ -68,53 +68,53 @@ func FactBodyTemplate(category, factKey string) string {
 	return envFactBodyTemplate
 }
 
-const attackChainFactBodyTemplate = `## 结论（可验证，一句话）
-<勿仅写「存在漏洞」；写明类型 + 位置 + 触发条件>
+const attackChainFactBodyTemplate = `## Conclusion (verifiable, one sentence)
+<Do not merely state "vulnerability exists"; specify type + location + trigger condition>
 
-## 目标与入口
-- 目标: <URL / IP:Port / 主机名>
-- 入口: <路径 / 接口 / 参数>
-- 前置条件: <匿名 / 角色 / Cookie / 其他依赖>
+## Target and entry
+- Target: <URL / IP:Port / hostname>
+- Entry: <path / interface / parameter>
+- Preconditions: <anonymous / role / Cookie / other dependencies>
 
-## 攻击链（逐步可复现）
-1. <侦察/发现>
-2. <利用/触发>
-3. <影响证明（读文件、RCE 回显、越权数据等）>
+## Attack chain (step-by-step reproducible)
+1. <recon/discovery>
+2. <exploit/trigger>
+3. <impact proof (file read, RCE echo, unauthorized data, etc.)>
 
 ## Exploit / POC
-### 请求
+### Request
 ` + "```http\n<METHOD> <path> HTTP/1.1\nHost: ...\n...\n\n<body>\n```" + `
 
-### 响应 / 现象
-<关键响应片段、状态码、差异点>
+### Response / phenomenon
+<key response fragments, status codes, differences>
 
-### 命令 / 脚本（如有）
+### Command / script (if any)
 ` + "```bash\n<command>\n```" + `
 
-## 关键证据
-- <工具输出摘要 / 截图路径 / 会话或消息 ID>
+## Key evidence
+- <tool output summary / screenshot path / session or message ID>
 
-## 关联
-- related_vulnerability_id: <可选，对应 record_vulnerability 的 id>
-- links（upsert 参数）: [{ "from": "<fact_key>", "type": "discovered_on|..." }]（from → 当前 fact）
-- 依赖事实（body 可读镜像）: <fact_key，如 auth/session_cookie>
+## Relations
+- related_vulnerability_id: <optional, the id from record_vulnerability>
+- links (upsert args): [{ "from": "<fact_key>", "type": "discovered_on|..." }] (from → current fact)
+- dependent facts (human-readable body mirror): <fact_key, e.g. auth/session_cookie>
 
-## 备注与不确定性
-<待验证假设、环境差异、绕过尝试记录>`
+## Notes and uncertainties
+<unverified assumptions, environment differences, bypass attempt records>`
 
-const envFactBodyTemplate = `## 摘要
-<该事实的核心认知>
+const envFactBodyTemplate = `## Summary
+<core understanding of this fact>
 
-## 细节
-<端口/版本/路径/凭据特征/业务规则等>
+## Details
+<ports/versions/paths/credential traits/business rules, etc.>
 
-## 来源与证据
-<命令输出、响应片段、发现时间>
+## Source and evidence
+<command output, response fragments, discovery time>
 
-## 关联
-- 相关 fact_key: <可选>`
+## Relations
+- related fact_key: <optional>`
 
-// SparseBodyWarning 攻击链类事实 body 不足时的工具返回提示（不阻断保存）。
+// SparseBodyWarning is the tool-return hint when an attack-chain-class fact body is too thin (does not block saving).
 func SparseBodyWarning(category, factKey string) string {
 	if !IsSparseFactBody(category, factKey, "") {
 		return ""
@@ -125,7 +125,7 @@ func SparseBodyWarning(category, factKey string) string {
 	)
 }
 
-// SparseBodyWarningIfNeeded 根据实际 body 判断是否追加警告。
+// SparseBodyWarningIfNeeded appends a warning based on the actual body.
 func SparseBodyWarningIfNeeded(category, factKey, body string) string {
 	if !IsSparseFactBody(category, factKey, body) {
 		return ""
@@ -133,31 +133,31 @@ func SparseBodyWarningIfNeeded(category, factKey, body string) string {
 	return SparseBodyWarning(category, factKey)
 }
 
-const artifactFactBodyTemplate = `## 成果与验证状态
-<用途、适用目标/入口；已验证成功 / 失败 / 未验证>
+const artifactFactBodyTemplate = `## Deliverable and verification status
+<purpose, applicable targets/entries; verified success / failed / unverified>
 
-## 文件与调用
-- 项目工作目录相对路径: artifacts/<文件名>
-- 依赖与版本: <依赖文件、安装/运行环境>
-- 调用方式与可变参数: <命令、输入输出；认证引用 auth/*>
+## Files and invocation
+- project working directory relative path: artifacts/<filename>
+- dependencies and versions: <dependency files, install/run environment>
+- invocation method and variable parameters: <commands, inputs/outputs; auth references auth/*>
 
-## 验证证据
-<验证时间、原始命令/输出、适用条件；不要从文件存在推断成功>
+## Verification evidence
+<verification time, raw command/output, applicable conditions; do not infer success from file existence>
 
-## 关联
-<来源会话、依赖 fact_key、related_vulnerability_id>`
+## Relations
+<source session, dependent fact_key, related_vulnerability_id>`
 
-const testResultFactBodyTemplate = `## 已测条件
-<目标、入口、参数、身份/认证、版本、测试时间>
+const testResultFactBodyTemplate = `## Tested conditions
+<target, entry, parameters, identity/auth, version, test time>
 
-## 方法与证据
-<请求/命令、响应差异、工具输出；错误/超时须单独标明>
+## Method and evidence
+<requests/commands, response differences, tool output; errors/timeouts must be marked separately>
 
-## 结论与边界
-<成功 / 在已测条件下未发现 / 受阻 / 待验证；不扩展到未测试入口>
+## Conclusion and boundaries
+<succeeded / not found under tested conditions / blocked / pending verification; do not generalize to untested entries>
 
-## 复测触发条件
-<目标/入口/身份/版本变化、原证据不足或用户要求复测>
+## Retest trigger conditions
+<target/entry/identity/version changes, insufficient original evidence, or user-requested retest>
 
-## 关联
-<来源会话、脚本 artifact/*、相关事实/漏洞 ID>`
+## Relations
+<source session, script artifact/*, related facts/vulnerability IDs>`

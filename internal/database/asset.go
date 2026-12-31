@@ -440,7 +440,7 @@ func (db *DB) upsertAssets(assets []*Asset, ownerUserID string, global bool, opt
 			return result, fmt.Errorf("asset is outside the current project")
 		}
 		if err := validateAsset(asset); err != nil {
-			return result, fmt.Errorf("第 %d 个资产无效: %w", result.Created+result.Updated+result.Skipped+1, err)
+			return result, fmt.Errorf("invalid asset %d: %w", result.Created+result.Updated+result.Skipped+1, err)
 		}
 		key := assetDedupKey(asset)
 		if key == "|0|" {
@@ -477,7 +477,7 @@ func (db *DB) upsertAssets(assets []*Asset, ownerUserID string, global bool, opt
 			}
 			if ownerUserID != "" {
 				if _, err := tx.Exec(`INSERT OR IGNORE INTO rbac_resource_assignments (id,user_id,resource_type,resource_id,created_at) SELECT ?,id,?,?,? FROM rbac_users WHERE id=?`, uuid.NewString(), "asset", asset.ID, now, ownerUserID); err != nil {
-					return result, fmt.Errorf("授权新资产失败: %w", err)
+					return result, fmt.Errorf("failed to authorize the new asset: %w", err)
 				}
 			}
 			result.Created++
@@ -913,11 +913,11 @@ func (db *DB) RefreshAssetRiskCache(assetID string) error {
 		if err == sql.ErrNoRows {
 			return nil
 		}
-		return fmt.Errorf("刷新资产漏洞数量失败: %w", err)
+		return fmt.Errorf("failed to refresh asset vulnerability counts: %w", err)
 	}
 	var score int
 	if err := db.QueryRow("SELECT "+assetRiskScoreQueryExpr+" FROM assets WHERE assets.id=?", assetID).Scan(&score); err != nil {
-		return fmt.Errorf("刷新资产风险分数失败: %w", err)
+		return fmt.Errorf("failed to refresh asset risk scores: %w", err)
 	}
 	var lastScan interface{}
 	if err := db.QueryRow("SELECT "+assetEffectiveLastScanExpr+" FROM assets WHERE assets.id=?", assetID).Scan(&lastScan); err != nil {
@@ -1417,7 +1417,7 @@ func (db *DB) UpdateAssetsBulk(ids []string, patch AssetBulkPatch, access RBACLi
 		return 0, err
 	}
 	if accessible != len(unique) {
-		return 0, fmt.Errorf("部分资产不存在或无权更新")
+		return 0, fmt.Errorf("some assets do not exist or you lack update permission")
 	}
 
 	for _, id := range unique {
@@ -1524,7 +1524,7 @@ func (db *DB) DeleteAssets(ids []string, access RBACListAccess) (int, error) {
 		return 0, err
 	}
 	if len(bindings) != len(unique) {
-		return 0, fmt.Errorf("部分资产不存在或无权删除")
+		return 0, fmt.Errorf("some assets do not exist or you lack delete permission")
 	}
 	now := time.Now().UTC()
 	for _, b := range bindings {
@@ -1579,7 +1579,7 @@ func (db *DB) MergeAssets(primary *Asset, duplicateIDs []string, writeAccess, de
 	primaryQuery, primaryArgs := appendAssetAccess("SELECT COALESCE(project_id,''), dedup_key FROM assets WHERE id=?", []interface{}{primary.ID}, writeAccess, "assets")
 	var projectID, oldKey string
 	if err := tx.QueryRow(primaryQuery, primaryArgs...).Scan(&projectID, &oldKey); err != nil {
-		return 0, fmt.Errorf("主资产不存在或无权更新")
+		return 0, fmt.Errorf("the primary asset does not exist or you lack update permission")
 	}
 	if projectID != primary.ProjectID {
 		return 0, fmt.Errorf("has changed")
@@ -1594,13 +1594,13 @@ func (db *DB) MergeAssets(primary *Asset, duplicateIDs []string, writeAccess, de
 		return 0, err
 	}
 	if len(bindings) != len(duplicates) {
-		return 0, fmt.Errorf("部分重复资产不存在或无权删除")
+		return 0, fmt.Errorf("some duplicate assets do not exist or you lack delete permission")
 	}
 	// Combining metadata can also replace the primary's original identity.
 	now := time.Now().UTC()
 	for _, b := range append(bindings, assetBinding{projectID: projectID, dedupKey: oldKey}) {
 		if b.projectID != projectID {
-			return 0, fmt.Errorf("只能合并同一项目或均未归属项目的资产")
+			return 0, fmt.Errorf("only assets from the same project, or assets with no project, can be merged")
 		}
 		if b.dedupKey != key {
 			if err := suppressRemovedAssetKeyTx(tx, projectID, b.dedupKey, "merged", now); err != nil {
@@ -1660,7 +1660,7 @@ func (db *DB) UpdateAssetsProject(ids []string, projectID string, access RBACLis
 		return 0, err
 	}
 	if len(bindings) != len(unique) {
-		return 0, fmt.Errorf("部分资产不存在或无权更新")
+		return 0, fmt.Errorf("some assets do not exist or you lack update permission")
 	}
 	targetProj := strings.TrimSpace(projectID)
 	now := time.Now().UTC()

@@ -57,7 +57,7 @@ func decodeToolGuardRequest(c *gin.Context, dst interface{}) error {
 		return err
 	}
 	if err := decoder.Decode(new(interface{})); err != io.EOF {
-		return fmt.Errorf("请求必须只包含一个 JSON 对象")
+		return fmt.Errorf("the request must contain exactly one JSON object")
 	}
 	return nil
 }
@@ -104,7 +104,7 @@ func (h *ConfigHandler) UpdateToolGuard(c *gin.Context) {
 	if err := h.toolGuard.Update(cfg); err != nil {
 		// The same immutable input was compiled above, so this cannot fail
 		// unless validation gains an additional runtime dependency.
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "应用调用拦截配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to apply the tool-call interception configuration: " + err.Error()})
 		return
 	}
 	h.config.ToolGuard = &cfg
@@ -126,7 +126,7 @@ func (h *ConfigHandler) TestToolGuard(c *gin.Context) {
 		Arguments map[string]interface{} `json:"arguments"`
 	}
 	if err := decodeToolGuardRequest(c, &req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的试匹配参数: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid trial-match parameters: " + err.Error()})
 		return
 	}
 	if req.Config == nil {

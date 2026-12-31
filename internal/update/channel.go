@@ -141,7 +141,7 @@ func parseStableTagsFromLsRemote(out string) []string {
 func queryStableTags(ctx context.Context, root, source, proxy string) ([]string, error) {
 	out, err := gitNetworkCmd(ctx, root, proxy, source, "ls-remote", "--tags", source)
 	if err != nil {
-		return nil, fmt.Errorf("%s", formatRemoteAccessError("无法读取更新源版本标签", source, proxy, err))
+		return nil, fmt.Errorf("%s", formatRemoteAccessError("failed to read the update source version tag", source, proxy, err))
 	}
 	return parseStableTagsFromLsRemote(out), nil
 }

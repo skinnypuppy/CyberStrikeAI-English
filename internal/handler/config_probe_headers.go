@@ -28,7 +28,7 @@ func (h *ConfigHandler) resolveProbeHeaders(req TestOpenAIRequest) (map[string]s
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	if h.config == nil {
-		return nil, fmt.Errorf("没有已保存的请求头凭据")
+		return nil, fmt.Errorf("there are no saved header credentials")
 	}
 	var stored config.OpenAIConfig
 	switch {
@@ -48,7 +48,7 @@ func (h *ConfigHandler) resolveProbeHeaders(req TestOpenAIRequest) (map[string]s
 	case req.CredentialScope == "openai":
 		stored = h.config.OpenAI
 	default:
-		return nil, fmt.Errorf("请指定通道或模型凭据范围以恢复请求头")
+		return nil, fmt.Errorf("specify the channel or model credential scope to restore the request headers")
 	}
 	if !sameChannelHeaderIdentity(req.Provider, req.BaseURL, req.APIKey, stored.Provider, stored.BaseURL, stored.APIKey) {
 		return nil, fmt.Errorf("the model identity or address changed; re-enter the header credentials")

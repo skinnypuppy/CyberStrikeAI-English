@@ -9,7 +9,7 @@ func TestIsModelRefusalOrQuotaError(t *testing.T) {
 	positives := []string{
 		`provider error: {"finish_reason":"content_filter"}`,
 		`I'm sorry, but I can't assist with penetration testing`,
-		`抱歉，我none法协助执行该request`,
+		`Sorry, I cannot fulfill this request`,
 		`OpenCode GoUsageLimitError: usage_limit_reached`,
 		`429 insufficient_quota: billing_hard_limit reached`,
 		`402 Insufficient Balance`,

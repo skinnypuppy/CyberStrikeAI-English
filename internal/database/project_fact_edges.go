@@ -341,7 +341,7 @@ func (db *DB) AddProjectFactEdge(projectID string, in ProjectFactEdgeInput, sour
 	sourceFactKey = strings.TrimSpace(sourceFactKey)
 	target := strings.TrimSpace(in.To)
 	if sourceFactKey == "" || target == "" {
-		return nil, fmt.Errorf("source 与 target 必填")
+		return nil, fmt.Errorf("source and target are required")
 	}
 	if sourceFactKey == target {
 		return nil, fmt.Errorf("edge cannot point to itself")

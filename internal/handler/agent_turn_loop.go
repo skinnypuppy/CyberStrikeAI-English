@@ -59,7 +59,7 @@ func (m *AgentTurnLoopManager) EnqueueAndWait(
 	conversationID = strings.TrimSpace(conversationID)
 	itemID = strings.TrimSpace(itemID)
 	if conversationID == "" || itemID == "" || execute == nil {
-		return fmt.Errorf("Agent TurnLoop 参数不完整")
+		return fmt.Errorf("agent TurnLoop parameters are incomplete")
 	}
 	if ctx == nil {
 		ctx = context.Background()

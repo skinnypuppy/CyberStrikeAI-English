@@ -201,7 +201,7 @@ var assessmentReportLocales = map[string]*assessmentReportLabels{
 		hasEvidence:           "Evidence available",
 		missing:               "Missing evidence",
 		needsReview:           "Needs manual review",
-		matrix:                "\n## Acceptance by criterion\n\nEvidence matrix: %d with evidence, %d missing evidence, %d awaiting manual review. Required criteria without evidence remain incomplete.\n",
+		matrix:                "\n## Item-by-item acceptance\n\nAcceptance evidence matrix: %d items with evidence, %d missing evidence, %d pending manual review. Mandatory items lacking evidence cannot be considered complete.\n",
 		criterion:             "\n### Criterion %d · %s\n",
 		criterionLink:         "\n[View criterion in workspace](%s&criterion=%d)\n",
 		graphLink:             "\n[View local evidence graph](%s&criterion=%d)\n",

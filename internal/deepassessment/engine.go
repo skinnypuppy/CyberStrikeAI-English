@@ -95,13 +95,13 @@ func (e *Engine) ReopenTask(id, executor string, revision int64, in ReopenInput)
 	var targetRev int64
 	err := e.Store.Change(id, "", "reopened", "Reopen the assessment in place, keeping the existing exploration graph and evidence context.", func(t *Task) error {
 		if t.Archived {
-			return fmt.Errorf("请先恢复归档，再重开测评")
+			return fmt.Errorf("restore the archive before reopening the assessment")
 		}
 		if t.Revision != revision || Active(t.Status) {
 			return ErrConflict
 		}
 		if t.Status == "completed" && !hasAddition {
-			return fmt.Errorf("重开已完成测评请补充新目标、新验收条件、补充方向或新增意图")
+			return fmt.Errorf("reopening a completed assessment requires new objectives, new acceptance criteria, added directions, or new intents")
 		}
 		if t.Status != "completed" && t.Status != "cancelled" && t.Status != "stopped_no_yield" && t.Status != "paused" && t.Status != "blocked" && t.Status != "waiting_progress" && t.Status != "waiting_window" {
 			return ErrConflict
@@ -292,7 +292,7 @@ func (e *Engine) startWithReopen(id, executor string, revision int64, automatic,
 	waitingForAnswer := false
 	err = e.Store.Change(id, "", kind, message, func(t *Task) error {
 		if t.Archived {
-			return fmt.Errorf("请先恢复归档，再开始任务")
+			return fmt.Errorf("restore the archive before starting the task")
 		}
 		if t.Revision != revision || Active(t.Status) || t.Status == "completed" || isStoppedStatus(t.Status) && !reopen || reopen && !isStoppedStatus(t.Status) {
 			return ErrConflict
@@ -301,7 +301,7 @@ func (e *Engine) startWithReopen(id, executor string, revision int64, automatic,
 			return ErrConflict
 		}
 		if len(unknown) > 0 {
-			return fmt.Errorf("仍有结果不明的工具调用，请先查看待核对步骤和回执")
+			return fmt.Errorf("tool calls with unclear results remain; check the pending steps and receipts first")
 		}
 		repairedStep := false
 		for i := range t.Steps {
@@ -323,7 +323,7 @@ func (e *Engine) startWithReopen(id, executor string, revision int64, automatic,
 		}
 		for _, step := range t.Steps {
 			if step.Status == "cleanup_unconfirmed" || step.Status == "uncertain" {
-				return fmt.Errorf("请先确认未停止的执行已结束，再明确重试该步骤")
+				return fmt.Errorf("confirm the non-stopped executions have ended before explicitly retrying this step")
 			}
 		}
 		if t.Question != "" {
@@ -449,7 +449,7 @@ func (e *Engine) SetArchived(id string, revision int64, archived bool) error {
 		if archived {
 			for _, step := range t.Steps {
 				if step.Status == "running" || step.Status == "pausing" || step.Status == "uncertain" || step.Status == "cleanup_unconfirmed" {
-					return fmt.Errorf("请先核对执行结果并确认资源已停止，再归档")
+					return fmt.Errorf("verify the execution results and confirm resources have stopped before archiving")
 				}
 			}
 			now := time.Now().UTC()
@@ -933,7 +933,7 @@ func (e *Engine) run(parent context.Context, id string) {
 					if ctx.Err() != nil || errors.Is(r.err, context.Canceled) {
 						return
 					}
-					stop("blocked", "目标拆解失败: "+r.err.Error())
+					stop("blocked", "objective decomposition failed: "+r.err.Error())
 					return
 				}
 				q := strings.TrimSpace(r.proposal.Question)

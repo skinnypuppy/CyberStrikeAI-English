@@ -69,7 +69,7 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 		}
 		automatic := Active(t.Status) || t.Status == "recovering" || t.Status == "waiting_retry" || t.Status == "waiting_progress"
 		if actor != "" && (action == "resume" || action == "guidance" || action == "unblock" || action == "retire") && automatic && t.ExecutorID != actor {
-			return fmt.Errorf("请先暂停测评，再以当前账号继续后操作意图")
+			return fmt.Errorf("pause the assessment first, then continue the intent operations under the current account")
 		}
 		if revision > t.Revision || (action != "pause" && action != "guidance" && revision != t.Revision) {
 			return ErrConflict
@@ -84,10 +84,10 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 		switch action {
 		case "pause":
 			if st.Status == "uncertain" || st.Status == "cleanup_unconfirmed" {
-				return fmt.Errorf("请先核对原执行结果")
+				return fmt.Errorf("verify the original execution results first")
 			}
 			if st.Status == "running" && cancel == nil {
-				return fmt.Errorf("执行会话状态已变化，请刷新后重试")
+				return fmt.Errorf("the execution session state has changed; refresh and retry")
 			}
 			st.UserPaused = true
 			if st.Status == "running" || st.Status == "pausing" {
@@ -97,7 +97,7 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 			}
 		case "resume":
 			if st.Status != "paused" || cancel != nil {
-				return fmt.Errorf("请等待此意图暂停完成后再继续")
+				return fmt.Errorf("wait for this intent's pause to complete before continuing")
 			}
 			st.UserPaused = false
 			st.Status = "pending"
@@ -114,7 +114,7 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 			st.Guidance = append(st.Guidance, note)
 		case "unblock":
 			if st.Status != "pending" || st.UserPaused {
-				return fmt.Errorf("仅未暂停的待执行意图可解除受阻前置")
+				return fmt.Errorf("only non-paused pending intents can release blocked prerequisites")
 			}
 			kept := make([]string, 0, len(st.DependsOn))
 			var removed []string
@@ -128,9 +128,9 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 			}
 			if len(removed) == 0 {
 				if _, dead := t.UnmetDependencies(*st); dead {
-					return fmt.Errorf("此意图受上游待执行意图连带阻塞，请先解除上游意图的前置阻塞或使用「一键解除阻塞」")
+					return fmt.Errorf("this intent is transitively blocked by upstream pending intents; release the upstream prerequisite blocks first, or use unblock-all")
 				}
-				return fmt.Errorf("此意图没有受阻、失败或已撤下的直接前置依赖")
+				return fmt.Errorf("this intent has no blocked, failed, or withdrawn direct prerequisites")
 			}
 			st.DependsOn = kept
 			if strings.TrimSpace(message) == "" {
@@ -138,7 +138,7 @@ func (e *Engine) ControlStepAs(task, step, action, message string, priority int,
 			}
 		case "retire":
 			if st.UserPaused || cancel != nil || (st.Status != "blocked" && st.Status != "failed" && st.Status != "interrupted" && st.Status != "pending") {
-				return fmt.Errorf("当前意图状态不支持直接撤下")
+				return fmt.Errorf("the current intent state does not support withdrawing directly")
 			}
 			st.Status = "retired"
 			var detachedFrom []string
@@ -231,7 +231,7 @@ func (e *Engine) ResolveDeadlock(id, actor string, revision int64, autoStart boo
 			}
 		}
 		if len(rebound) == 0 && len(retired) == 0 {
-			return fmt.Errorf("当前没有可自动解除的前置死锁或受阻意图")
+			return fmt.Errorf("there is no prerequisite deadlock or blocked intent that can be resolved automatically")
 		}
 		var parts []string
 		if len(rebound) > 0 {

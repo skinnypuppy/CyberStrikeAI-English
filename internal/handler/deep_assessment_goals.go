@@ -72,7 +72,7 @@ func (r *deepAssessmentRuntime) Decompose(ctx context.Context, t *deepassessment
 	// the raw objective/criteria and proceed to planning without blocking the task.
 	if strings.TrimSpace(t.Objective) != "" {
 		_ = r.h.deepAssessments.Store.Change(t.ID, "", "goals_fallback",
-			"目标拆解未返回结构化工具调用，已保留原始目标直接进入规划（不启用必测风险类自动门禁）："+deepassessment.Clip(lastErr.Error(), 300),
+			"objective decomposition returned no structured tool calls; the original objective is preserved and planning continues directly (the mandatory-risk auto gate is not enabled): "+deepassessment.Clip(lastErr.Error(), 300),
 			func(*deepassessment.Task) error { return nil })
 		return "", nil
 	}

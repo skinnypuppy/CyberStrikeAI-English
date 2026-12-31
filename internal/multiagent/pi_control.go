@@ -295,7 +295,7 @@ func RunNativeControl(ctx context.Context, cfg *config.Config, storageKey, instr
 			actCtx.Touch()
 			defer actCtx.Touch()
 			if wrappingUp.Load() && native.CompletionTool != "" && readOnlyTools[call.Name] {
-				return agentruntime.ToolResult{}, fmt.Errorf("本轮控制会话已进入收尾窗口，禁止继续调用只读查询工具 %s；请立即基于已有信息调用 %s 提交结构化结果", call.Name, native.CompletionTool)
+				return agentruntime.ToolResult{}, fmt.Errorf("this control session has entered the wrap-up window; do not call the read-only query tool %s again. Immediately call %s to submit the structured result based on the information already gathered", call.Name, native.CompletionTool)
 			}
 			return execute(callCtx, call)
 		}

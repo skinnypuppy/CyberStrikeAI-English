@@ -495,7 +495,7 @@ func validateChatAttachmentServerPath(abs string) (string, error) {
 	}
 	cwd, err := os.Getwd()
 	if err != nil {
-		return "", fmt.Errorf("获取当前工作目录失败: %w", err)
+		return "", fmt.Errorf("failed to get the current working directory: %w", err)
 	}
 	root := filepath.Join(cwd, chatUploadsDirName)
 	rootAbs, err := filepath.Abs(filepath.Clean(root))
@@ -603,7 +603,7 @@ func saveAttachmentsToDateAndConversationDir(attachments []ChatAttachment, conve
 	}
 	cwd, err := os.Getwd()
 	if err != nil {
-		return nil, fmt.Errorf("获取当前工作目录失败: %w", err)
+		return nil, fmt.Errorf("failed to get the current working directory: %w", err)
 	}
 	dateDir := filepath.Join(cwd, chatUploadsDirName, time.Now().Format("2006-01-02"))
 	convDirName := strings.TrimSpace(conversationID)
@@ -634,11 +634,11 @@ func saveAttachmentsToDateAndConversationDir(attachments []ChatAttachment, conve
 			continue
 		}
 		if strings.TrimSpace(a.Content) == "" {
-			return nil, fmt.Errorf("附件 %s 缺少内容或未提供 serverPath", a.FileName)
+			return nil, fmt.Errorf("the attachment %s has no content and no serverPath", a.FileName)
 		}
 		raw, decErr := attachmentContentToBytes(a)
 		if decErr != nil {
-			return nil, fmt.Errorf("附件 %s 解码失败: %w", a.FileName, decErr)
+			return nil, fmt.Errorf("failed to decode the attachment %s: %w", a.FileName, decErr)
 		}
 		baseName := filepath.Base(a.FileName)
 		if baseName == "" || baseName == "." {
@@ -757,7 +757,7 @@ func (h *AgentHandler) mergeAssistantMessagePartialOnCancel(messageID, partial s
 	_, err := h.db.Exec(
 		`UPDATE messages
 		 SET content = CASE
-			WHEN content IS NULL OR TRIM(content) = '' OR TRIM(content) = '处理中...' THEN ?
+			WHEN content IS NULL OR TRIM(content) = '' OR TRIM(content) IN ('处理中...', 'Processing...', 'processing...') THEN ?
 			WHEN INSTR(content, ?) > 0 THEN content
 			ELSE content || '\n\n' || ?
 		 END,
@@ -926,7 +926,7 @@ func (h *AgentHandler) ProcessMessageForRobotAt(ctx context.Context, platform st
 		if errors.Is(startErr, ErrTaskAlreadyRunning) {
 			return "", conversationID, fmt.Errorf("%w: a task is already running in the current session; try again later", ErrTaskAlreadyRunning)
 		}
-		return "", conversationID, fmt.Errorf("无法启动任务: %w", startErr)
+		return "", conversationID, fmt.Errorf("failed to start the task: %w", startErr)
 	}
 	taskRunID := startedTask.RunID
 	defer cancelWithCause(nil)
@@ -2555,7 +2555,7 @@ func (h *AgentHandler) RunSingleBatchTask(c *gin.Context) {
 	if startErr != nil {
 		h.batchTaskManager.ClearSingleRunTask(queueID)
 		autoStarted = false
-		autoStartMsg = "任务已准备就绪，但自动启动失败: " + startErr.Error()
+		autoStartMsg = "the task is ready, but auto-start failed: " + startErr.Error()
 	} else if !ok {
 		h.batchTaskManager.ClearSingleRunTask(queueID)
 		autoStarted = false
@@ -2639,7 +2639,7 @@ func (h *AgentHandler) startBatchQueueExecution(queueID string, scheduled bool) 
 		}
 		if queue.Status == "running" || queue.Status == "paused" || queue.Status == "cancelled" {
 			h.batchTaskManager.UnmarkQueueExecutor(queueID)
-			err := fmt.Errorf("当前队列状态不允许被调度执行")
+			err := fmt.Errorf("the current queue state does not allow scheduling for execution")
 			h.batchTaskManager.SetLastScheduleError(queueID, err.Error())
 			return true, err
 		}
@@ -2652,12 +2652,12 @@ func (h *AgentHandler) startBatchQueueExecution(queueID string, scheduled bool) 
 		queue, _ = h.batchTaskManager.GetBatchQueue(queueID)
 	} else if queue.Status != "pending" && queue.Status != "paused" {
 		h.batchTaskManager.UnmarkQueueExecutor(queueID)
-		return true, fmt.Errorf("队列状态不允许启动")
+		return true, fmt.Errorf("the queue state does not allow starting")
 	}
 
 	if queue != nil && batchQueueWantsAgent(queue.AgentMode) && (h.config == nil || !h.config.MultiAgent.Enabled) {
 		h.batchTaskManager.UnmarkQueueExecutor(queueID)
-		err := fmt.Errorf("当前队列配置为 Agent 多代理，但系统未启用多代理")
+		err := fmt.Errorf("the queue is configured for multi-agent, but the system has not enabled multi-agent")
 		if scheduled {
 			h.batchTaskManager.SetLastScheduleError(queueID, err.Error())
 		}
@@ -2717,7 +2717,7 @@ func (h *AgentHandler) loadHistoryFromAgentTrace(conversationID string) ([]agent
 	}
 
 	if traceInputJSON == "" {
-		return nil, fmt.Errorf("代理轨迹为空，将使用消息表")
+		return nil, fmt.Errorf("the agent trajectory is empty; the message table will be used")
 	}
 
 	dataSource := "database_last_agent_trace"

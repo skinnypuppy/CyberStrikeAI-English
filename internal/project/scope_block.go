@@ -60,7 +60,7 @@ type ParsedProjectScope struct {
 func IsNoopScopeEntry(raw string) bool {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
-	case "", "none", "n/a", "na", "null", "nil", "-", "—", "无", "暂无":
+	case "", "none", "n/a", "na", "null", "nil", "-", "none yet":
 		return true
 	default:
 		return false
@@ -375,5 +375,5 @@ func assetLibraryLine(asset *database.Asset) string {
 	if asset.Protocol != "" {
 		target += " " + asset.Protocol
 	}
-	return target + "（" + asset.ID + "）"
+	return target + " [" + asset.ID + "]"
 }

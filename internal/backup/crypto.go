@@ -41,7 +41,7 @@ const (
 // ValidatePassphrase enforces a minimum passphrase length for encrypted backups.
 func ValidatePassphrase(passphrase string) error {
 	if len(strings.TrimSpace(passphrase)) < MinPassphraseLength {
-		return fmt.Errorf("备份加密口令至少需要 %d 个非空字符", MinPassphraseLength)
+		return fmt.Errorf("the backup encryption passphrase needs at least %d non-empty characters", MinPassphraseLength)
 	}
 	return nil
 }

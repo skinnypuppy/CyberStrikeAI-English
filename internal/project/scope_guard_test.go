@@ -83,7 +83,7 @@ func TestTargetScopeGuardStrictTargetsModeAndFilenameSafety(t *testing.T) {
 		if v == nil || v.Kind != "outside_allowlist" {
 			t.Fatalf("expected outside_allowlist violation for %q, got %+v", blocked, v)
 		}
-		if !strings.Contains(v.Error(), "白名单") {
+		if !strings.Contains(v.Error(), "allowlist") {
 			t.Fatalf("unexpected error message: %q", v.Error())
 		}
 	}

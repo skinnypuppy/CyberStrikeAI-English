@@ -98,7 +98,7 @@ func TestWorkflowHandlerGenerateDraft(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(resp.Error, "大model生成failed") {
+	if !strings.Contains(resp.Error, "LLM generation failed") {
 		t.Fatalf("unexpected error: %#v", resp.Error)
 	}
 }

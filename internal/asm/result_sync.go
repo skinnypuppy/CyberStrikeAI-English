@@ -313,7 +313,7 @@ func (s *Service) syncTaskResults(ctx context.Context, id string, onlyIncomplete
 		s.autoIngestLocalizedTaskToEcosystem(ctx, item)
 	}
 	if len(errors) > 0 {
-		return view, fmt.Errorf("ASM 结果同步部分失败: %s", strings.Join(errors, "; "))
+		return view, fmt.Errorf("ASM result sync partially failed: %s", strings.Join(errors, "; "))
 	}
 	return view, nil
 }
