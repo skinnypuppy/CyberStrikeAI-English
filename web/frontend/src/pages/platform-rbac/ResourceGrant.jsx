@@ -6,8 +6,7 @@ import { useDebounced, useResource } from '../../components/hooks';
 import { Drawer, ErrorBanner, toastSuccess } from '../../components/ui';
 
 const types = [
-    ['project', '项目'], ['conversation', '会话'], ['asset', '资产'],
-    ['vulnerability', '漏洞'], ['deep_assessment', '深度测评'], ['batch_task', '批量任务'],
+    'project', 'conversation', 'asset', 'vulnerability', 'deep_assessment', 'batch_task',
 ];
 
 export default function ResourceGrant({ users, onCancel, onSaved }) {
@@ -70,7 +69,7 @@ export default function ResourceGrant({ users, onCancel, onSaved }) {
                     optionList={users.map(user => ({ value: user.id, label: user.display_name || user.username }))}
                     rules={[{ required: true, message: t('rbac.selectUser') }]} />
                 <Form.Select field="resource_type" label={t('rbac.resourceType')}
-                    optionList={types.map(([value, label]) => ({ value, label: t(`rbac.resourceTypes.${value}`, null, label) }))}
+                    optionList={types.map(value => ({ value, label: t(`rbac.resourceTypes.${value}`) }))}
                     onChange={value => { setType(value); setPicked([]); setQuery(''); setOffset(0); }} />
                 <Form.Slot label={t('rbac.searchResourcePlaceholder')}>
                     <Input aria-label={t('rbac.searchResource')} value={query} onChange={value => { setQuery(value); setOffset(0); }} />

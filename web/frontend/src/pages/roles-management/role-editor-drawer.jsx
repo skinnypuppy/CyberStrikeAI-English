@@ -11,7 +11,7 @@ import { Drawer, toastError, toastSuccess } from '../../components/ui';
 
 const { Text } = Typography;
 
-export const DEFAULT_ROLE_NAME = '默认';
+export const DEFAULT_ROLE_NAME = 'default';
 
 export function formatRoleIcon(icon) {
     if (!icon || typeof icon !== 'string') return '';
