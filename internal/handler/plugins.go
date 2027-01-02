@@ -56,6 +56,7 @@ func (h *PluginHandler) Register(group *gin.RouterGroup) {
 	group.POST("/catalog", h.saveCatalog)
 	group.DELETE("/catalog/:id", h.deleteCatalog)
 	group.POST("/catalog/restore", h.restoreCatalog)
+	group.POST("/catalog/:id/upgrade", h.upgradeCatalog)
 	group.GET("/schemas/:name", h.schema)
 	group.GET("/llm/channels", h.listLLMChannels)
 	group.GET("/installs", h.listInstalls)
@@ -148,6 +149,39 @@ func (h *PluginHandler) deleteCatalog(c *gin.Context) {
 		h.audit.RecordOK(c, "plugins", "catalog_delete", "Plugin catalog entry removed", "plugin_catalog", id, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"deleted": id})
+}
+
+func (h *PluginHandler) upgradeCatalog(c *gin.Context) {
+	var request struct {
+		InstallID string `json:"install_id"`
+		Isolation string `json:"isolation"`
+	}
+	if !bindPluginRequest(c, &request) {
+		return
+	}
+	session, _ := security.CurrentSession(c)
+	result, err := h.hub.UpgradeCatalogPlan(c.Request.Context(), pluginhub.PlanRequest{
+		Actor: session.UserID, CatalogID: c.Param("id"), InstallID: request.InstallID, Isolation: request.Isolation,
+	})
+	if err != nil {
+		if errors.Is(err, pluginhub.ErrUpdateUnavailable) {
+			pluginError(c, http.StatusConflict, "plugin_update_unavailable")
+			return
+		}
+		pluginLifecycleError(c, err)
+		return
+	}
+	record := result.Record
+	if h.audit != nil {
+		h.audit.RecordOK(c, "plugins", "catalog_upgrade", "Plugin catalog upgrade plan prepared for review", "plugin_plan", record.ID,
+			map[string]interface{}{"plan_digest": record.PlanDigest})
+	}
+	response := pluginPlanResponse(record)
+	response["artifact_digest"], response["host_approved"] = result.ArtifactDigest, result.HostApproved
+	response["approval_policy"] = h.hub.ApprovalPolicy()
+	response["can_confirm"] = h.hub.CanConfirm(record.ManifestDigest, result.ArtifactDigest)
+	h.attachPlanDriverProbe(c.Request.Context(), record, response)
+	c.JSON(http.StatusCreated, response)
 }
 
 func (h *PluginHandler) restoreCatalog(c *gin.Context) {

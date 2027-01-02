@@ -5930,6 +5930,8 @@
     "permModelGateway": "بوابة نماذج CSAI",
     "permContainerRuntime": "بيئة تشغيل الحاويات",
     "updateAvailable": "تحديث متوفر: {{version}}",
+    "updateToLatest": "تحديث إلى الأحدث",
+    "upgradeFailed": "فشل إعداد التحديث",
     "autoBindDefaultLLM": "ربط قناة النموذج الافتراضية في CSAI تلقائياً عند التثبيت دون كشف مفتاح API الحقيقي",
     "defaultChannelMatch": "القناة الافتراضية: {{name}} — البروتوكول متوافق وسيتم حقنه تلقائياً.",
     "defaultChannelMismatch": "القناة الافتراضية {{name}} تستخدم بروتوكولاً مختلفاً؛ يمكنك اختيار قناة متوافقة بعد التثبيت.",

@@ -11,6 +11,7 @@ import (
 
 	"cyberstrike-ai/internal/config"
 	"cyberstrike-ai/internal/database"
+	"cyberstrike-ai/internal/pluginhub/manifest"
 	"cyberstrike-ai/internal/pluginhub/source"
 
 	"go.uber.org/zap"
@@ -97,5 +98,44 @@ func TestNewerVersionComparison(t *testing.T) {
 	}
 	if newerVersion("garbage", "0.7.3") || newerVersion("v0.7.4", "") {
 		t.Fatal("incomparable versions must not flag updates")
+	}
+}
+
+func TestUpgradeCatalogPlanRewritesAndPlans(t *testing.T) {
+	m := newUpdateTestManager(t, "v0.8.0")
+	m.locker = testLocker{}
+	m.drivers["container"] = &fixtureDriver{}
+	result, err := m.UpgradeCatalogPlan(context.Background(), PlanRequest{Actor: "tester", CatalogID: "artex", Isolation: "standard"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	declaration, err := manifest.DecodeDeclaration([]byte(result.Record.ManifestJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if declaration.Metadata.Version != "0.8.0" {
+		t.Fatalf("manifest version not rewritten: %s", declaration.Metadata.Version)
+	}
+	for _, dist := range declaration.Distribution {
+		for _, service := range dist.Services {
+			if strings.Contains(service.Image, ":0.7.3") {
+				t.Fatalf("image tag not rewritten: %s", service.Image)
+			}
+			if service.Name == "artex" && !strings.HasSuffix(service.Image, ":0.8.0") {
+				t.Fatalf("panel image tag wrong: %s", service.Image)
+			}
+		}
+	}
+	if len(result.Record.PlanJSON) == 0 {
+		t.Fatal("no execution plan produced")
+	}
+}
+
+func TestUpgradeCatalogPlanRejectsUpToDate(t *testing.T) {
+	m := newUpdateTestManager(t, "v0.7.3")
+	if _, err := m.UpgradeCatalogPlan(context.Background(), PlanRequest{Actor: "tester", CatalogID: "artex"}); err == nil {
+		t.Fatal("expected ErrUpdateUnavailable for same-version upstream")
+	} else if err.Error() == "" {
+		t.Fatal("empty error")
 	}
 }

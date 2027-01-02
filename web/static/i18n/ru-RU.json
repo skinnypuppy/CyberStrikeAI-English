@@ -6507,6 +6507,8 @@
     "permModelGateway": "LLM-шлюз CSAI",
     "permContainerRuntime": "Среда выполнения контейнеров",
     "updateAvailable": "Доступно обновление: {{version}}",
+    "updateToLatest": "Обновить до последней",
+    "upgradeFailed": "Не удалось подготовить обновление",
     "autoBindDefaultLLM": "Автоматически подключить LLM-канал CSAI по умолчанию (без передачи реального API-ключа)",
     "defaultChannelMatch": "Канал по умолчанию: {{name}} — протокол совместим.",
     "defaultChannelMismatch": "Канал по умолчанию {{name}} использует другой протокол; выберите совместимый после установки.",

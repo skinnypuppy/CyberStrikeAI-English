@@ -166,6 +166,9 @@ export const pluginApi = {
     createCatalogPlan: (id, options) => pluginApi.createPlan({
         catalog_id: id, driver: 'auto', isolation: 'standard'
     }, options),
+    upgradeCatalog: (id, installId, options) => api.post(`/plugins/catalog/${encodeURIComponent(id)}/upgrade`, {
+        install_id: installId || undefined, isolation: 'standard'
+    }, options),
     install: ({ planId, planDigest, autoBindLLM }) => api.post('/plugins/installs', {
         kind: 'install',
         plan_id: planId,

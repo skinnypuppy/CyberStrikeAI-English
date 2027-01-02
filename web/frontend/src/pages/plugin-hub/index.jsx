@@ -162,6 +162,19 @@ export default function PluginHubPage() {
         }
     };
 
+    const reviewCatalogUpgrade = async (entry, installId) => {
+        const pending = { entry, controller: new AbortController() };
+        setPlanDialog(pending);
+        try {
+            const response = await pluginApi.upgradeCatalog(entry.id, installId, { signal: pending.controller.signal });
+            setPlanDialog(current => current === pending ? { response } : current);
+        } catch (err) {
+            if (pending.controller.signal.aborted) return;
+            const error = pluginErrorText(t, err, t('pluginHub.upgradeFailed', null, 'Update plan failed'));
+            setPlanDialog(current => current === pending ? { entry, error } : current);
+        }
+    };
+
     const handleCatalogInstall = async entry => {
         if (pendingInstalls.has(entry.id)) return;
         if (entry.availability !== 'plan_available') {
@@ -679,6 +692,19 @@ export default function PluginHubPage() {
                                                     <Tag size="small" color="orange">
                                                         {t('pluginHub.updateAvailable', { version: entry.latestVersion }, 'Update available')}
                                                     </Tag>
+                                                )}
+                                                {entry.updateAvailable && canManage && (
+                                                    <Button
+                                                        size="small"
+                                                        theme="light"
+                                                        type="warning"
+                                                        icon={<IconRefresh />}
+                                                        disabled={isReviewing}
+                                                        loading={isAutoInstalling}
+                                                        onClick={() => reviewCatalogUpgrade(entry, existing?.id)}
+                                                    >
+                                                        {t('pluginHub.updateToLatest', null, 'Update to latest')}
+                                                    </Button>
                                                 )}
                                             </div>
                                             <Paragraph type="tertiary" size="small" style={{ margin: 0 }}>
