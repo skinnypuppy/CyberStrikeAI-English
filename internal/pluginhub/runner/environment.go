@@ -23,13 +23,14 @@ type runtimeValues struct {
 	host, dataDir, fileDir string
 	port                   int
 	container              bool
+	hostDataRoot           string
 }
 
 func environment(spec Spec, declared manifest.Environment, values runtimeValues, services map[string]manifest.Service) (map[string]string, []string, error) {
 	env := map[string]string{}
 	secrets := []string{}
 	for name, value := range declared.StaticEnv {
-		env[name] = value
+		env[name] = strings.ReplaceAll(value, "{{data_host_dir}}", values.hostDataRoot)
 	}
 	for name, key := range declared.Env {
 		switch key {
@@ -39,6 +40,8 @@ func environment(spec Spec, declared manifest.Environment, values runtimeValues,
 			env[name] = strconv.Itoa(values.port)
 		case "data_dir":
 			env[name] = values.dataDir
+		case "data_host_dir":
+			env[name] = values.hostDataRoot
 		case "web_base_path":
 			env[name] = spec.WebBasePath()
 		}

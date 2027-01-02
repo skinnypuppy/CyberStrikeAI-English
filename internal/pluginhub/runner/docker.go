@@ -248,6 +248,7 @@ func containerSpecs(spec Spec, distribution manifest.Distribution, modelEnv map[
 		}
 		env, masks, err := environment(spec, service.Environment, runtimeValues{
 			host: "0.0.0.0", port: service.ContainerPort, dataDir: "/run/csai/data", fileDir: "/run/csai/secrets", container: true,
+			hostDataRoot: filepath.Join(spec.Root, "data"),
 		}, deps)
 		if err != nil {
 			return nil, nil, err

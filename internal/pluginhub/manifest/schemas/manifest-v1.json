@@ -579,6 +579,7 @@
           "listen_host",
           "listen_port",
           "data_dir",
+          "data_host_dir",
           "web_base_path"
         ]
       }

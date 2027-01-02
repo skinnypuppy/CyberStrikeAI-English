@@ -63,14 +63,25 @@ distribution:
           - name: app-data
             mountPath: /app/data
             shared: true
+          - name: workspace
+            mountPath: /app/data/tasks
+            shared: true
+          - name: egress-audit
+            mountPath: /app/data/egress-audit
+            shared: true
+          - name: keys
+            mountPath: /app/keys
       - name: artex-runner
         role: dependency
         image: ghcr.io/baarai/artex-runner:0.7.3
         staticEnv:
-          ARTEX_WORKSPACE_ROOT: /app/data/workspace
-          ARTEX_HOST_WORKSPACE_ROOT: /app/data/workspace
-          ARTEX_AUDIT_ROOT: /app/data/audit
-          ARTEX_HOST_AUDIT_ROOT: /app/data/audit
+          ARTEX_WORKSPACE_ROOT: /app/data/tasks
+          ARTEX_HOST_WORKSPACE_ROOT: "{{data_host_dir}}/shared/workspace"
+          ARTEX_AUDIT_ROOT: /app/data/egress-audit
+          ARTEX_HOST_AUDIT_ROOT: "{{data_host_dir}}/shared/audit"
+          ARTEX_HOST_KEYS_ROOT: "{{data_host_dir}}/artex/keys"
+          ARTEX_WORKER_IMAGE: ghcr.io/baarai/artex-worker:0.7.3
+          ARTEX_EGRESS_PROXY_IMAGE: ghcr.io/baarai/artex-egress-proxy:0.7.3
           ARTEX_CAPTURE_UPSTREAM: artex:8788
           DOCKER_SOCK: /var/run/docker.sock
         secretEnv:
@@ -83,8 +94,11 @@ distribution:
           memoryMiB: 2048
           pids: 256
         dataVolumes:
-          - name: app-data
-            mountPath: /app/data
+          - name: workspace
+            mountPath: /app/data/tasks
+            shared: true
+          - name: egress-audit
+            mountPath: /app/data/egress-audit
             shared: true
         hostSocket: true
       - name: artex-worker
