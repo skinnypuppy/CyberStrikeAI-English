@@ -10,13 +10,15 @@ var artex []byte
 var sentinel []byte
 
 type Entry struct {
-	ID           string `json:"id"`
-	Title        string `json:"title"`
-	Repository   string `json:"repository"`
-	Revision     string `json:"revision"`
-	Summary      string `json:"summary"`
-	Availability string `json:"availability"`
-	Builtin      bool   `json:"builtin"`
+	ID              string `json:"id"`
+	Title           string `json:"title"`
+	Repository      string `json:"repository"`
+	Revision        string `json:"revision"`
+	Summary         string `json:"summary"`
+	Availability    string `json:"availability"`
+	Builtin         bool   `json:"builtin"`
+	LatestVersion   string `json:"latestVersion,omitempty"`
+	UpdateAvailable bool   `json:"updateAvailable,omitempty"`
 }
 
 func Entries() []Entry {

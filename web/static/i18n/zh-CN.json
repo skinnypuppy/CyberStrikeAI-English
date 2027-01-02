@@ -6525,6 +6525,7 @@
     "permPersistentData": "持久化数据卷",
     "permModelGateway": "CSAI 模型网关",
     "permContainerRuntime": "容器运行时",
+    "updateAvailable": "有更新：{{version}}",
     "autoBindDefaultLLM": "安装时自动复用 CSAI 默认模型通道（开箱即用，不泄露真实上游 API Key）",
     "defaultChannelMatch": "当前默认通道：{{name}}，协议匹配，启动即自动注入。",
     "defaultChannelMismatch": "当前默认通道 {{name}} 与该插件声明协议不同，安装后可在插件设置中指定通道。",

@@ -105,8 +105,26 @@ func parseRepository(raw string) (repository, error) {
 	return repository{Owner: owner, Name: name}, nil
 }
 
-func (g *GitHubInspector) Inspect(ctx context.Context, input, revision string) (*Inspection, error) {
-	repo, err := parseRepository(input)
+// LatestRelease returns the tag name of the repository's most recent GitHub
+// release. Only metadata from api.github.com is consulted; response links are
+// never followed.
+func (g *GitHubInspector) LatestRelease(ctx context.Context, repository string) (string, error) {
+	repo, err := parseRepository(repository)
+	if err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	var data struct {
+		Tag string `json:"tag_name"`
+	}
+	if err := g.get(ctx, "/repos/"+repo.Owner+"/"+repo.Name+"/releases/latest", &data); err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(data.Tag), nil
+}
+
+func (g *GitHubInspector) Inspect(ctx context.Context, input, revision string) (*Inspection, error) {	repo, err := parseRepository(input)
 	if err != nil {
 		return nil, err
 	}

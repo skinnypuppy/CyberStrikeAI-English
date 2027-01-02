@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"regexp"
 	"strings"
+	"time"
 
 	"cyberstrike-ai/internal/database"
 	"cyberstrike-ai/internal/pluginhub/catalog"
@@ -54,6 +55,12 @@ func (m *Manager) ListCatalog(ctx context.Context) ([]catalog.Entry, int, error)
 			})
 			continue
 		}
+		if latest := m.cachedLatestRelease(ctx, entry); latest != "" {
+			entry.LatestVersion = latest
+			if current := m.builtinManifestVersion(entry.ID); newerVersion(latest, current) {
+				entry.UpdateAvailable = true
+			}
+		}
 		result = append(result, entry)
 	}
 	for _, r := range records {
@@ -70,6 +77,86 @@ func (m *Manager) ListCatalog(ctx context.Context) ([]catalog.Entry, int, error)
 		})
 	}
 	return result, hiddenBuiltins, nil
+}
+
+// cachedLatestRelease returns the repository's latest release tag for a builtin
+// entry, caching results for an hour so catalog listing never hammers the API.
+// Failures are retried on the next request after a short backoff.
+func (m *Manager) cachedLatestRelease(ctx context.Context, entry catalog.Entry) string {
+	m.mu.Lock()
+	cached, ok := m.updateCache[entry.ID]
+	if ok && (time.Since(cached.checkedAt) < catalogUpdateTTL || time.Since(cached.checkedAt) < 5*time.Minute && cached.tag == "") {
+		m.mu.Unlock()
+		return cached.tag
+	}
+	m.mu.Unlock()
+	tag, err := m.inspector.LatestRelease(ctx, entry.Repository)
+	if err != nil {
+		tag = ""
+	}
+	m.mu.Lock()
+	if m.updateCache == nil {
+		m.updateCache = map[string]catalogUpdate{}
+	}
+	m.updateCache[entry.ID] = catalogUpdate{tag: tag, checkedAt: time.Now()}
+	m.mu.Unlock()
+	return tag
+}
+
+// builtinManifestVersion reads the declared version from the builtin manifest.
+func (m *Manager) builtinManifestVersion(id string) string {
+	raw, ok := catalog.Manifest(id)
+	if !ok {
+		return ""
+	}
+	declaration, err := manifest.DecodeDeclaration(raw)
+	if err != nil {
+		return ""
+	}
+	return declaration.Metadata.Version
+}
+
+// newerVersion reports whether the upstream tag is a strictly newer semantic
+// version than the declared one. Non-numeric or incomparable tags return false.
+func newerVersion(latest, current string) bool {
+	up, ok := parseVersion(latest)
+	if !ok {
+		return false
+	}
+	base, ok := parseVersion(current)
+	if !ok {
+		return false
+	}
+	for i := range up {
+		if up[i] != base[i] {
+			return up[i] > base[i]
+		}
+	}
+	return false
+}
+
+func parseVersion(raw string) ([3]int, bool) {
+	var out [3]int
+	raw = strings.TrimPrefix(strings.TrimSpace(raw), "v")
+	raw, _, _ = strings.Cut(raw, "-")
+	parts := strings.Split(raw, ".")
+	if len(parts) == 0 || len(parts) > 3 {
+		return out, false
+	}
+	for i, part := range parts {
+		n := 0
+		if part == "" {
+			return out, false
+		}
+		for _, r := range part {
+			if r < '0' || r > '9' {
+				return out, false
+			}
+			n = n*10 + int(r-'0')
+		}
+		out[i] = n
+	}
+	return out, true
 }
 
 func (m *Manager) CatalogManifest(ctx context.Context, id string) ([]byte, bool) {

@@ -675,6 +675,11 @@ export default function PluginHubPage() {
                                                         ? t('pluginHub.catalogOneClick', null, '支持一键安装')
                                                         : t('pluginHub.catalogInspectOnly', null, '支持探测导入')}
                                                 </Tag>
+                                                {entry.updateAvailable && (
+                                                    <Tag size="small" color="orange">
+                                                        {t('pluginHub.updateAvailable', { version: entry.latestVersion }, 'Update available')}
+                                                    </Tag>
+                                                )}
                                             </div>
                                             <Paragraph type="tertiary" size="small" style={{ margin: 0 }}>
                                                 {entry.summary || t('pluginHub.noSummary', null, '暂无简介')}

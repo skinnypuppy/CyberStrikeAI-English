@@ -49,8 +49,16 @@ type Manager struct {
 	ready          atomic.Bool
 	mu             sync.Mutex
 	skipAutoBind   map[string]bool
+	updateCache    map[string]catalogUpdate
 	cancel         context.CancelFunc
 	done           chan struct{}
+}
+
+const catalogUpdateTTL = time.Hour
+
+type catalogUpdate struct {
+	tag       string
+	checkedAt time.Time
 }
 
 func New(db *database.DB, cfg config.PluginsConfig, configDir string, logger *zap.Logger) (*Manager, error) {

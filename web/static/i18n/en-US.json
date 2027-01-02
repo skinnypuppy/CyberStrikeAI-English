@@ -6525,6 +6525,7 @@
     "permPersistentData": "Persistent Data",
     "permModelGateway": "CSAI LLM Gateway",
     "permContainerRuntime": "Container Runtime",
+    "updateAvailable": "Update available: {{version}}",
     "autoBindDefaultLLM": "Auto-bind CSAI default LLM channel on install (ready out of the box, real API keys never exposed)",
     "defaultChannelMatch": "Default channel: {{name}} — protocol matched, will be injected automatically.",
     "defaultChannelMismatch": "Default channel {{name}} uses a different protocol; you can bind a compatible channel after install.",
