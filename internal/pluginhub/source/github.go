@@ -124,7 +124,8 @@ func (g *GitHubInspector) LatestRelease(ctx context.Context, repository string) 
 	return strings.TrimSpace(data.Tag), nil
 }
 
-func (g *GitHubInspector) Inspect(ctx context.Context, input, revision string) (*Inspection, error) {	repo, err := parseRepository(input)
+func (g *GitHubInspector) Inspect(ctx context.Context, input, revision string) (*Inspection, error) {
+	repo, err := parseRepository(input)
 	if err != nil {
 		return nil, err
 	}

@@ -150,10 +150,10 @@ type Bootstrap struct {
 }
 
 type Permissions struct {
-	PersistentData  bool     `json:"persistentData"`
-	ModelGateway    bool     `json:"modelGateway"`
-	ContainerRuntime string  `json:"containerRuntime"`
-	Egress          []string `json:"egress"`
+	PersistentData   bool     `json:"persistentData"`
+	ModelGateway     bool     `json:"modelGateway"`
+	ContainerRuntime string   `json:"containerRuntime"`
+	Egress           []string `json:"egress"`
 }
 
 type Extensions struct {

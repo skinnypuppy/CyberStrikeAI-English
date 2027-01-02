@@ -54,7 +54,7 @@ type Manager struct {
 	done           chan struct{}
 }
 
-const catalogUpdateTTL = time.Hour
+const catalogUpdateTTL = 24 * time.Hour
 
 type catalogUpdate struct {
 	tag       string
